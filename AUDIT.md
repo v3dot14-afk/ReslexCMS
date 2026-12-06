@@ -6,6 +6,9 @@
 
 ## Исправлено в ReslexCMS
 
+Все проблемы ниже **унаследованы из оригинального Textpattern 4.9.3** (сверено
+с чистым релизом 4.9.3): при создании форка ни одна из них не внесена, все только исправлены.
+
 | # | Проблема | Где | Исправление |
 |---|---|---|---|
 | 1 | 8 advisories PHPMailer 6.12.0 (CRLF в `Priority`, MIME-type, DKIM; ReDoS в `html2text`; STARTTLS и др.) | `vendors/phpmailer` | Обновлено до **7.4.1** |
@@ -13,7 +16,7 @@
 | 3 | Токен login-cookie и nonce пользователя: `md5(uniqid(mt_rand()))`, не CSPRNG | `include/txp_auth.php`, `include/txp_admin.php`, `lib/txplib_admin.php` | `bin2hex(random_bytes(16))` (128 бит), формат прежний — 32 hex |
 | 4 | Сравнение nonce через `===` (timing) | `include/txp_auth.php` | `hash_equals()` + проверка формата cookie |
 | 5 | Nonce/secret формы комментариев: `md5(uniqid(rand()))` | `publish/comment.php` | `random_bytes` |
-| 6 | XML-RPC: `TXP_Wrapper` без пароля считал пользователя авторизованным; `system.multicall` позволял перебирать много паролей за один запрос | `lib/txplib_wrapper.php` | Пароль обязателен; после первой ошибки в запросе остальные проверки отклоняются, задержка 3 с |
+| 6 | XML-RPC: `TXP_Wrapper::_validate()` при `$password === null` считал пользователя авторизованным (в 4.9.3 — режим «доверенного вызова» для плагинов; через сам RPC-сервер не эксплуатируется, т.к. сигнатуры методов требуют строку); `system.multicall` позволял перебирать много паролей за один HTTP-запрос | `lib/txplib_wrapper.php` | Пароль обязателен; после первой ошибки в запросе остальные проверки отклоняются, задержка 3 с |
 | 7 | `production_status = live` всё равно включал `display_errors=1` (комментарий в коде говорил обратное) | `lib/txplib_misc.php` `set_error_level()` | `display_errors=0` в режиме live |
 | 8 | Нет `X-Content-Type-Options` и `Referrer-Policy` в админке | `lib/txplib_head.php` | `nosniff`, `Referrer-Policy: same-origin` |
 | 9 | В `files/` можно было выполнить загруженный `.php` при прямом обращении (Apache + mod_php/CGI) | `files/.htaccess`, `sites/site1/public/files/.htaccess` | Запрет доступа к скриптам, `php_flag engine off`, `-ExecCGI`, `RemoveHandler` |
