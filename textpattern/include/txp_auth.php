@@ -239,6 +239,23 @@ function doLoginForm($message)
 }
 
 /**
+ * Generates a login token (cookie hash / nonce).
+ *
+ * 128 bits from a CSPRNG, as 32 hex chars (the format the login cookie expects).
+ *
+ * @return string
+ */
+
+function txp_login_token()
+{
+    if (function_exists('random_bytes')) {
+        return bin2hex(random_bytes(16));
+    }
+
+    return md5(Txp::get('\Textpattern\Password\Random')->generate(64) . uniqid(mt_rand(), true));
+}
+
+/**
  * Validates the sent login form and creates a session.
  *
  * During the reset request procedure, it is conceivable to verify the
@@ -288,14 +305,13 @@ function doTxpValidate()
 
     if ($c_userid && strlen($c_hash) === 32) {
         // Cookie exists.
-        // @todo Improve security by using a better nonce/salt mechanism. md5 and uniqid are bad.
         $r = safe_row(
             "user_id, name, nonce",
             'txp_users',
             "name = '" . doSlash($c_userid) . "' AND last_access > DATE_SUB(NOW(), INTERVAL 30 DAY)"
         );
 
-        if ($r && $r['nonce'] && $r['nonce'] === md5($c_userid . pack('H*', $c_hash))) {
+        if ($r && $r['nonce'] && preg_match('/^[0-9a-f]{32}$/i', $c_hash) && hash_equals((string) $r['nonce'], md5($c_userid . pack('H*', $c_hash)))) {
             // Cookie is good.
             if (in_array($r['name'], $conUsers)) {
                 $set = array(
@@ -319,7 +335,7 @@ function doTxpValidate()
                 // Destroy nonce.
                 safe_update(
                     'txp_users',
-                    "nonce = '" . doSlash(md5(uniqid(mt_rand(), true))) . "'",
+                    "nonce = '" . doSlash(txp_login_token()) . "'",
                     "name = '" . doSlash($c_userid) . "'"
                 );
 
@@ -349,7 +365,7 @@ function doTxpValidate()
         $name = txp_validate($p_userid, $p_password);
 
         if ($name !== false) {
-            $c_hash = md5(uniqid(mt_rand(), true));
+            $c_hash = txp_login_token();
             $nonce = md5($name . pack('H*', $c_hash));
 
             if (in_array($name, $conUsers)) {

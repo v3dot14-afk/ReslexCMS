@@ -108,7 +108,7 @@ function author_save()
         if ($result) {
             safe_update(
                 'txp_users',
-                "nonce = '" . doSlash(md5(uniqid(mt_rand(), true))) . "'",
+                "nonce = '" . doSlash(function_exists('random_bytes') ? bin2hex(random_bytes(16)) : md5(uniqid(mt_rand(), true))) . "'",
                 "name = '" . doSlash($name) . "'"
             );
         }

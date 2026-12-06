@@ -133,7 +133,7 @@ function atom()
     $mail_or_domain = ($use_mail_on_feeds_id) ? Txp::get('\Textpattern\Mail\Encode')->entityObfuscateAddress($blog_mail_uid) : $dn[0];
     $out[] = tag('tag:' . $mail_or_domain . ',' . $blog_time_uid . ':' . $blog_uid . (($section) ? '/' . join(',', $section) : '') . (($category) ? '/' . join(',', $category) : ''), 'id');
 
-    $out[] = tag('Textpattern', 'generator', ' uri="https://textpattern.com/" version="' . $version . '"');
+    $out[] = tag('ReslexCMS', 'generator');
     $out[] = tag(safe_strftime("w3cdtf", strtotime($lastmod)), 'updated');
 
     $auth[] = tag($pub['RealName'], 'name');

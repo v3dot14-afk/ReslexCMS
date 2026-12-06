@@ -2014,7 +2014,7 @@ class BuilderTags
 
         $types = array(
             'textile'     => 'Textile',
-            'textpattern' => 'Textpattern',
+            'textpattern' => 'ReslexCMS',
             'html'        => 'HTML',
         );
 
@@ -2279,7 +2279,7 @@ class BuilderTags
 
         $types = array(
             'textile'     => 'Textile',
-            'textpattern' => 'Textpattern',
+            'textpattern' => 'ReslexCMS',
             'html'        => 'HTML',
         );
 

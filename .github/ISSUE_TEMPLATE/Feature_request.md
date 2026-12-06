@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an idea for Textpattern.
+about: Suggest an idea for ReslexCMS.
 
 ---
 

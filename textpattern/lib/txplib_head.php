@@ -74,6 +74,8 @@ function pagetop($pagetitle = '', $message = '')
     }
 
     header('X-Frame-Options: '.X_FRAME_OPTIONS);
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: same-origin');
 
     if ($app_mode == 'async') {
         return;
@@ -227,7 +229,7 @@ function admin_title($pagetitle)
         $title = $pagetitle;
     }
 
-    $title = escape_title($title).' - '.txpspecialchars($sitename).' &#124; Textpattern CMS';
+    $title = escape_title($title).' - '.txpspecialchars($sitename).' &#124; ReslexCMS';
 
     return pluggable_ui('admin_side', 'html_title', $title, compact('pagetitle'));
 }

@@ -447,7 +447,7 @@ function image_list($message = '')
 
                     $tagbuilder = popTag($tagName, 'Textile', array('type' => 'textile') + $tag_url) .
                         sp . span('&#124;', array('role' => 'separator')) .
-                        sp . popTag($tagName, 'Textpattern', array('type' => 'textpattern') + $tag_url) .
+                        sp . popTag($tagName, 'ReslexCMS', array('type' => 'textpattern') + $tag_url) .
                         sp . span('&#124;', array('role' => 'separator')) .
                         sp . popTag($tagName, 'HTML', array('type' => 'html') + $tag_url);
                 } else {

@@ -1,4 +1,4 @@
-# BEGIN Textpattern
+# BEGIN ReslexCMS
 
 # Block access to directories without a default document.
 
@@ -10,4 +10,4 @@
 
 RewriteRule .*\.txp$ - [R=403,L]
 
-# END Textpattern
+# END ReslexCMS

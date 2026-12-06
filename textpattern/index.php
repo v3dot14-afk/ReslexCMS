@@ -37,7 +37,7 @@ if (!isset($txpcfg['table_prefix']) && (!is_readable('./config.php') || !include
         exit;
     } else {
         header('HTTP/1.1 503 Service Unavailable');
-        exit('<p>config.php is missing or corrupt. To install Textpattern, ensure <a href="./setup/">setup</a> exists.</p>');
+        exit('<p>config.php is missing or corrupt. To install ReslexCMS, ensure <a href="./setup/">setup</a> exists.</p>');
     }
 } else {
     ob_end_clean();
@@ -210,7 +210,7 @@ if ($connected && numRows(safe_query("SHOW TABLES LIKE '".PFX."textpattern'"))) 
             }
         } else {
             foreach ($trace->summary(true) as $key => $value) {
-                header('X-Textpattern-'.preg_replace('/[^\w]+/', '', $key).': '.$value);
+                header('X-Reslex-'.preg_replace('/[^\w]+/', '', $key).': '.$value);
             }
         }
     }

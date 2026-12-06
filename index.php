@@ -62,7 +62,7 @@ if (!isset($txpcfg['table_prefix'])) {
         exit;
     } else {
         txp_status_header('503 Service Unavailable');
-        exit('<p>config.php is missing or corrupt. To install Textpattern, ensure <a href="./' . $txpdir . '/setup/">' . $txpdir . '/setup/</a> exists.</p>');
+        exit('<p>config.php is missing or corrupt. To install ReslexCMS, ensure <a href="./' . $txpdir . '/setup/">' . $txpdir . '/setup/</a> exists.</p>');
     }
 }
 

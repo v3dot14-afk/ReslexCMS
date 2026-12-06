@@ -23,10 +23,10 @@
             <description></description>
         </item>
         <item>
-            <name>textpattern</name>
+            <name>resources</name>
             <type>link</type>
             <parent>root</parent>
-            <title>Textpattern</title>
+            <title>Resources</title>
             <description></description>
         </item>
     </category>

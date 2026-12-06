@@ -827,10 +827,21 @@ class TXP_Wrapper
 
     public function _validate($user, $password = null)
     {
-        if ($password !== null) {
-            $r = txp_validate($user, $password);
-        } else {
-            $r = true;
+        // Allow one password check per request: system.multicall must not be
+        // usable to try many passwords in a single HTTP request.
+        static $failed = false;
+
+        // A password is always required (the old "trusted caller" mode without
+        // a password was only meant for plugins, which ReslexCMS does not have).
+        if ($failed || !is_string($user) || !is_string($password) || $user === '' || $password === '') {
+            return false;
+        }
+
+        $r = txp_validate($user, $password);
+
+        if (!$r) {
+            $failed = true;
+            sleep(3);
         }
 
         if ($r) {

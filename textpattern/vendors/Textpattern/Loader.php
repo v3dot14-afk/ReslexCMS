@@ -79,7 +79,7 @@ class Loader
         global $trace;
 
         if ($this->directory) {
-            $trace->log("[Textpattern autoload dir: '".str_replace(txpath.'/', '', $this->directory)."']");
+            $trace->log("[ReslexCMS autoload dir: '".str_replace(txpath.'/', '', $this->directory)."']");
 
             return spl_autoload_register(array($this, 'load'));
         }

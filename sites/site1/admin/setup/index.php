@@ -44,7 +44,7 @@ if (!is_dir(realpath($multisite_admin_path . '/vendors'))) {
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<title>Setup &#124; Textpattern CMS</title>
+<title>Setup &#124; ReslexCMS</title>
 <link rel="stylesheet" href="setup-multisite.css">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
 </head>
@@ -61,11 +61,11 @@ eod;
 
         $out[] = <<<eod
 <form class="prefs-form" method="post" action="{$self_url}">
-<p class="alert-block error"><span class="ui-icon ui-icon-alert"></span> Textpattern root directory not found!</p>
+<p class="alert-block error"><span class="ui-icon ui-icon-alert"></span> ReslexCMS root directory not found!</p>
 <p>Your symbolic links (symlinks) may be missing, or your <code>sites</code> folder is in a non-standard location.</p>
 <p>Your <code>sites</code> directory is: <code>{$sites_dir}</code></p>
-<p>Please enter the full path to the root directory of your Textpattern installation.</p>
-<p><label for="txp-root-path">Path to Textpattern root directory</label><br>
+<p>Please enter the full path to the root directory of your ReslexCMS installation.</p>
+<p><label for="txp-root-path">Path to ReslexCMS root directory</label><br>
 <input class="input-large" id="txp-root-path" name="txp-root-path" type="text" size="48" placeholder="{$txp_root_suggestion}" required="required"></p>
 <p><input class="publish" name="Submit" type="submit" value="Submit"></p>
 </form>
@@ -79,8 +79,8 @@ eod;
         if (!is_dir(realpath($multisite_txp_root_path . DS . 'textpattern'))) {
             // Root path incorrect, please retry -> back to beginning.
             $out[] = <<<eod
-<p class="alert-block error"><span class="ui-icon ui-icon-alert"></span> Textpattern root directory details incorrect!</p>
-<p>The location <code>{$multisite_txp_root_path}</code> you specified does not appear to be the correct Textpattern root path.</p>
+<p class="alert-block error"><span class="ui-icon ui-icon-alert"></span> ReslexCMS root directory details incorrect!</p>
+<p>The location <code>{$multisite_txp_root_path}</code> you specified does not appear to be the correct ReslexCMS root path.</p>
 <p>Please go back, check your path and try again.</p>
 <p><a class="navlink publish" href="{$self_url}">Go back</a></p>
 eod;
@@ -92,9 +92,9 @@ eod;
             // Root path is correct. Proceed to create symlinks.
             $out[] = <<<eod
 <form class="prefs-form" method="post" action="{$self_url}">
-<p class="alert-block success"><span class="ui-icon ui-icon-check"></span> Textpattern root directory found. Thank you!</p>
+<p class="alert-block success"><span class="ui-icon ui-icon-check"></span> ReslexCMS root directory found. Thank you!</p>
 <p>Path to sites directory: <code>{$sites_dir}</code></p>
-<p>Path to Textpattern directory: <code>{$multisite_txp_root_path}</code></p>
+<p>Path to ReslexCMS directory: <code>{$multisite_txp_root_path}</code></p>
 <h3>Creating symlinks</h3>
 eod;
             // Calculate relative path.

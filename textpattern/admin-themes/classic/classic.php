@@ -33,7 +33,7 @@ class classic_theme extends \Textpattern\Admin\Theme
         $out[] = Txp::get('\Textpattern\UI\Style')->setSource($this->url.'assets/css/textpattern.css')->setAtt('media', 'screen');
         $out[] = Txp::get('\Textpattern\UI\Style')->setSource($this->url.'assets/css/print.css')->setAtt('media', 'print');
         $out[] = '<link rel="icon" href="'.$this->url.'assets/img/favicon.ico">';
-        $out[] = '<meta name="generator" content="Textpattern CMS">';
+        $out[] = '<meta name="generator" content="ReslexCMS">';
 
         return join(n, $out);
     }
@@ -43,7 +43,7 @@ class classic_theme extends \Textpattern\Admin\Theme
         global $txp_user;
 
         $out[] = '<div class="txp-masthead">';
-        $out[] = hed('Textpattern', 1, ' class="txp-branding"');
+        $out[] = hed('ReslexCMS', 1, ' class="txp-branding"');
         $out[] = hed(htmlspecialchars(get_pref('sitename')), 2, ' class="txp-accessibility"');
         $out[] = navPop(1);
         $out[] = '</div>';
@@ -96,11 +96,7 @@ class classic_theme extends \Textpattern\Admin\Theme
     {
         global $txp_user;
 
-        $out[] = href('Textpattern CMS'.sp.span(gTxt('opens_external_link'), array('class' => 'ui-icon ui-icon-extlink')), 'https://textpattern.com', array(
-                'class'  => 'mothership',
-                'rel'    => 'external',
-                'target' => '_blank',
-            )).
+        $out[] = span('ReslexCMS', array('class' => 'mothership')).
             n.'('.txp_version.')'.
             n.span('&#183;', array('role' => 'separator')).
             n.gTxt('logged_in_as').

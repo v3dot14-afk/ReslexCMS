@@ -1,4 +1,4 @@
-# BEGIN Textpattern
+# BEGIN ReslexCMS
 
 #DirectoryIndex index.php index.html
 
@@ -29,4 +29,4 @@
 # https://github.com/h5bp/server-configs-apache/blob/main/dist/.htaccess
 # https://httpd.apache.org/docs/
 
-# END Textpattern
+# END ReslexCMS

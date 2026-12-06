@@ -51,7 +51,7 @@ function setup_db($cfg = array())
 
     $context = stream_context_create(array(
         'http' => array(
-            'user_agent' => 'Textpattern CMS clean URL test',
+            'user_agent' => 'ReslexCMS clean URL test',
         ),
     ));
     $pretext_data = @file("{$siteurl}/{$s}/?txpcleantest=1", 0, $context);

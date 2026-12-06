@@ -1046,7 +1046,7 @@ function create_user($name, $email, $password, $realname = '', $group = 0)
         return false;
     }
 
-    $nonce = md5(uniqid(mt_rand(), true));
+    $nonce = function_exists('random_bytes') ? bin2hex(random_bytes(16)) : md5(uniqid(mt_rand(), true));
     $hash = Txp::get('\Textpattern\Password\Hash')->hash($password);
 
     if (
@@ -1368,28 +1368,6 @@ function txp_validate($user, $password, $log = true)
 }
 
 /**
- * Calculates a password hash.
- *
- * @param   string $password The password
- * @return  string A hash
- * @see     PASSWORD_COMPLEXITY
- * @see     PASSWORD_PORTABILITY
- * @package User
- */
-
-function txp_hash_password($password)
-{
-    static $phpass = null;
-
-    if (!$phpass) {
-        include_once txpath.'/lib/PasswordHash.php';
-        $phpass = new PasswordHash(PASSWORD_COMPLEXITY, PASSWORD_PORTABILITY);
-    }
-
-    return $phpass->HashPassword($password);
-}
-
-/**
  * Create a secure token hash in the database from the passed information.
  *
  * @param  int    $ref             Reference to the user's account (user_id)
@@ -1663,7 +1641,7 @@ function check_file_integrity($flags = INTEGRITY_STATUS, $force = false)
 function assert_system_requirements()
 {
     if (version_compare(REQUIRED_PHP_VERSION, PHP_VERSION) > 0) {
-        txp_die('This server runs PHP version '.PHP_VERSION.'. Textpattern needs PHP version '.REQUIRED_PHP_VERSION.' or better.');
+        txp_die('This server runs PHP version '.PHP_VERSION.'. ReslexCMS needs PHP version '.REQUIRED_PHP_VERSION.' or better.');
     }
 
     if (!extension_loaded('simplexml')) {

@@ -463,7 +463,7 @@ class SLIR
      */
     private function disableStrictErrorReporting()
     {
-        return error_reporting(error_reporting() & ~E_STRICT & ~E_NOTICE);
+        return error_reporting(error_reporting() & ~2048 /* E_STRICT */ & ~E_NOTICE);
     }
 
     /**

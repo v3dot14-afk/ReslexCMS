@@ -28,7 +28,7 @@ ob_end_clean();
 
 if (!isset($txpcfg['table_prefix'])) {
     header("HTTP/1.0 503 Service Unavailable");
-    exit('<p>config.php is missing or corrupt. To install Textpattern, visit <a href="./setup/">setup</a>.</p>');
+    exit('<p>config.php is missing or corrupt. To install ReslexCMS, visit <a href="./setup/">setup</a>.</p>');
 }
 
 if (!defined('txpath')) {

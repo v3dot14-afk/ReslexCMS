@@ -185,7 +185,7 @@ function preamble()
     <head>
     <meta charset="utf-8">
     <meta name="robots" content="noindex, nofollow">
-    <title>Setup &#124; Textpattern CMS</title>
+    <title>Setup &#124; ReslexCMS</title>
 eod;
 
     $out[] = script_js('../vendors/jquery/jquery/jquery.js', TEXTPATTERN_SCRIPT_URL) .
@@ -222,7 +222,7 @@ function step_chooseLang()
     echo preamble();
     unset($_SESSION['direction']);
     echo n . '<div class="txp-setup">',
-        hed('Welcome to Textpattern CMS', 1),
+        hed('Welcome to ReslexCMS', 1),
         n . '<form class="prefs-form" method="post" action="' . txpspecialchars($_SERVER['PHP_SELF']) . '">',
         langs(),
         graf(fInput('submit', 'Submit', 'Submit', 'publish')),

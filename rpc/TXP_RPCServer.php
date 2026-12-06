@@ -313,8 +313,8 @@ EOD;
             $this->output(
                 tag(
                     n . tag(
-                        n . tag('Textpattern', 'engineName') .
-                        n . tag('https://textpattern.com/', 'engineLink') .
+                        n . tag('ReslexCMS', 'engineName') .
+                        n . tag(hu, 'engineLink') .
                         n . tag(hu, 'homePageLink') .
                         n . tag(
                             n . '<api name="Movable Type" blogID="" preferred="true" apiLink="' . txrpcpath . '" />' .

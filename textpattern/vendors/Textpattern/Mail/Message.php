@@ -95,7 +95,7 @@ class Message
      */
 
     public $headers = array(
-        'X-Mailer'                  => 'Textpattern',
+        'X-Mailer'                  => 'ReslexCMS',
         'Content-Transfer-Encoding' => '8bit',
         'Content-Type'              => 'text/plain; charset="UTF-8"',
     );

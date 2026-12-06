@@ -2,18 +2,18 @@
 <resources>
 <articles>
 <article>
-    <title>Welcome to Textpattern</title>
+    <title>Welcome to ReslexCMS</title>
     <section>articles</section>
     <category>hope-for-the-future</category>
     <category>meaningful-labor</category>
-    <body format="textile"><![CDATA[This is the Textpattern welcome article. You can delete or edit it and then start creating your own content.
+    <body format="textile"><![CDATA[This is the ReslexCMS welcome article. You can delete or edit it and then start creating your own content.
 
-"Textpattern in two minutes":https://textpattern.com/two-minutes provides an overview of Textpattern. "Textpattern user documentation":https://docs.textpattern.com/ provides more detailed information.]]></body>
+ReslexCMS is based on Textpattern CMS 4.9.3 and uses the same template tags, so the "Textpattern tag reference":https://docs.textpattern.com/tags/ applies to ReslexCMS templates as well.]]></body>
     <excerpt format="textile"><![CDATA[This is an excerpt for the welcome article.]]></excerpt>
     <comment>
         <name>Donald Swain</name>
         <email>donald.swain@example.com</email>
-        <web>https://docs.textpattern.com/brand/donald-swain</web>
+        <web>https://example.com/</web>
         <message><![CDATA[<p>I enjoy your site very much.</p>]]></message>
     </comment>
 </article>

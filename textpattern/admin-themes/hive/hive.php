@@ -36,7 +36,7 @@ class hive_theme extends \Textpattern\Admin\Theme
         $out[] = '<meta name="color-scheme" content="light dark">';
         $out[] = '<meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme: light)">';
         $out[] = '<meta name="theme-color" content="#343b41" media="(prefers-color-scheme: dark)">';
-        $out[] = '<meta name="generator" content="Textpattern CMS">';
+        $out[] = '<meta name="generator" content="ReslexCMS">';
         $out[] = Txp::get('\Textpattern\UI\Script')->setSource($this->url.'assets/js/main.js')->setBool('defer');
 
         if (!defined('no_autosize')) {
@@ -53,7 +53,7 @@ class hive_theme extends \Textpattern\Admin\Theme
         global $txp_user;
 
         $default_event = get_pref('default_event');
-        $homelink = span('Textpattern');
+        $homelink = span('ReslexCMS');
 
         if (!empty($default_event) && has_privs($default_event)) {
             $homelink = href($homelink, array('event' => $default_event));
@@ -127,10 +127,7 @@ class hive_theme extends \Textpattern\Admin\Theme
         global $txp_user;
 
         $out[] = graf(
-            href('Textpattern CMS'.sp.span(gTxt('opens_external_link'), array('class' => 'ui-icon ui-icon-extlink')), 'https://textpattern.com/', array(
-                'rel'    => 'external',
-                'target' => '_blank',
-            )).
+            span('ReslexCMS', array('class' => 'txp-product')).
             ' (v'.txp_version.')'.
             n.span('|', array('role' => 'separator')).
             n.gTxt('logged_in_as').

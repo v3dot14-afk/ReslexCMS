@@ -64,7 +64,7 @@ function getNextNonce($check_only = false)
     static $nonce = '';
 
     if (!$nonce && !$check_only) {
-        $nonce = md5(uniqid(rand(), true));
+        $nonce = function_exists('random_bytes') ? bin2hex(random_bytes(16)) : md5(uniqid(mt_rand(), true));
     }
 
     return $nonce;
@@ -82,7 +82,7 @@ function getNextSecret($check_only = false)
     static $secret = '';
 
     if (!$secret && !$check_only) {
-        $secret = md5(uniqid(rand(), true));
+        $secret = function_exists('random_bytes') ? bin2hex(random_bytes(16)) : md5(uniqid(mt_rand(), true));
     }
 
     return $secret;

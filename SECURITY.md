@@ -1,28 +1,25 @@
 # Security Policy
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-We welcome reports from security researchers and organisations. Before proceeding, please read and understand the following:
+Please do **not** open public issues for security problems.
 
-  https://textpattern.com/weblog/security-considerations-and-user-privileges-in-textpattern
+Report vulnerabilities privately through GitHub's private vulnerability reporting
+for this repository (**Security → Report a vulnerability**), or contact the
+repository owner directly. Include:
 
-We follow Full Disclosure Policy (RFPolicy) v2.0, and expect you to in return. The policy can be found here:
+* affected version / commit;
+* a description of the issue and its impact;
+* steps to reproduce or a proof of concept.
 
-  https://wiretrip.net/rfp/policy.html
+## Scope
 
-Please ensure that you have considered the following prior to reporting a security issue:
+ReslexCMS is a fork of Textpattern CMS 4.9.3. Issues that also affect upstream
+Textpattern should additionally be reported to the Textpattern team:
+https://github.com/textpattern/textpattern/security
 
-* Ensure any vulnerability or issue is not due to a third party script, malfunctioning server, or insufficient security precautions.
-* Report any and all security vulnerabilities to us first. Do not publicly disclose information about potential security bugs.
+Before reporting, please make sure the issue is not caused by a third-party
+script, a misconfigured server, or a user who was intentionally granted
+privileges that allow the behaviour (for example, PHP in templates).
 
-Please report vulnerabilities using GitHub vulnerability reporting:
-
-  https://github.com/textpattern/textpattern/security
-
-Allow a reasonable amount of time for us to assess and investigate your report, along with time to correct the issue before sharing details publicly.
-
-We are a free, open-source project run by volunteers. We do not offer monetary rewards or provide ‘bug bounties’ for discovering and/or reporting security issues.
-
-Security reports should be free of charge and voluntary on your part.
-
-Thank you for your understanding.
+A summary of the code audit performed for this fork is in `AUDIT.md`.

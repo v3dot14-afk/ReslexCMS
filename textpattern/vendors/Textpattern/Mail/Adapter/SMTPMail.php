@@ -86,10 +86,10 @@ class SMTPMail implements \Textpattern\Mail\AdapterInterface
 
         $sectype = defined('SMTP_SECTYPE') ? constant('SMTP_SECTYPE') : get_pref('smtp_sectype');
 
-        $this->mailer->Host = (string) defined('SMTP_HOST') ? constant('SMTP_HOST') : get_pref('smtp_host');
-        $this->mailer->Port = (int) defined('SMTP_PORT') ? constant('SMTP_PORT') : get_pref('smtp_port');
-        $this->mailer->Username = (string) defined('SMTP_USER') ? constant('SMTP_USER') : get_pref('smtp_user');
-        $this->mailer->Password = (string) defined('SMTP_PASS') ? constant('SMTP_PASS') : get_pref('smtp_pass');
+        $this->mailer->Host = (string) (defined('SMTP_HOST') ? constant('SMTP_HOST') : get_pref('smtp_host'));
+        $this->mailer->Port = (int) (defined('SMTP_PORT') ? constant('SMTP_PORT') : get_pref('smtp_port'));
+        $this->mailer->Username = (string) (defined('SMTP_USER') ? constant('SMTP_USER') : get_pref('smtp_user'));
+        $this->mailer->Password = (string) (defined('SMTP_PASS') ? constant('SMTP_PASS') : get_pref('smtp_pass'));
         $this->mailer->SMTPSecure = ($sectype === 'none') ? '' : $sectype;
 
         if (get_pref('enhanced_email') && $this->mailer->Host && $this->mailer->Port) {
@@ -269,6 +269,13 @@ class SMTPMail implements \Textpattern\Mail\AdapterInterface
 
         // Custom headers come first so important ones (like From) get overwritten by sane values.
         foreach ($this->mail->headers as $hkey => $hval) {
+            // Use our X-Mailer instead of PHPMailer's default one (which discloses
+            // the exact library version) rather than sending two X-Mailer headers.
+            if (strcasecmp($hkey, 'X-Mailer') === 0) {
+                $this->mailer->XMailer = (string) $hval === '' ? ' ' : (string) $hval;
+                continue;
+            }
+
             // Skip a few that PHPMailer handles automatically.
             if (!in_array($hkey, array('Content-Transfer-Encoding', 'Content-Type', 'MIME-Version'))) {
                 $this->mailer->addCustomHeader($hkey, $hval);

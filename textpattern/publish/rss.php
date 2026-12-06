@@ -77,7 +77,7 @@ function rss()
     $mail_or_domain = ($use_mail_on_feeds_id) ? Txp::get('\Textpattern\Mail\Encode')->entityObfuscateAddress($blog_mail_uid) : $dn[0];
 
     // Feed header.
-    $out[] = tag('https://textpattern.com/?v=' . $version, 'generator');
+    $out[] = tag('ReslexCMS', 'generator');
     $out[] = tag(doSpecial($sitename), 'title');
     $out[] = tag(hu, 'link');
     $out[] = '<atom:link href="' . pagelinkurl(array(

@@ -366,7 +366,7 @@ function doDiagnostics()
 
             $context = stream_context_create(array(
                 'http' => array(
-                    'user_agent' => 'Textpattern CMS clean URL test',
+                    'user_agent' => 'ReslexCMS clean URL test',
                 ),
             ));
             $pretext_data = file(hu . $s, 0, $context);

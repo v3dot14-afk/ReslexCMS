@@ -1191,18 +1191,18 @@ function tagErrorHandler($errno, $errstr, $errfile, $errline)
     if ($production_status == 'testing') {
         $error = array(
             E_WARNING           => 'Warning',
-            E_RECOVERABLE_ERROR => 'Textpattern Catchable fatal error',
-            E_USER_ERROR        => 'Textpattern Error',
-            E_USER_WARNING      => 'Textpattern Warning',
+            E_RECOVERABLE_ERROR => 'ReslexCMS Catchable fatal error',
+            E_USER_ERROR        => 'ReslexCMS Error',
+            E_USER_WARNING      => 'ReslexCMS Warning',
         );
     } elseif ($production_status == 'debug') {
         $error = array(
             E_WARNING           => 'Warning',
             E_NOTICE            => 'Notice',
-            E_RECOVERABLE_ERROR => 'Textpattern Catchable fatal error',
-            E_USER_ERROR        => 'Textpattern Error',
-            E_USER_WARNING      => 'Textpattern Warning',
-            E_USER_NOTICE       => 'Textpattern Notice',
+            E_RECOVERABLE_ERROR => 'ReslexCMS Catchable fatal error',
+            E_USER_ERROR        => 'ReslexCMS Error',
+            E_USER_WARNING      => 'ReslexCMS Warning',
+            E_USER_NOTICE       => 'ReslexCMS Notice',
         );
 
         if (!isset($error[$errno])) {
@@ -1286,16 +1286,16 @@ function publicErrorHandler($errno, $errstr, $errfile, $errline)
     if ($production_status == 'testing') {
         $error = array(
             E_WARNING      => 'Warning',
-            E_USER_ERROR   => 'Textpattern Error',
-            E_USER_WARNING => 'Textpattern Warning',
+            E_USER_ERROR   => 'ReslexCMS Error',
+            E_USER_WARNING => 'ReslexCMS Warning',
         );
     } elseif ($production_status == 'debug') {
         $error = array(
             E_WARNING      => 'Warning',
             E_NOTICE       => 'Notice',
-            E_USER_ERROR   => 'Textpattern Error',
-            E_USER_WARNING => 'Textpattern Warning',
-            E_USER_NOTICE  => 'Textpattern Notice',
+            E_USER_ERROR   => 'ReslexCMS Error',
+            E_USER_WARNING => 'ReslexCMS Warning',
+            E_USER_NOTICE  => 'ReslexCMS Notice',
         );
 
         if (!isset($error[$errno])) {
@@ -2777,8 +2777,8 @@ function set_error_level($level)
         return error_reporting(E_ALL);
     } elseif ($level == 'live') {
         // Don't show errors on screen.
-        $suppress = E_NOTICE | E_USER_NOTICE | E_WARNING | E_STRICT | E_DEPRECATED;
-        ini_set("display_errors", "1");
+        $suppress = E_NOTICE | E_USER_NOTICE | E_WARNING | 2048 /* E_STRICT, deprecated as a constant in PHP 8.4 */ | E_DEPRECATED;
+        ini_set("display_errors", "0");
         return error_reporting(E_ALL ^ $suppress);
     } else {
         // Default is 'testing': display everything except notices.
@@ -4515,7 +4515,7 @@ function txp_die($msg, $status = '503', $url = '')
 <head>
    <meta charset="utf-8">
    <meta name="robots" content="noindex">
-   <title>Textpattern Error: <txp:error_status /></title>
+   <title>ReslexCMS Error: <txp:error_status /></title>
 </head>
 <body>
     <p><txp:error_message /></p>

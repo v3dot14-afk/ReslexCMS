@@ -2,18 +2,18 @@
  * Optional user-defined custom CSS rules for this admin-side theme.
  *
  * Enable this file by uncommenting (or adding) the following line within your
- * Textpattern config.php file: define('admin_custom_css', true);
+ * ReslexCMS config.php file: define('admin_custom_css', true);
  *
  * You can uncomment any of the pre-made rules below, or add your own rules.
  * Note: be careful not to overwrite your own custom rules when updating to a
- * new version of Textpattern!
+ * new version of ReslexCMS!
  */
 
 /* Global
    ========================================================================== */
 
 /**
- * Remove Textpattern branding.
+ * Remove ReslexCMS branding.
  */
 
 /* .txp-header h1 {

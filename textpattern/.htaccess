@@ -1,4 +1,4 @@
-# BEGIN Textpattern
+# BEGIN ReslexCMS
 
 # Block access to directories without a default document.
 
@@ -10,4 +10,4 @@
 # https://github.com/h5bp/server-configs-apache/blob/main/dist/.htaccess
 # https://httpd.apache.org/docs/
 
-# END Textpattern
+# END ReslexCMS

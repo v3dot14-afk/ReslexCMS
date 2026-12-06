@@ -1,33 +1,23 @@
 {
-  "name": "textpattern/textpattern",
-  "description": "A flexible, elegant, fast and easy-to-use content management system written in PHP.",
+  "name": "reslexcms/reslexcms",
+  "description": "ReslexCMS: a content management system written in PHP, based on Textpattern CMS 4.9.3.",
   "type": "project",
-  "author": "Team Textpattern",
-  "homepage": "https://textpattern.com",
+  "homepage": "https://github.com/v3dot14-afk/ReslexCMS",
   "keywords": [
-    "textpattern",
-    "blogging",
+    "reslexcms",
     "cms",
     "content management"
   ],
   "support": {
-    "docs": "https://docs.textpattern.com",
-    "forum": "https://forum.textpattern.com",
-    "issues": "https://github.com/textpattern/textpattern/issues",
-    "source": "https://github.com/textpattern/textpattern"
+    "source": "https://github.com/v3dot14-afk/ReslexCMS",
+    "issues": "https://github.com/v3dot14-afk/ReslexCMS/issues"
   },
-  "funding": [
-    {
-      "url": "https://github.com/sponsors/textpattern",
-      "type": "github"
-    }
-  ],
   "config": {
-     "vendor-dir": "textpattern/vendors"
+    "vendor-dir": "textpattern/vendors"
   },
   "require": {
     "php": ">=5.6.0",
-    "phpmailer/phpmailer": "~6"
+    "phpmailer/phpmailer": "~7"
   },
   "license": "GPL-2.0-only"
 }
