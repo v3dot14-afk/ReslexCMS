@@ -2778,13 +2778,30 @@ function custom_field($atts = array())
     global $thisarticle;
 
     extract(lAtts(array(
-        'name'    => get_pref('custom_1_set'),
+        'name'    => '',
+        'type'    => 'article',
         'escape'  => null,
     ), $atts));
 
-    assert_article();
-
     $name = strtolower($name);
+
+    // Values of text-filtered fields are HTML already: output them as is by default.
+    if ($escape === null && \Textpattern\Meta\ContentType::exists($type)
+        && ($field = \Textpattern\Meta\FieldSet::of($type)->byName($name))
+        && $field->hasTextfilter() && (string) $field->get('textfilter') !== (string) LEAVE_TEXT_UNTOUCHED
+    ) {
+        $escape = '';
+    }
+
+    if ($type !== 'article') {
+        if (($value = meta_field_value($type, $name)) === null) {
+            return '';
+        }
+
+        return $escape === null ? txpspecialchars($value) : $value;
+    }
+
+    assert_article();
 
     if (!isset($thisarticle[$name])) {
         trigger_error(gTxt('field_not_found', array('{name}' => $name)), E_USER_NOTICE);
@@ -2802,29 +2819,61 @@ function if_custom_field($atts, $thing = null)
     global $thisarticle;
 
     extract($atts = lAtts(array(
-        'name'      => get_pref('custom_1_set'),
+        'name'      => '',
+        'type'      => 'article',
         'value'     => null,
         'match'     => '',
         'separator' => '',
     ), $atts));
 
-    assert_article();
-
     $name = strtolower($name);
 
-    if (!isset($thisarticle[$name])) {
+    if ($type !== 'article') {
+        $current = meta_field_value($type, $name);
+    } else {
+        assert_article();
+        $current = isset($thisarticle[$name]) ? $thisarticle[$name] : null;
+    }
+
+    if ($current === null) {
         trigger_error(gTxt('field_not_found', array('{name}' => $name)), E_USER_NOTICE);
 
         return '';
     }
 
     if ($value !== null) {
-        $cond = txp_match($atts, $thisarticle[$name]);
+        $cond = txp_match($atts, $current);
     } else {
-        $cond = ($thisarticle[$name] !== '');
+        $cond = ($current !== '');
     }
 
     return isset($thing) ? parse($thing, !empty($cond)) : !empty($cond);
+}
+
+// -------------------------------------------------------------
+
+function meta_field_value($type, $name)
+{
+    if (!in_array($type, array('image', 'file', 'link'), true)) {
+        trigger_error(gTxt('meta_invalid_type', array('{type}' => $type)), E_USER_WARNING);
+
+        return null;
+    }
+
+    if (!assert_context($type)) {
+        return null;
+    }
+
+    $context = $GLOBALS['this'.$type];
+    $values = \Textpattern\Meta\FieldSet::of($type)->publicValues(isset($context['id']) ? $context['id'] : 0);
+
+    if (!array_key_exists($name, $values)) {
+        trigger_error(gTxt('field_not_found', array('{name}' => $name)), E_USER_NOTICE);
+
+        return null;
+    }
+
+    return $values[$name];
 }
 
 // -------------------------------------------------------------

@@ -265,7 +265,7 @@ class Core
                     $private = empty($def['private']) ? PREF_GLOBAL : PREF_PRIVATE;
                     unset($def['val'], $def['private']);
 
-                    if ($def['event'] != 'custom' && $def != $row) {
+                    if ($def != $row) {
                         $evt = $def['event'];
 
                         if (!empty($def['collection'])) {

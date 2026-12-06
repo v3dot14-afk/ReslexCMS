@@ -2689,14 +2689,31 @@ textpattern.Route.add('section', function () {
 
 // Prefs panel.
 textpattern.Route.add('prefs', function () {
-    textpattern.textarray['custom_field_clash'] = textpattern.textarray['custom_field_clash'].replace(/<\/?\w+>/g, '');
     $('#dateformat, #archive_dateformat, #comments_dateformat').on('change', function() {
         $(this).next('input').val($(this).val());
     });
-    $('#prefs_group_custom input').on('input', function(){
-        this.setCustomValidity(this.validity.patternMismatch ? textpattern.gTxt('custom_field_clash', {'{list}' : this.value}) : '');
+});
+
+// Custom fields (Meta Store) panel.
+textpattern.Route.add('meta', function () {
+    const $name = $('#meta_name');
+    const reserved = String($name.data('reserved') || '').split(',');
+    const clash = String(textpattern.gTxt('custom_field_clash')).replace(/<\/?\w+>/g, '');
+
+    $name.on('input', function () {
+        const value = this.value.toLowerCase();
+        const isReserved = reserved.indexOf(value) !== -1 || /^custom_\d+$/.test(value);
+        this.setCustomValidity(isReserved ? clash.replace('{list}', this.value) : '');
         this.reportValidity();
     });
+
+    $('#meta_render').on('change', function () {
+        const render = $(this).val();
+
+        $('[data-meta-for]').each(function () {
+            $(this).toggle(String($(this).data('meta-for')).split(',').indexOf(render) !== -1);
+        });
+    }).trigger('change');
 });
 
 // All panels?

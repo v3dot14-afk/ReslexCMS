@@ -14,6 +14,12 @@ Initial fork (Dec 2026), based on Textpattern CMS 4.9.3
 * Changed: XML import only writes to txp_* tables.
 * Changed: admin theme Textpacks ship English and Russian strings.
 * Changed: checksums.txt regenerated.
+* New: Meta Store custom fields (idea from Textpattern 5.0, own code):
+  Custom fields panel, unlimited typed fields (13 input types) for articles,
+  images, files and links, values in txp_meta_value_* tables, localised
+  titles/instructions, type="image|file|link" for <txp:custom_field> and
+  <txp:if_custom_field>, filtering and sorting in <txp:article_custom>.
+* Removed: textpattern.custom_1..custom_10 columns and custom_N_set prefs.
 
 The upstream Textpattern release notes below are kept for reference.
 

@@ -727,14 +727,14 @@ function doDiagnostics()
         }
 
         if ($table_msg == array()) {
-            $table_msg = (count($table_names) < 17) ?  array('-') : array('OK');
+            $table_msg = (count($table_names) < count(Txp::get('\Textpattern\DB\Core')->getTablesName())) ?  array('-') : array('OK');
         }
 
         $out[] = count($table_names) . sp . gTxt('diag_db_tables') . cs . implode(', ', $table_msg) . n;
 
-        $cf = preg_grep('/^custom_\d+/', getThings("DESCRIBE `" . PFX . "textpattern`"));
-        $out[] = n . get_pref('max_custom_fields', 10) . sp . gTxt('diag_custom') . cs .
-                    implode(', ', $cf) . sp . '(' . count($cf) . ')' . n;
+        $cf = safe_column_num('name', 'txp_meta', '1 ORDER BY ordinal, name');
+        $out[] = n . gTxt('diag_custom') . cs .
+                    implode(', ', (array) $cf) . sp . '(' . count((array) $cf) . ')' . n;
 
         $extv = array();
 

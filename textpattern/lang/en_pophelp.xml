@@ -495,6 +495,19 @@
     </group>
 
 
+    <group id="meta" title="Custom fields panel">
+        <item id="meta_overview" title="Custom fields"><![CDATA[
+<h2>Custom fields</h2>
+<p>Custom fields hold additional typed data for articles, images, files and links. Their number is not limited: each field is defined once on this panel and can be attached to one or more content types.</p>
+<ul>
+<li><strong>Name</strong> is used in tags and attributes. It must start with a lowercase Latin letter and may contain lowercase Latin letters, digits and underscores (up to 32 characters). Reserved names such as <code>title</code>, <code>category</code>, <code>limit</code> or <code>status</code> are rejected.</li>
+<li><strong>Title</strong> and <strong>Instructions</strong> are shown in the edit forms.</li>
+<li><strong>Type</strong> defines the input control and how the value is stored: text, textarea, number, checkbox, yes/no, on/off, date, date and time, time, select list, radio buttons, checkbox set or multiple select list. Types with options take one option per line; use <code>value|Label</code> to show a label different from the stored value.</li>
+<li><strong>Sort value</strong> sets the order of the fields in the edit forms.</li>
+</ul>
+<p>Output a value with <code>&lt;txp:custom_field name="price" /&gt;</code> inside an article, or with <code>type="image"</code>, <code>type="file"</code> or <code>type="link"</code> inside the corresponding context. <code>&lt;txp:if_custom_field&gt;</code> checks a value. Article fields can also be used for filtering and sorting in <code>&lt;txp:article_custom price="10" sort="price desc" /&gt;</code>.</p>
+        ]]></item>
+    </group>
     <group id="prefs" title="Preferences panel">
         <item id="advanced_options" title="Advanced options"><![CDATA[
 <h2>Advanced options</h2>
@@ -637,16 +650,6 @@
 <p>Only form templates with the name extension corresponding to their type (e.g. <code>myscript.js</code>) can be served as flat files. In this case, they will not be processed by ReslexCMS at all and are accessible via their URL.</p>
 If a form template needs processing (if it contains ReslexCMS tags), you must serve it from the database. In this case you shouldn’t add the extension to the form name - call it just <code>myscript</code> (without <code>.js</code>) to make it inaccessible via a standard URL - and include it like so:</p>
 <pre><code>&lt;txp::myscript format="script" /&gt;</code></pre>
-        ]]></item>
-        <item id="custom_overview" title="Custom fields"><![CDATA[
-<h2>Custom fields</h2>
-<p>Custom fields are used to hold additional article data. You may define up to ten by giving them a name here. Each will appear as a separate field on the Write panel, to permit custom data to be associated with each article.</p>
-<p>You may name the fields in any manner you wish, but be aware of the following:</p>
-<ul>
-<li>Using spaces improves legibility on the Write panel, but the fields may then <em>not</em> be used as sorting or filtering parameters in an article_custom tag. Consider underscores instead if you wish to use this functionality.</li>
-<li>Be careful when naming fields that they do not clash with reserved field names in ReslexCMS. For example, do not use <code>title</code>, <code>category</code>, <code>limit</code>, <code>status</code>, etc as you will obtain strange results or broken sites.</li>
-<li>Data in each field is limited to 255 characters of text only.</li>
-</ul>
         ]]></item>
         <item id="dateformat" title="Date format"><![CDATA[
 <h2>Date format</h2>

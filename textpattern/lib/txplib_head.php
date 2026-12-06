@@ -258,6 +258,7 @@ function areas()
         gTxt('tab_file')     => 'file',
         gTxt('tab_link')     => 'link',
         gTxt('tab_organise') => 'category',
+        gTxt('tab_meta')     => 'meta',
     );
 
     $areas['presentation'] = array(

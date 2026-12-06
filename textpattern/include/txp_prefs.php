@@ -62,11 +62,6 @@ function prefs_save()
 {
     global $prefs, $gmtoffset, $is_dst, $auto_dst, $timezone_key, $txp_user, $theme;
 
-    // Update custom fields count from database schema and cache it as a hidden pref.
-    // TODO: move this when custom fields are refactored.
-    $max_custom_fields = count(preg_grep('/^custom_\d+/', getThings("DESCRIBE " . safe_pfx('textpattern'))));
-    set_pref('max_custom_fields', $max_custom_fields, 'publish', PREF_HIDDEN);
-
     $sql = array();
     $sql[] = "event != '' AND type IN (" . PREF_CORE . ", " . PREF_THEME . ", " . PREF_HIDDEN . ")";
     $sql[] = "(user_name = '' OR (user_name = '" . doSlash($txp_user) . "' AND name NOT IN (
@@ -191,8 +186,7 @@ function prefs_list($message = '')
 
     echo n . '<form class="prefs-form" id="prefs_form" method="post" action="index.php">';
 
-    // TODO: remove 'custom' when custom fields are refactored.
-    $core_events = array('site', 'admin', 'publish', 'feeds', 'mail', 'comments', 'custom');
+    $core_events = array('site', 'admin', 'publish', 'feeds', 'mail', 'comments');
     $joined_core = join(',', quote_list($core_events));
     $level = has_privs();
 
@@ -396,10 +390,6 @@ function prefs_list($message = '')
         (int)$prefs['max_url_len'] < ($min_len = strlen(preg_replace('/^https?:\/{2}[^\/]+/i', '', hu)))
     ) {
         echo announce(gTxt('max_url_len') . ' < ' . $min_len, E_WARNING);
-    }
-
-    if ($step == 'prefs_save' && $badCF = filterCustomFields(false)) {
-        echo announce(gTxt('custom_field_clash', array('{list}' => join(', ', $badCF)), false), E_WARNING);
     }
 }
 
@@ -947,42 +937,6 @@ function commentsendmail($name, $val)
     );
 
     return Txp::get('\Textpattern\UI\Select', $name, $vals, $val)->setAtt('id', $name);
-}
-
-/**
- * Renders a HTML custom field.
- *
- * Can be altered by callbacks via the 'prefs_ui > custom_set'
- * pluggable UI callback event.
- *
- * @param  string $name HTML name of the input control
- * @param  string $val  Initial (or current) content
- * @return string HTML
- * @todo   deprecate or move this when CFs are migrated to the meta store
- */
-
-function custom_set($name, $val)
-{
-    static $reserved = array();
-
-    if (empty($reserved)) {
-        foreach (article_column_map() + array('is_first' => null, 'is_last' => null) as $field => $v) {
-            $str = '';
-
-            foreach (preg_split('/(.)/u', $field, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) as $char) {
-                $str .= ctype_alpha($char) ? '[' . strtolower($char) . strtoupper($char) . ']' : $char;
-            }
-
-            $reserved[$field] = $str;
-        }
-    }
-
-    $pattern = $reserved;
-    unset($pattern[strtolower($val)]);
-    $pattern = implode('|', $pattern) . '|[cC][uU][sS][tT][oO][mM]_\d+';
-    $constraints = array('size' => INPUT_REGULAR, 'pattern' => "^(?!(?:$pattern)$).*$");
-
-    return pluggable_ui('prefs_ui', 'custom_set', text_input($name, $val, $constraints), $name, $val);
 }
 
 /**

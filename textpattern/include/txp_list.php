@@ -650,6 +650,7 @@ function list_multi_edit()
                 callback_event('articles_deleted', '', 0, $selected);
                 callback_event('multi_edited.articles', 'delete', 0, compact('selected', 'field', 'value'));
                 safe_delete('txp_discuss', "parentid IN (" . join(',', $selected) . ")");
+                \Textpattern\Meta\FieldSet::of('article')->delete($selected);
                 update_lastmod('articles_deleted', $selected);
                 now('posted', true);
                 now('expires', true);
@@ -751,6 +752,7 @@ function list_multi_edit()
                     }
 
                     if ($id = (int) safe_insert('textpattern', join(',', $a))) {
+                        \Textpattern\Meta\FieldSet::of('article')->copy($pid, $id);
                         $url_title = stripSpace($title . " ($id)", 1);
                         $created[$id] = $url_title;
                         $selected[$id] = $pid;

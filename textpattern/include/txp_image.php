@@ -918,6 +918,10 @@ function image_edit($message = '', $id = '')
                         ) .
                         hInput('thumbnail', ($canThumb ? $thumbnail : THUMB_AUTO)) .
                         pluggable_ui('image_ui', 'extend_detail_form', '', $rs) .
+                        \Textpattern\Meta\FieldSet::of('image')->render(
+                            \Textpattern\Meta\FieldSet::of('image')->values($id),
+                            array('disabled' => !$can_edit)
+                        ) .
                         $created.
                         graf(
                             ($can_delete
@@ -1212,7 +1216,17 @@ function image_save()
             "id = '$id'"
         )
     ) {
-        $message = gTxt('image_updated', array('{name}' => doStrip($name)));
+        $fieldset = \Textpattern\Meta\FieldSet::of('image');
+        $metaValues = $fieldset->postedValues($metaInvalid);
+
+        if (!$fieldset->save($id, $metaValues)) {
+            $message = array(gTxt('meta_values_save_failed'), E_ERROR);
+        } elseif ($metaInvalid) {
+            $message = array(gTxt('meta_values_invalid', array('{list}' => implode(', ', $metaInvalid))), E_WARNING);
+        } else {
+            $message = gTxt('image_updated', array('{name}' => doStrip($name)));
+        }
+
         update_lastmod('image_saved', compact('id', 'name', 'category', 'alt', 'caption', 'thumbnail'));
         set_thumb_type($thumbnail);
     } else {
@@ -1258,6 +1272,7 @@ function image_delete($ids = array())
                 callback_event('image_deleted', $event, false, $id);
 
                 $rsd = safe_delete('txp_image', "id = '$id'");
+                \Textpattern\Meta\FieldSet::of('image')->delete($id);
                 $ul = false;
 
                 if (is_file(IMPATH . $id . $ext)) {

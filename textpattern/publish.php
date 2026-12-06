@@ -461,7 +461,7 @@ function preText($store, $prefs = null)
                         $slash = $trailing_slash <= 0 ? '' : '/';
 
                         $guessarticles = safe_rows(
-                            '*, UNIX_TIMESTAMP(LastMod) AS uLastMod, '.txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')),
+                            '*, UNIX_TIMESTAMP(LastMod) AS uLastMod, '.txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')) . article_meta_select(),
                             'textpattern',
                             "(url_title='$safe_un'" . ($n < 3 && is_numeric($un) ? " OR ID='$safe_un')" : ')') . $status
                         );

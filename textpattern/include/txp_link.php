@@ -486,6 +486,9 @@ function link_edit($message = '')
                 'description', 'link_description', array('class' => 'txp-form-field txp-form-field-textarea edit-link-description')
             ) .
             pluggable_ui('link_ui', 'extend_detail_form', '', $rs) .
+            \Textpattern\Meta\FieldSet::of('link')->render(
+                $is_edit ? \Textpattern\Meta\FieldSet::of('link')->values($id) : (serverSet('REQUEST_METHOD') === 'POST' ? \Textpattern\Meta\FieldSet::of('link')->postedValues() : \Textpattern\Meta\FieldSet::of('link')->defaults())
+            ) .
             graf(
                 ($is_edit
                     ? tag(
@@ -597,6 +600,15 @@ function link_save()
 
             // Update lastmod due to link feeds.
             $id = empty($id) ? $ok : $id;
+            $fieldset = \Textpattern\Meta\FieldSet::of('link');
+            $metaValues = $fieldset->postedValues($metaInvalid);
+
+            if (!$fieldset->save($id, $metaValues)) {
+                $message = array(gTxt('meta_values_save_failed'), E_ERROR);
+            } elseif ($metaInvalid) {
+                $message = array(gTxt('meta_values_invalid', array('{list}' => implode(', ', $metaInvalid))), E_WARNING);
+            }
+
             update_lastmod('link_saved', compact('id', 'linkname', 'linksort', 'url', 'category', 'description'));
         } else {
             $message = array(gTxt('link_save_failed'), E_ERROR);
@@ -695,6 +707,8 @@ function link_multi_edit()
                     $changed[] = $id;
                 }
             }
+
+            \Textpattern\Meta\FieldSet::of('link')->delete($changed);
 
             if ($changed) {
                 callback_event('links_deleted', '', 0, $changed);

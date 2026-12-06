@@ -83,12 +83,6 @@ $vars = array(
     'sExpires',
 );
 
-$cfs = getCustomFields();
-
-foreach ($cfs as $i => $cf_name) {
-    $vars[] = "custom_$i";
-}
-
 $statuses = status_list();
 
 if (!empty($event) && $event == 'article') {
@@ -281,13 +275,10 @@ function article_save($write = true)
 
     $Keywords = trim(preg_replace('/( ?[\r\n\t,])+ ?/s', ',', preg_replace('/ +/', ' ', ps('Keywords'))), ', ');
 
-    $cfq = array();
-    $cfs = getCustomFields();
-
-    foreach ($cfs as $i => $cf_name) {
-        $custom_x = "custom_{$i}";
-        $cfq["custom_$i"] = $$custom_x;
-    }
+    // Meta Store fields.
+    $fieldset = \Textpattern\Meta\FieldSet::of('article');
+    $metaValues = $fieldset->postedValues($metaInvalid);
+    $cfq = $write ? array() : $fieldset->displayValues($metaValues);
 
     $rs = compact($vars);
 
@@ -340,6 +331,12 @@ function article_save($write = true)
         if ($ID && safe_update('textpattern', $set, "ID = $ID")
             || !$ID && $rs['ID'] = $GLOBALS['ID'] = safe_insert('textpattern', $set)
         ) {
+            if (!$fieldset->save($ID ? $ID : $rs['ID'], $metaValues)) {
+                $msg = array(gTxt('meta_values_save_failed'), E_ERROR);
+            } elseif ($metaInvalid && empty($msg)) {
+                $msg = array(gTxt('meta_values_invalid', array('{list}' => implode(', ', $metaInvalid))), E_WARNING);
+            }
+
             if ($is_clone) {
                 $url_title = stripSpace($Title_plain . ' (' . $rs['ID'] . ')', 1);
                 safe_update(
@@ -396,9 +393,8 @@ function article_preview($field = false)
         $matches = array();
 
         if (preg_match('/^custom_([1-9]\d*)$/', $field, $matches)) {
-            $dbfield = $field;
             $cfields = getCustomFields();
-            $field = isset($cfields[$matches[1]]) ? $cfields[$matches[1]] : $field;
+            $field = $dbfield = isset($cfields[$matches[1]]) ? $cfields[$matches[1]] : '';
         } else {
             $dbfield = $field ? ucfirst($field) . '_html' : '';
         }
@@ -668,23 +664,6 @@ function article_edit($message = '', $concurrent = false, $refresh_partials = fa
         ),
     );
 
-    // Add partials for custom fields (and their values which is redundant by
-    // design, for callbacks).
-    global $cfs;
-
-    foreach ($cfs as $k => $v) {
-        $partials["custom_field_{$k}"] = array(
-            'mode'     => PARTIAL_STATIC,
-            'selector' => "p.custom-field.custom-{$k}",
-            'cb'       => 'article_partial_custom_field',
-        );
-        $partials["custom_{$k}"] = array(
-            'mode'     => PARTIAL_STATIC,
-            'selector' => "#custom-{$k}",
-            'cb'       => 'article_partial_value',
-        );
-    }
-
     if ($step !== 'create') {
         $step = "edit";
     }
@@ -711,6 +690,7 @@ function article_edit($message = '', $concurrent = false, $refresh_partials = fa
         }
 
         $rs['reset_time'] = $rs['publish_now'] = $rs['expire_now'] = false;
+        $rs['@meta'] = \Textpattern\Meta\FieldSet::of('article')->values($ID);
 
         if (gps('copy') && !gps('publish')) {
             $rs['ID'] = $rs['url_title'] = '';
@@ -733,6 +713,8 @@ function article_edit($message = '', $concurrent = false, $refresh_partials = fa
         }
 
         $rs = textile_main_fields($store_out);
+        $fieldset = \Textpattern\Meta\FieldSet::of('article');
+        $rs['@meta'] = serverSet('REQUEST_METHOD') === 'POST' ? $fieldset->postedValues() : $fieldset->defaults();
 
         if (!empty($rs['exp_year'])) {
             if (empty($rs['exp_month'])) {
@@ -1112,30 +1094,6 @@ function article_partial_extended_column($rs)
         // Custom menu entries.
         return tag(pluggable_ui('article_ui', 'extend_col_1', '', $rs), 'div', array('class' => 'txp-container'));
     }
-}
-
-/**
- * Renders a custom field.
- *
- * @param  int    $num     The custom field number
- * @param  string $field   The label
- * @param  string $content The field contents
- * @return string HTML form field
- */
-
-function custField($num, $field, $content, $preview = '')
-{
-    // Not using maxlength constraints on custom fields.
-    return inputLabel(
-        'custom-' . $num,
-        Txp::get('\Textpattern\UI\Input', 'custom_' . $num, 'text', $content)->setAtts(array(
-            'id'   => 'custom-' . $num,
-            'size' => INPUT_REGULAR,
-        )),
-        array(txpspecialchars($field), $preview),
-        array('', 'instructions_custom_' . $num),
-        array('class' => 'txp-form-field custom-field custom-' . $num)
-    );
 }
 
 /**
@@ -1540,34 +1498,6 @@ function article_partial_actions($rs)
 }
 
 /**
- * Renders custom field partial.
- *
- * @param  array $rs Article data
- * @return string HTML
- */
-
-function article_partial_custom_field($rs, $key)
-{
-    global $prefs;
-    extract($prefs);
-
-    preg_match('/custom_field_([0-9]+)/', $key, $m);
-    $custom_x_set = "custom_{$m[1]}_set";
-    $custom_x = "custom_{$m[1]}";
-
-    $preview = can_preview($rs) ?
-        '<div class="txp-textarea-options txp-textfilter-options no-ui-button">'
-        . tag(gTxt('view_preview_short'), 'button', array(
-            'class'             => 'txp-textarea-preview txp-reduced-ui-button',
-            'data-preview-link' => $custom_x,
-            'type'              => 'button',
-        )) . '</div>' :
-        '';
-
-    return ($$custom_x_set !== '' ? custField($m[1], $$custom_x_set, $rs[$custom_x], $preview) : '');
-}
-
-/**
  * Renders URL title partial.
  *
  * The rendered widget can be customised via the 'article_ui > url_title'
@@ -1736,12 +1666,10 @@ function article_partial_image($rs)
 
 function article_partial_custom_fields($rs)
 {
-    global $cfs;
-    $cf = '';
-
-    foreach ($cfs as $k => $v) {
-        $cf .= article_partial_custom_field($rs, "custom_field_{$k}");
-    }
+    $cf = \Textpattern\Meta\FieldSet::of('article')->render(
+        isset($rs['@meta']) ? $rs['@meta'] : array(),
+        array('preview' => can_preview($rs))
+    );
 
     return tag(pluggable_ui('article_ui', 'custom_fields', $cf, $rs), 'div', array('class' => 'txp-container'));
 }

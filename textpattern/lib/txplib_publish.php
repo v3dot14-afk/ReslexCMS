@@ -113,6 +113,13 @@ function populateArticleData($rs, $all = true)
         }
     }
 
+    // Meta Store fields: an empty value is an empty string, not NULL.
+    foreach (getCustomFields() as $name) {
+        if (is_array($rs) && array_key_exists($name, $rs) && !isset($rs[$name])) {
+            $thisarticle[$name] = '';
+        }
+    }
+
     if ($production_status === 'debug') {
         $trace->log("[Article: '{$thisarticle['thisid']}']");
     }
@@ -145,11 +152,14 @@ function article_format_info($rs, $all = true)
  * Maps 'textpattern' table's columns to article data values.
  *
  * This function returns an array of 'data-value' => 'column' pairs.
+ * Meta Store fields are mapped to the aliases of their value subqueries
+ * (see article_meta_select()).
  *
+ * @param  bool  $meta Include Meta Store fields
  * @return array
  */
 
-function article_column_map()
+function article_column_map($meta = true)
 {
     static $column_map = array();
 
@@ -177,13 +187,33 @@ function article_column_map()
             'status'          => 'Status',
             'uid'             => 'uid',
         );
-
-        foreach (getCustomFields() as $i => $name) {
-            isset($column_map[$name]) or $column_map[$name] = 'custom_'.$i;
-        }
     }
 
-    return $column_map;
+    if (!$meta) {
+        return $column_map;
+    }
+
+    $map = $column_map;
+
+    foreach (getCustomFields() as $name) {
+        isset($map[$name]) or $map[$name] = $name;
+    }
+
+    return $map;
+}
+
+/**
+ * Gets a SELECT list fragment returning the values of article Meta Store
+ * fields, to be appended to a column list of a 'textpattern' table query.
+ *
+ * @param  string $idColumn The article ID column of the outer query
+ * @return string SQL, prefixed with ', ' (or an empty string)
+ * @since  ReslexCMS 1.0
+ */
+
+function article_meta_select($idColumn = 'ID')
+{
+    return \Textpattern\Meta\FieldSet::of('article')->sqlSelect($idColumn);
 }
 
 /**
@@ -231,7 +261,14 @@ function getNeighbour($threshold, $s, $type, $atts = array(), $threshold_type = 
 
     $where = isset($atts['?']) ? $atts['?'] : '1';
     $tables = isset($atts['#']) ? $atts['#'] : safe_pfx('textpattern');
-    $columns = isset($atts['*']) ? $atts['*'] : '*, UNIX_TIMESTAMP(LastMod) AS uLastMod, ' . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires'));
+    $columns = isset($atts['*']) ? $atts['*'] : '*, UNIX_TIMESTAMP(LastMod) AS uLastMod, ' . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')) . article_meta_select();
+
+    // Meta Store fields are not columns: compare their values via subqueries.
+    $metaColumns = \Textpattern\Meta\FieldSet::of('article')->sqlColumns();
+
+    if (isset($metaColumns[strtolower(trim($sortby, ' `'))]) && strpos($tables, '(') !== 0) {
+        $sortby = $metaColumns[strtolower(trim($sortby, ' `'))];
+    }
 
     $q = array(
         "SELECT $columns FROM $tables",
@@ -648,7 +685,7 @@ function ckCat($type, $val, $debug = false)
 function ckExID($val, $debug = false)
 {
     return safe_row(
-        "*, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')),
+        "*, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')) . article_meta_select(),
         'textpattern',
         "ID = ".intval($val)." AND Status >= 4 LIMIT 1", $debug
     );
@@ -675,7 +712,7 @@ function ckExID($val, $debug = false)
 function lookupByTitle($val, $debug = false)
 {
     $res = safe_row(
-        "*, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')),
+        "*, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')) . article_meta_select(),
         'textpattern',
         "url_title = '".doSlash($val)."' LIMIT 1", $debug
     );
@@ -705,7 +742,7 @@ function lookupByTitle($val, $debug = false)
 function lookupByTitleSection($val, $section, $debug = false)
 {
     $res = safe_row(
-        "*, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')),
+        "*, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')) . article_meta_select(),
         'textpattern',
         "url_title = '".doSlash($val)."' AND Section = '".doSlash($section)."' LIMIT 1", $debug
     );
@@ -726,7 +763,7 @@ function lookupByTitleSection($val, $section, $debug = false)
 function lookupByIDSection($id, $section, $debug = false)
 {
     $res = safe_row(
-        "*, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')),
+        "*, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')) . article_meta_select(),
         'textpattern',
         "ID = ".intval($id)." AND Section = '".doSlash($section)."' LIMIT 1", $debug
     );
@@ -746,7 +783,7 @@ function lookupByIDSection($id, $section, $debug = false)
 function lookupByID($id, $debug = false)
 {
     return safe_row(
-        "*, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')),
+        "*, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')) . article_meta_select(),
         'textpattern',
         "ID = ".intval($id)." LIMIT 1", $debug
     );
@@ -772,7 +809,7 @@ function lookupByDateTitle($when, $title, $debug = false)
     }
 
     $res = safe_row(
-        "*, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')),
+        "*, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')) . article_meta_select(),
         'textpattern',
         "url_title = '".doSlash($title)."' AND $dateClause LIMIT 1"
     );
@@ -917,6 +954,13 @@ function filterAtts($atts = null, $iscustom = null)
         'expires'  => txp_timestamp(array('Expires' => 'uExpires')),
         'modified' => 'UNIX_TIMESTAMP(LastMod) AS uLastMod',
     ) + article_column_map();
+
+    // Meta Store fields are selected via subqueries.
+    $metaColumns = \Textpattern\Meta\FieldSet::of('article')->sqlColumns();
+
+    foreach ($metaColumns as $field => $sql) {
+        $coreColumns[$field] = "$sql AS `$field`";
+    }
 
     foreach ($windowed + $coreColumns as $field => $val) {
         if (isset($atts['$'.$field])) {
@@ -1172,7 +1216,7 @@ function filterAtts($atts = null, $iscustom = null)
                 if ($match[1] == 'count') {
                     $pattern = "(? OVER (PARTITION BY $parby))";
                 } else {
-                    $orderby = $field === '*' ? $psort : "`$column`$dir";
+                    $orderby = $field === '*' ? $psort : (isset($metaColumns[$field]) ? $metaColumns[$field] : "`$column`").$dir;
                     $pattern = "(? OVER (PARTITION BY $parby ORDER BY $orderby))";
                     $field !== '*' or $sort = '';
                 }
@@ -1187,8 +1231,8 @@ function filterAtts($atts = null, $iscustom = null)
                 $addFields = true;
                 $groupped = false;
             } else {
-                $custom = "`$column`";
-                $alias[$field] = $match[1] ? " AS `$column`" : '';
+                $custom = isset($metaColumns[$field]) ? $metaColumns[$field] : "`$column`";
+                $alias[$field] = $match[1] || isset($metaColumns[$field]) ? " AS `$column`" : '';
                 $sortby[$column] = $dir;
 
                 if (!$match[1]) {
@@ -1224,6 +1268,15 @@ function filterAtts($atts = null, $iscustom = null)
         if (!empty($addFields)) {
             foreach (array_diff_key($column_map, $what) as $field => $column) {
                 $what[$field] = $coreColumns[$field];
+            }
+        }
+
+        // Meta Store fields used for sorting must be selected.
+        if ($sort && !$groupped) {
+            foreach ($metaColumns as $field => $sql) {
+                if (!isset($what[$field]) && preg_match('/(?<![\w$])`?'.preg_quote($field, '/').'`?(?![\w(])/i', $sort)) {
+                    $what[$field] = "$sql AS `$field`";
+                }
             }
         }
 
@@ -1283,15 +1336,15 @@ function filterAtts($atts = null, $iscustom = null)
 
 function filterCustomFields($valid = true)
 {
-    static $reserved = null;
+    $out = array();
 
-    isset($reserved) or $reserved = array_keys(array_filter(filterAtts(true, false) + filterAtts(true, true), function($key) {
-        return preg_match('/^[\w\-]+$/u', $key);
-    }, ARRAY_FILTER_USE_KEY));
+    foreach (getCustomFields() as $id => $name) {
+        if (\Textpattern\Meta\Field::isReserved($name) xor $valid) {
+            $out[$id] = $name;
+        }
+    }
 
-    return $valid
-        ? array_diff(getCustomFields(), $reserved)
-        : array_intersect(getCustomFields(), $reserved);
+    return $out;
 }
 
 /**

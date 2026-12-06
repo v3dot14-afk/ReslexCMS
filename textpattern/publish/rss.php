@@ -119,7 +119,7 @@ function rss()
         $where = $atts['?'] . ' ' . join(' ', $query);
 
         $rs = safe_rows_start(
-            "*, ID AS thisid, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')),
+            "*, ID AS thisid, UNIX_TIMESTAMP(LastMod) AS uLastMod, " . txp_timestamp(array('Posted' => 'uPosted', 'Expires' => 'uExpires')) . article_meta_select(),
             'textpattern',
             $where . " ORDER BY uPosted DESC LIMIT $limit"
         );

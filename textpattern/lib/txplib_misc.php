@@ -4270,77 +4270,84 @@ function rename_pref($newname, $name, $user_name = null)
 }
 
 /**
- * Gets a list of custom fields.
+ * Gets the list of Meta Store fields (custom fields) of a content type.
  *
- * @return  array
+ * @param   string $type Content type: article, image, file or link
+ * @return  array  An array of field ID => field name pairs
  * @package CustomField
  */
 
-function getCustomFields()
+function getCustomFields($type = 'article')
 {
-    global $prefs;
-    static $out = null;
-
-    // Have cache?
-    if (!is_array($out)) {
-        $cfs = preg_grep('/^custom_\d+_set/', array_keys($prefs));
-        $out = array();
-
-        foreach ($cfs as $name) {
-            preg_match('/(\d+)/', $name, $match);
-
-            if ($prefs[$name] !== '') {
-                $out[$match[1]] = strtolower($prefs[$name]);
-            }
-        }
-
-        ksort($out, SORT_NUMERIC);
+    if (!\Textpattern\Meta\ContentType::exists($type)) {
+        return array();
     }
 
-    return $out;
+    return \Textpattern\Meta\FieldSet::of($type)->names();
 }
 
 /**
  * Build a query qualifier to filter non-matching custom fields from the
  * result set.
  *
- * @param   array $custom An array of 'custom_field_name' => field_number tuples
- * @param   array $pairs  Filter criteria: An array of 'name' => value tuples
+ * Meta Store fields are matched with subqueries; other keys of $custom
+ * (e.g. 'url_title') and all keys when $custom is NULL are treated as
+ * columns of the queried table.
+ *
+ * @param   array|null $custom  An array of field ID (or column) => name tuples
+ * @param   array      $pairs   Filter criteria: An array of 'name' => value tuples
+ * @param   array|bool $exclude Names to negate, or TRUE to negate all
+ * @param   string     $type    Content type
  * @return  bool|string An SQL qualifier for a query's 'WHERE' part
  * @package CustomField
  */
 
-function buildCustomSql($custom, $pairs, $exclude = array())
+function buildCustomSql($custom, $pairs, $exclude = array(), $type = 'article')
 {
+    $out = array();
+
     if ($pairs) {
+        $fieldset = isset($custom) ? \Textpattern\Meta\FieldSet::of($type) : null;
+
         foreach ($pairs as $k => $val) {
             $no = isset($custom) ? array_search($k, $custom) : $k;
 
-            if ($no !== false) {
-                $not = ($exclude === true || isset($exclude[$k])) ? 'NOT ' : '';
-                $field = is_numeric($no) ? "custom_{$no}" : $no;
+            if ($no === false) {
+                continue;
+            }
 
-                if ($val === true) {
-                    $out[] = "({$not}{$field} != '')";
-                } elseif(isset($val)) {
-                    $val = doSlash($val);
-                    $parts = array();
+            $not = ($exclude === true || isset($exclude[$k])) ? 'NOT ' : '';
 
-                    foreach ((array)$val as $v) {
-                        list($from, $to) = explode('%%', $v, 2) + array(null, null);
+            if ($fieldset && is_numeric($no) && ($field = $fieldset->field($no))) {
+                if ($sql = $field->sqlWhere($type, $val, (bool) $not)) {
+                    $out[] = $sql;
+                }
 
-                        if (!isset($to)) {
-                            $parts[] = "{$not}{$field} LIKE '$from'";
-                        } elseif ($from !== '') {
-                            $parts[] = $to === '' ? "{$not}{$field} >= '$from'" :  "{$not}{$field} BETWEEN '$from' AND '$to'";
-                        } elseif ($to !== '') {
-                            $parts[] = "{$not}{$field} <= '$to'";
-                        }
+                continue;
+            }
+
+            $field = $no;
+
+            if ($val === true) {
+                $out[] = "({$not}{$field} != '')";
+            } elseif (isset($val)) {
+                $val = doSlash($val);
+                $parts = array();
+
+                foreach ((array)$val as $v) {
+                    list($from, $to) = explode('%%', $v, 2) + array(null, null);
+
+                    if (!isset($to)) {
+                        $parts[] = "{$not}{$field} LIKE '$from'";
+                    } elseif ($from !== '') {
+                        $parts[] = $to === '' ? "{$not}{$field} >= '$from'" :  "{$not}{$field} BETWEEN '$from' AND '$to'";
+                    } elseif ($to !== '') {
+                        $parts[] = "{$not}{$field} <= '$to'";
                     }
+                }
 
-                    if ($parts) {
-                        $out[] = '('.join($not ? ' AND ' : ' OR ', $parts).')';
-                    }
+                if ($parts) {
+                    $out[] = '('.join($not ? ' AND ' : ' OR ', $parts).')';
                 }
             }
         }

@@ -804,6 +804,7 @@ function file_edit($message = '', $id = '')
                     'description', '', array('class' => 'txp-form-field txp-form-field-textarea edit-file-description')
                 ) .
                 pluggable_ui('file_ui', 'extend_detail_form', '', $rs) .
+                \Textpattern\Meta\FieldSet::of('file')->render(\Textpattern\Meta\FieldSet::of('file')->values($id)) .
                 $created .
                 inputLabel(
                     'modified',
@@ -1277,9 +1278,20 @@ function file_save()
         }
     }
 
+    $fieldset = \Textpattern\Meta\FieldSet::of('file');
+    $metaValues = $fieldset->postedValues($metaInvalid);
+
+    if (!$fieldset->save($id, $metaValues)) {
+        $message = array(gTxt('meta_values_save_failed'), E_ERROR);
+    } elseif ($metaInvalid) {
+        $message = array(gTxt('meta_values_invalid', array('{list}' => implode(', ', $metaInvalid))), E_WARNING);
+    } else {
+        $message = gTxt('file_updated', array('{name}' => $filename));
+    }
+
     update_lastmod('file_saved', compact('id', 'filename', 'title', 'category', 'description', 'status', 'size'));
     now('created', true);
-    file_list(gTxt('file_updated', array('{name}' => $filename)));
+    file_list($message);
 }
 
 // -------------------------------------------------------------
@@ -1316,6 +1328,10 @@ function file_delete($ids = array())
 
                 $rsd = safe_delete('txp_file', "id = '$id'");
                 $ul = !is_file($filepath);
+
+                if ($rsd) {
+                    \Textpattern\Meta\FieldSet::of('file')->delete($id);
+                }
 
                 if ($rsd && !$ul) {
                     $ul = unlink(realpath($filepath));

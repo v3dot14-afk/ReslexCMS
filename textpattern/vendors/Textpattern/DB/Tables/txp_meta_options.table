@@ -1,0 +1,5 @@
+meta_id     INT          NOT NULL,
+name        VARCHAR(180) NOT NULL DEFAULT '',
+ordinal     SMALLINT(5)  NOT NULL DEFAULT 0,
+
+PRIMARY KEY (meta_id, name)

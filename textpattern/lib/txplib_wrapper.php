@@ -123,16 +123,6 @@ class TXP_Wrapper
         'Posted',
         'override_form',
         'url_title',
-        'custom_1',
-        'custom_2',
-        'custom_3',
-        'custom_4',
-        'custom_5',
-        'custom_6',
-        'custom_7',
-        'custom_8',
-        'custom_9',
-        'custom_10',
     );
 
     /**
