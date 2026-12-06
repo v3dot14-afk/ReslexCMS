@@ -1,0 +1,11 @@
+#@prefs
+#@language en
+thumb_width => Images panel thumbnail width (px)
+thumb_height => Images panel thumbnail height (px)
+thumb_cropping => Images panel crop ratio
+instructions_thumb_cropping => Use the format 'wxh' (width x height)
+#@language ru
+thumb_width => Ширина миниатюр на панели «Изображения» (px)
+thumb_height => Высота миниатюр на панели «Изображения» (px)
+thumb_cropping => Соотношение сторон обрезки на панели «Изображения»
+instructions_thumb_cropping => Используйте формат 'wxh' (ширина x высота)

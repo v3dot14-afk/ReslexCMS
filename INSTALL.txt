@@ -1,0 +1,75 @@
+ReslexCMS (based on Textpattern CMS 4.9.3)
+
+== Install ==
+
+Table of Contents
+
+# Preflight
+# Installation
+## Files and Directories
+## Setup
+# Updates
+
+
+-- Preflight --
+
+* Ensure the server meets or exceeds the system requirements:
+    https://textpattern.com/system-requirements
+* Create or verify the existence of a database with valid username and password.
+  Ensure the database user permissions meet the system requirements.
+
+
+-- Installation --
+
+- Files and Directories -
+
+* Copy or upload the following ReslexCMS files and directories to the web
+  site (domain root, subdirectory or subdomain):
+    /css.php
+    /files/
+    /images/
+    /index.php
+    /textpattern/
+    /themes/
+* If multi-site functionality is required, copy or upload the following:
+    /sites/
+  Note: obtain and extract the ReslexCMS .tar.gz or .tar.xz archive. The .zip
+    archive does not include the scaffold for multi-site support.
+* If XML-RPC server functionality is required, copy or upload the following:
+    /rpc/
+* For Apache web server and derivatives, copy or upload the following:
+    /.htaccess
+  Note: This file is hidden by default on some operating systems. File transfer
+  clients typically have an option to show these hidden files.
+
+
+- Setup -
+
+* From a web browser, open /textpattern/setup/ on the site to start the setup
+  process. Choose English or Russian and follow the directions.
+* When the setup is complete, remove the /textpattern/setup/ directory
+  from the site.
+* Log into ReslexCMS with your account username and password, and check
+  Admin -> Diagnostics.
+
+
+-- Updates --
+
+* ReslexCMS has no built-in updater and does not contact any remote server to
+  check for new versions. To move to a newer ReslexCMS build, replace the files
+  manually after taking a backup of the files and the database.
+* Upgrading an existing Textpattern database is not supported.
+
+
+== Upstream (Textpattern) resources ==
+
+* Website:       https://textpattern.com/
+* Support forum: https://forum.textpattern.com
+* Documentation: https://docs.textpattern.com
+* Social:        https://textpattern.com/mastodon
+                 https://textpattern.com/x
+* Development:   https://textpattern.com/github
+* Contributing:  https://docs.textpattern.com/development/contributing
+* Sponsor:       https://github.com/sponsors/textpattern
+                 https://opencollective.com/textpattern-collective
+* Donate:        https://textpattern.com/about/patrons
