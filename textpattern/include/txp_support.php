@@ -31,6 +31,7 @@
  * @package Admin\Support
  */
 
+use Textpattern\Support\Attachment;
 use Textpattern\Support\Guard;
 use Textpattern\Support\Schema;
 use Textpattern\Support\Ticket;
@@ -156,7 +157,14 @@ function support_list($message = '')
     echo n.'<div class="txp-layout">'.
         n.tag(
             hed(gTxt('tab_support_setup'), 1, array('class' => 'txp-heading')).
-            (has_privs('prefs') ? graf(gTxt('support_prefs_hint', array('{url}' => '?event=prefs#prefs_group_support'))) : ''),
+            (has_privs('prefs') ? graf(gTxt('support_prefs_hint', array('{url}' => '?event=prefs#prefs_group_support'))) : '').
+            (get_pref('support_attach', 1) ? graf(
+                gTxt('support_attach_dir').': '.tag(txpspecialchars(Attachment::dir()), 'code', array('dir' => 'ltr')).' — '.
+                (Attachment::prepareDir()
+                    ? span(gTxt('support_attach_dir_ok'), array('class' => 'success'))
+                    : span(gTxt('support_attach_dir_bad'), array('class' => 'error'))),
+                array('class' => 'support-attach-dir')
+            ) : ''),
             'div', array('class' => 'txp-layout-1col')
         ).
         n.tag(hed(gTxt('support_departments'), 2).$deptTable.$deptForm, 'section', array('class' => 'txp-layout-2col')).

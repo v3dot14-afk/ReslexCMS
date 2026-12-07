@@ -493,7 +493,51 @@
         });
     }
 
-    window.reslexSupport = {init: init, Widget: Widget};
+    // Checks the chosen attachments before the form is sent.
+    function checkFiles(input) {
+        var maxSize = parseInt(input.getAttribute('data-max-size'), 10) || 0,
+            maxFiles = parseInt(input.getAttribute('data-max-files'), 10) || 0,
+            accept = (input.getAttribute('accept') || '').toLowerCase().split(',').filter(Boolean),
+            files = input.files || [],
+            message = '';
+
+        if (maxFiles && files.length > maxFiles) {
+            message = input.getAttribute('data-msg-count') || '';
+        }
+
+        Array.prototype.forEach.call(files, function (file) {
+            var dot = file.name.lastIndexOf('.'),
+                ext = dot > -1 ? file.name.slice(dot).toLowerCase() : '';
+
+            if (message) {
+                return;
+            }
+
+            if (accept.length && accept.indexOf(ext) < 0) {
+                message = (input.getAttribute('data-msg-type') || '').replace('{name}', file.name);
+            } else if (maxSize && file.size > maxSize) {
+                message = (input.getAttribute('data-msg-size') || '').replace('{name}', file.name);
+            }
+        });
+
+        input.setCustomValidity(message);
+
+        if (message && input.reportValidity) {
+            input.reportValidity();
+        }
+
+        return message;
+    }
+
+    document.addEventListener('change', function (e) {
+        var target = e.target;
+
+        if (target && target.matches && target.matches('input[type="file"][data-max-size]')) {
+            checkFiles(target);
+        }
+    });
+
+    window.reslexSupport = {init: init, Widget: Widget, checkFiles: checkFiles};
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () {

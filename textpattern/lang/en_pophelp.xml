@@ -1084,6 +1084,26 @@ If a form template needs processing (if it contains ReslexCMS tags), you must se
 <h2>Date format on the support pages</h2>
 <p>Format of the dates in the personal account and the tickets, in <code>strftime</code> notation, e.g. <code>%Y-%m-%d %H:%M</code> or <code>%d.%m.%Y %H:%M</code>.</p>
         ]]></item>
+        <item id="support_attach" title="Allow attachments in tickets"><![CDATA[
+<h2>Allow attachments in tickets</h2>
+<p>Customers and staff can attach images (JPEG, PNG, GIF, WebP) and documents to tickets and replies. Files are checked by extension and by content, stored under random names in a directory closed to the web (<code>files/support/</code> by default) and given out only after an access check: images are shown in the thread, documents are downloaded.</p><p>To keep the files outside the document root, define <code>RESLEX_SUPPORT_FILES</code> with an absolute path in <code>config.php</code>.</p>
+        ]]></item>
+        <item id="support_attach_guests" title="Allow attachments from guests"><![CDATA[
+<h2>Allow attachments from guests</h2>
+<p>When off, only logged in members (and staff) can attach files.</p>
+        ]]></item>
+        <item id="support_attach_max_size" title="Maximum attachment size"><![CDATA[
+<h2>Maximum attachment size</h2>
+<p>Size limit of one file in megabytes. The PHP limits <code>upload_max_filesize</code> and <code>post_max_size</code> also apply; the smaller value is used and shown to visitors.</p>
+        ]]></item>
+        <item id="support_attach_max_files" title="Maximum attachments per message"><![CDATA[
+<h2>Maximum attachments per message</h2>
+<p>How many files can be attached to one ticket or reply (1–20, not more than <code>max_file_uploads</code> of PHP).</p>
+        ]]></item>
+        <item id="support_attach_types" title="Allowed attachment types"><![CDATA[
+<h2>Allowed attachment types</h2>
+<p>File extensions separated by commas. Only these known types can be enabled: jpg, jpeg, png, gif, webp, pdf, txt, csv, rtf, doc, docx, xls, xlsx, ppt, pptx, odt, ods, odp, zip. Remove the ones you do not want to accept; other extensions are ignored. SVG, HTML and executable files are never accepted.</p>
+        ]]></item>
     </group>
 
     <group id="section" title="Sections panel">

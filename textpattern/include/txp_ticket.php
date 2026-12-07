@@ -33,6 +33,7 @@
  */
 
 use Textpattern\Search\Filter;
+use Textpattern\Support\Attachment;
 use Textpattern\Support\Chat;
 use Textpattern\Support\Guard;
 use Textpattern\Support\Member;
@@ -66,9 +67,16 @@ if ($event == 'ticket') {
         'ticket_update'        => true,
         'ticket_multi_edit'    => true,
         'ticket_change_pageby' => true,
+        'ticket_file'          => false,
+        'ticket_file_delete'   => true,
     );
 
-    if ($step && bouncer($step, $available_steps)) {
+    if (Attachment::postTooLarge()) {
+        // PHP dropped the whole form; the address of the form tells where it came from.
+        $message = array(gTxt('support_attach_post_limit'), E_ERROR);
+        $step = '';
+        intval(gps('ticket_upload')) ? ticket_view($message, intval(gps('ticket_upload'))) : ticket_new($message);
+    } elseif ($step && bouncer($step, $available_steps)) {
         $step();
     } else {
         ticket_list();
@@ -414,6 +422,13 @@ function ticket_view($message = '', $id = 0)
 
     // Thread.
     $thread = '';
+    $files = Attachment::forTicket($id);
+    $fileUrl = function ($row, $download) {
+        return 'index.php?'.http_build_query(array('event' => 'ticket', 'step' => 'ticket_file', 'id' => $row['id']) + ($download ? array('dl' => 1) : array()), '', '&');
+    };
+    $fileActions = has_privs('ticket.delete') ? function ($row) {
+        return ' '.support_delete_form('ticket', 'ticket_file_delete', $row['id']);
+    } : null;
 
     foreach (Ticket::messages($id, true) as $msg) {
         $type = $msg['author_type'];
@@ -433,7 +448,8 @@ function ticket_view($message = '', $id = 0)
                 tag(gTime($msg['uCreated']), 'time'),
                 array('class' => 'support-msg-head')
             ).
-            tag(Ticket::format($msg['body']), 'div', array('class' => 'support-msg-body')),
+            ($msg['body'] !== '' ? tag(Ticket::format($msg['body']), 'div', array('class' => 'support-msg-body')) : '').
+            (isset($files[$msg['id']]) ? Attachment::html($files[$msg['id']], $fileUrl, $fileActions) : ''),
             'li', array('class' => 'support-msg support-msg-'.txpspecialchars($type).($msg['internal'] ? ' support-msg-internal' : ''))
         );
     }
@@ -456,12 +472,14 @@ function ticket_view($message = '', $id = 0)
             : ''
         ).
         inputLabel('ticket_message', text_area('message', 0, 0, '', 'ticket_message', 8, 60), 'ticket_message', '', array('class' => 'txp-form-field txp-form-field-textarea')).
+        ticket_attach_field().
         inputLabel('ticket_internal', checkbox2('internal', 0, 0, 'ticket_internal').' '.tag(gTxt('ticket_internal_hint'), 'span', array('class' => 'information')), 'ticket_internal_note', '', array('class' => 'txp-form-field')).
         inputLabel('ticket_reply_status', selectInput('status', array('' => gTxt('ticket_status_auto')) + $statuses, '', false, '', 'ticket_reply_status'), 'ticket_status_after', '', array('class' => 'txp-form-field')).
         graf(fInput('submit', '', gTxt('ticket_send'), 'publish'), array('class' => 'txp-edit-actions')).
         eInput('ticket').sInput('ticket_reply').hInput('id', $id),
         '', '', 'post', 'support-reply-form', '', 'ticket_reply_form'
     );
+    $reply = ticket_upload_form($reply, $id);
 
     // Properties.
     $props = form(
@@ -530,13 +548,19 @@ function ticket_reply()
         $message = Guard::text((string) safe_field('body', 'txp_ticket_canned', "id = $canned"), Ticket::MAX_BODY);
     }
 
-    if ($message === '') {
+    list($files, $fileError) = Attachment::collect();
+
+    if ($fileError) {
+        return ticket_view(array(gTxt($fileError[0], $fileError[1]), E_ERROR), $id);
+    }
+
+    if ($message === '' && !$files) {
         return ticket_view(array(gTxt('ticket_message_required'), E_ERROR), $id);
     }
 
     $status = ps('status');
     $internal = (bool) ps('internal');
-    Ticket::staffReply($ticket, $txp_user, $message, $internal, $status === '' ? null : (int) $status);
+    Ticket::staffReply($ticket, $txp_user, $message, $internal, $status === '' ? null : (int) $status, $files);
 
     ticket_view(gTxt($internal ? 'ticket_note_saved' : 'ticket_reply_saved'), $id);
 }
@@ -609,18 +633,21 @@ function ticket_new($message = '', $values = array())
     echo n.'<div class="txp-layout">'.
         n.tag(hed(gTxt('ticket_new_staff'), 1, array('class' => 'txp-heading')), 'div', array('class' => 'txp-layout-1col')).
         n.tag(
-            form(
+            ticket_upload_form(form(
                 inputLabel('ticket_email', fInput('email', 'email', $values['email'], '', '', '', INPUT_REGULAR, 0, 'ticket_email', false, true), 'member_email').
                 inputLabel('ticket_name', fInput('text', 'name', $values['name'], '', '', '', INPUT_REGULAR, 0, 'ticket_name'), 'member_name', array('', 'instructions_ticket_name')).
                 inputLabel('ticket_dept', selectInput('dept_id', Ticket::departments(false), $values['dept_id'], false, '', 'ticket_dept'), 'ticket_department').
                 inputLabel('ticket_priority', selectInput('priority', support_labels(Ticket::priorities()), $values['priority'], false, '', 'ticket_priority'), 'ticket_priority').
                 inputLabel('ticket_subject', fInput('text', 'subject', $values['subject'], '', '', '', INPUT_LARGE, 0, 'ticket_subject', false, true), 'ticket_subject').
                 inputLabel('ticket_message', text_area('message', 0, 0, $values['message'], 'ticket_message', 8, 60), 'ticket_message', '', array('class' => 'txp-form-field txp-form-field-textarea')).
+                ticket_attach_field().
                 inputLabel('ticket_notify', checkbox2('notify', $values['notify'], 0, 'ticket_notify'), 'ticket_notify_customer').
                 graf(sLink('ticket', 'ticket_list', gTxt('cancel'), 'txp-button').fInput('submit', '', gTxt('ticket_create'), 'publish'), array('class' => 'txp-edit-actions')).
                 eInput('ticket').sInput('ticket_create'),
                 '', '', 'post', '', '', 'ticket_new_form'
             ),
+            'new'
+        ),
             'div', array('class' => 'txp-layout-4col-alt')
         ).
         n.'</div>';
@@ -650,11 +677,18 @@ function ticket_create()
         $values['name'] = $member ? $member['name'] : preg_replace('/@.*$/', '', $values['email']);
     }
 
+    list($files, $fileError) = Attachment::collect();
+
+    if ($fileError) {
+        return ticket_new(array(gTxt($fileError[0], $fileError[1]), E_ERROR), $values);
+    }
+
     $ticket = Ticket::create($values + array(
         'member_id' => $member ? $member['id'] : 0,
         'source'    => 'staff',
         'staff'     => $txp_user,
         'public'    => false,
+        'files'     => $files,
     ), $errors);
 
     if (!$ticket) {
@@ -672,4 +706,84 @@ function ticket_change_pageby()
 {
     Txp::get('\Textpattern\Admin\Paginator')->change();
     ticket_list();
+}
+
+/**
+ * Renders the file input for attachments.
+ *
+ * @return string HTML
+ */
+
+function ticket_attach_field()
+{
+    if (!Attachment::enabled()) {
+        return '';
+    }
+
+    $attr = array('id' => 'ticket_attachments', 'aria-describedby' => 'ticket_attachments-hint') + Attachment::inputAttributes();
+    $input = '<input'.join_atts($attr, TEXTPATTERN_STRIP_EMPTY_STRING | TEXTPATTERN_STRIP_TXP).' />';
+
+    if (!Attachment::prepareDir()) {
+        $input .= n.tag(gTxt('support_attach_unavailable'), 'span', array('class' => 'error'));
+    }
+
+    return inputLabel('ticket_attachments', $input.n.tag(Attachment::hint(), 'span', array('class' => 'information', 'id' => 'ticket_attachments-hint')), 'ticket_attachments', '', array('class' => 'txp-form-field'));
+}
+
+/**
+ * Makes a form upload files.
+ *
+ * The address of the form tells which page it came from: if the upload
+ * exceeds post_max_size, PHP drops the posted fields and the panel can still
+ * show the right page with an error. The parameter must not be a posted one
+ * (step, id), as gps() prefers the query string.
+ *
+ * @param  string     $form   Form HTML
+ * @param  int|string $return Ticket ID or 'new'
+ * @return string HTML
+ */
+
+function ticket_upload_form($form, $return)
+{
+    if (!Attachment::enabled()) {
+        return $form;
+    }
+
+    $action = 'index.php?event=ticket&ticket_upload='.rawurlencode($return);
+
+    return preg_replace('/<form\b([^>]*?) action="index\.php"/', '<form$1 action="'.txpspecialchars($action).'" enctype="multipart/form-data"', $form, 1);
+}
+
+/**
+ * Sends an attachment, internal notes included.
+ */
+
+function ticket_file()
+{
+    $row = Attachment::get((int) gps('id'));
+
+    Attachment::send($row ? $row : array('disk_name' => '', 'ext' => '', 'filename' => ''), (bool) gps('dl'));
+}
+
+/**
+ * Deletes an attachment and notes it in the thread.
+ */
+
+function ticket_file_delete()
+{
+    global $txp_user;
+
+    require_privs('ticket.delete');
+
+    $row = Attachment::get((int) ps('id'));
+
+    if (!$row) {
+        return ticket_list(array(gTxt('ticket_not_found'), E_ERROR));
+    }
+
+    Attachment::delete(array($row));
+    Ticket::addMessage($row['ticket_id'], 'system', $txp_user, get_author_name($txp_user),
+        gTxt('ticket_log_attachment_deleted', array('{name}' => $row['filename']), '').' — '.get_author_name($txp_user), true);
+
+    ticket_view(gTxt('ticket_attachment_deleted', array('{name}' => $row['filename'])), $row['ticket_id']);
 }

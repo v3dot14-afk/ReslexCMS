@@ -40,6 +40,7 @@
 
 namespace Textpattern\Tag\Syntax;
 
+use Textpattern\Support\Attachment;
 use Textpattern\Support\Chat;
 use Textpattern\Support\Front;
 use Textpattern\Support\Guard;
@@ -268,7 +269,46 @@ class Support
         $attr['aria-invalid'] = 'true';
         $attr['aria-describedby'] = $id.'-error';
 
-        return array('<span class="support-error" id="'.$id.'-error">'.gTxt($errors[$name]).'</span>', $attr);
+        return array('<span class="support-error" id="'.$id.'-error">'.self::message($errors[$name]).'</span>', $attr);
+    }
+
+    /**
+     * Gets the text of an error: a string name, or array(name, placeholders).
+     *
+     * @param  string|array $error
+     * @return string
+     */
+
+    protected static function message($error)
+    {
+        return is_array($error) ? gTxt($error[0], isset($error[1]) ? $error[1] : array()) : gTxt($error);
+    }
+
+    /**
+     * Renders the file input for ticket attachments.
+     *
+     * @param  bool   $guest  The visitor has no account
+     * @param  array  $errors
+     * @return string
+     */
+
+    protected static function attachField($guest, $errors = array())
+    {
+        if (!Attachment::enabled($guest)) {
+            return '';
+        }
+
+        $id = 'support-'.self::$formId.'-'.Attachment::FIELD;
+        list($err, $attr) = self::error($id, Attachment::FIELD, $errors, array('id' => $id, 'aria-describedby' => $id.'-hint') + Attachment::inputAttributes());
+
+        if ($err) {
+            $attr['aria-describedby'] = $id.'-error '.$id.'-hint';
+        }
+
+        return self::assets().'<p class="support-field support-field-attachments'.($err ? ' has-error' : '').'">'.
+            '<label for="'.$id.'">'.gTxt('ticket_attachments').'</label>'.
+            '<input'.self::attrs($attr).' />'.
+            '<small class="support-hint" id="'.$id.'-hint">'.Attachment::hint().'</small>'.$err.'</p>';
     }
 
     /**
@@ -291,16 +331,20 @@ class Support
      * @param  string $content Fields
      * @param  array  $hidden  Extra hidden fields
      * @param  string $class
+     * @param  bool   $files   The form uploads files
      * @return string
      */
 
-    protected static function form($action, $content, $hidden = array(), $class = '')
+    protected static function form($action, $content, $hidden = array(), $class = '', $files = false)
     {
         list($errors) = self::state($action);
         $top = '';
 
         if (!empty($errors['form'])) {
-            $top = '<p class="support-message support-message-error" role="alert">'.gTxt($errors['form']).'</p>';
+            $top = '<p class="support-message support-message-error" role="alert">'.self::message($errors['form']).'</p>';
+        } elseif (!$files && !empty($errors[Attachment::FIELD])) {
+            // Files were sent, but the form has no file input to show the error at.
+            $top = '<p class="support-message support-message-error" role="alert">'.self::message($errors[Attachment::FIELD]).'</p>';
         } elseif ($errors) {
             $top = '<p class="support-message support-message-error" role="alert">'.gTxt('support_form_errors').'</p>';
         }
@@ -311,7 +355,7 @@ class Support
             $fields .= '<input type="hidden" name="'.self::e($name).'" value="'.self::e($value).'" />';
         }
 
-        return '<form method="post" action="'.self::e(self::here()).'" class="support-form support-form-'.self::e(str_replace('_', '-', $action)).($class ? ' '.self::e($class) : '').'">'.
+        return '<form method="post" action="'.self::e(self::here()).'"'.($files ? ' enctype="multipart/form-data"' : '').' class="support-form support-form-'.self::e(str_replace('_', '-', $action)).($class ? ' '.self::e($class) : '').'">'.
             $fields.$top.$content.'</form>';
     }
 
@@ -885,9 +929,10 @@ class Support
 
         $content .= self::input('subject', gTxt('ticket_subject'), $values['subject'], 'text', $errors, array('required' => true, 'maxlength' => 255)).
             self::textarea('message', gTxt('ticket_message'), $values['message'], $errors, array('required' => true, 'maxlength' => Ticket::MAX_BODY, 'rows' => 8)).
+            self::attachField(!$member, $errors).
             self::submit(gTxt('ticket_submit'));
 
-        return self::form('ticket_new', $content, array(), $class);
+        return self::form('ticket_new', $content, array(), $class, Attachment::enabled(!$member));
     }
 
     /**
@@ -990,6 +1035,12 @@ class Support
             '<dt>'.gTxt('ticket_created').'</dt><dd>'.self::date($ticket['uCreated']).'</dd>'.
             '</dl></header><ol class="support-thread">';
 
+        $files = Attachment::forTicket($ticket['id']);
+        $fileKey = $own ? '' : $key;
+        $fileUrl = function ($row, $download) use ($fileKey) {
+            return Attachment::publicUrl($row, $fileKey, $download);
+        };
+
         foreach (Ticket::messages($ticket['id']) as $msg) {
             $type = $msg['author_type'];
             $who = $type === 'staff'
@@ -998,7 +1049,8 @@ class Support
 
             $out .= '<li class="support-msg support-msg-'.self::e($type).'">'.
                 '<p class="support-msg-head"><strong>'.$who.'</strong> <time>'.self::date($msg['uCreated']).'</time></p>'.
-                '<div class="support-msg-body">'.Ticket::format($msg['body']).'</div></li>';
+                ($msg['body'] !== '' ? '<div class="support-msg-body">'.Ticket::format($msg['body']).'</div>' : '').
+                (isset($files[$msg['id']]) ? Attachment::html($files[$msg['id']], $fileUrl) : '').'</li>';
         }
 
         $out .= '</ol>';
@@ -1009,9 +1061,12 @@ class Support
 
         $out .= self::form('ticket_reply',
             '<h4>'.gTxt((int) $ticket['status'] === Ticket::CLOSED ? 'ticket_reopen' : 'ticket_reply').'</h4>'.
-            self::textarea('message', gTxt('ticket_message'), $values['message'], $errors, array('required' => true, 'maxlength' => Ticket::MAX_BODY)).
+            self::textarea('message', gTxt('ticket_message'), $values['message'], $errors, Attachment::enabled(!$own) ? array('maxlength' => Ticket::MAX_BODY) : array('required' => true, 'maxlength' => Ticket::MAX_BODY)).
+            self::attachField(!$own, $errors).
             self::submit(gTxt('ticket_send')),
-            $hidden
+            $hidden,
+            '',
+            Attachment::enabled(!$own)
         );
 
         if ((int) $ticket['status'] !== Ticket::CLOSED) {

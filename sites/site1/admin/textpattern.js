@@ -2506,6 +2506,36 @@ textpattern.Route.add('ticket', function () {
         $message.val(current ? current.replace(/\s+$/, '') + '\n\n' + fill(data[id]) : fill(data[id])).trigger('focus');
         $(this).val('');
     });
+
+    // Attachments: check count, type and size before sending.
+    $(document).on('change', 'input[type="file"][data-max-size]', function () {
+        const input = this,
+            maxSize = parseInt(input.getAttribute('data-max-size'), 10) || 0,
+            maxFiles = parseInt(input.getAttribute('data-max-files'), 10) || 0,
+            accept = (input.getAttribute('accept') || '').toLowerCase().split(',').filter(Boolean);
+        let message = maxFiles && input.files.length > maxFiles ? input.getAttribute('data-msg-count') || '' : '';
+
+        Array.prototype.forEach.call(input.files, function (file) {
+            const dot = file.name.lastIndexOf('.'),
+                ext = dot > -1 ? file.name.slice(dot).toLowerCase() : '';
+
+            if (message) {
+                return;
+            }
+
+            if (accept.length && accept.indexOf(ext) < 0) {
+                message = (input.getAttribute('data-msg-type') || '').replace('{name}', file.name);
+            } else if (maxSize && file.size > maxSize) {
+                message = (input.getAttribute('data-msg-size') || '').replace('{name}', file.name);
+            }
+        });
+
+        input.setCustomValidity(message);
+
+        if (message) {
+            input.reportValidity();
+        }
+    });
 });
 
 // Chat: live updates of the conversation list and of the open chat.

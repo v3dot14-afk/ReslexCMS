@@ -39,7 +39,7 @@ class Schema
      * Version of the support tables. Raise it when a table changes.
      */
 
-    const VERSION = '1';
+    const VERSION = '2';
 
     /**
      * Tables of the support system.
@@ -52,6 +52,7 @@ class Schema
         'txp_member_session',
         'txp_ticket',
         'txp_ticket_message',
+        'txp_ticket_attachment',
         'txp_ticket_dept',
         'txp_ticket_canned',
         'txp_chat',

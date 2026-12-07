@@ -251,7 +251,8 @@ class Ticket
      *
      * @param  array      $data   name, email, subject, message, dept_id, priority, member_id,
      *                            source (web, chat, staff), staff (login of the creating staff member),
-     *                            public (validate against the public departments)
+     *                            public (validate against the public departments),
+     *                            files (checked uploads from Attachment::collect())
      * @param  array      $errors Validation errors
      * @return array|null The ticket
      */
@@ -270,6 +271,7 @@ class Ticket
             'staff'     => '',
             'public'    => true,
             'notify'    => true,
+            'files'     => array(),
         );
 
         if (!$data['dept_id'] && ($depts = self::departments(!empty($data['public'])))) {
@@ -310,16 +312,18 @@ class Ticket
             return null;
         }
 
-        self::addMessage($id, $staff ? 'staff' : ($data['member_id'] ? 'member' : 'guest'),
+        $messageId = self::addMessage($id, $staff ? 'staff' : ($data['member_id'] ? 'member' : 'guest'),
             $staff ? $data['staff'] : (string) $data['member_id'],
             $staff ? get_author_name($data['staff']) : $data['name'],
             $data['message']
         );
 
+        $stored = Attachment::store($id, $messageId, $data['files']);
         $ticket = self::get($id);
 
         if ($data['notify']) {
-            $staff ? self::notifyCustomer($ticket, $data['message']) : self::notifyNew($ticket, $data['message']);
+            $mail = ltrim($data['message'].Attachment::mailList($stored));
+            $staff ? self::notifyCustomer($ticket, $mail) : self::notifyNew($ticket, $mail);
         }
 
         return $ticket;
@@ -373,18 +377,21 @@ class Ticket
      *
      * @param  array  $ticket
      * @param  string $body
+     * @param  array  $files  Checked uploads from Attachment::collect()
      * @return bool
      */
 
-    public static function customerReply($ticket, $body)
+    public static function customerReply($ticket, $body, $files = array())
     {
         $member = Member::current();
         $own = $member && (int) $member['id'] === (int) $ticket['member_id'];
 
-        if (!self::addMessage($ticket['id'], $own ? 'member' : 'guest', $own ? (string) $member['id'] : '',
+        if (!$messageId = self::addMessage($ticket['id'], $own ? 'member' : 'guest', $own ? (string) $member['id'] : '',
             $own ? $member['name'] : $ticket['name'], $body)) {
             return false;
         }
+
+        $body = ltrim($body.Attachment::mailList(Attachment::store($ticket['id'], $messageId, $files)));
 
         safe_update('txp_ticket', "status = ".self::OPEN.", updated = NOW(), last_reply = 'customer', closed = NULL", "id = ".intval($ticket['id']));
 
@@ -411,14 +418,17 @@ class Ticket
      * @param  string   $body
      * @param  bool     $internal Internal note
      * @param  int|null $status   New status; default: answered for replies, unchanged for notes
+     * @param  array    $files    Checked uploads from Attachment::collect()
      * @return bool
      */
 
-    public static function staffReply($ticket, $user, $body, $internal = false, $status = null)
+    public static function staffReply($ticket, $user, $body, $internal = false, $status = null, $files = array())
     {
-        if (!self::addMessage($ticket['id'], 'staff', $user, get_author_name($user), $body, $internal)) {
+        if (!$messageId = self::addMessage($ticket['id'], 'staff', $user, get_author_name($user), $body, $internal)) {
             return false;
         }
+
+        $body = ltrim($body.Attachment::mailList(Attachment::store($ticket['id'], $messageId, $files)));
 
         if ($status === null || !array_key_exists((int) $status, self::statuses())) {
             $status = $internal ? (int) $ticket['status'] : self::ANSWERED;
@@ -550,7 +560,7 @@ class Ticket
     }
 
     /**
-     * Deletes tickets with their threads.
+     * Deletes tickets with their threads and attachments.
      *
      * @param array $ids
      */
@@ -561,6 +571,7 @@ class Ticket
 
         if ($ids) {
             $in = implode(',', $ids);
+            Attachment::deleteForTickets($ids);
             safe_delete('txp_ticket_message', "ticket_id IN ($in)");
             safe_update('txp_chat', "ticket_id = 0", "ticket_id IN ($in)");
             safe_delete('txp_ticket', "id IN ($in)");

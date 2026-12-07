@@ -137,6 +137,17 @@ class Front
             exit;
         }
 
+        if (gps('reslex_support') === 'file') {
+            self::fileEndpoint();
+        }
+
+        if (Attachment::postTooLarge()) {
+            // PHP dropped the whole form: tell the visitor instead of a CSRF error.
+            Guard::privatePage();
+            $uri = (string) serverSet('REQUEST_URI');
+            self::redirect($uri !== '' && $uri[0] === '/' && (!isset($uri[1]) || $uri[1] !== '/') ? $uri : self::url(), array('support_attach_post_limit'));
+        }
+
         $action = ps('support_action');
 
         if (!is_string($action) || $action === '' || serverSet('REQUEST_METHOD') !== 'POST') {
@@ -576,7 +587,24 @@ class Front
             return self::fail('ticket_new', array('form' => 'support_too_many'), $values);
         }
 
-        $ticket = Ticket::create($values + array('member_id' => $member ? $member['id'] : 0), $errors);
+        $check = $values;
+
+        if (!$check['dept_id'] && ($depts = Ticket::departments(true))) {
+            $check['dept_id'] = key($depts);
+        }
+
+        $errors = Ticket::validate($check);
+        list($files, $fileError) = Attachment::collect(!$member);
+
+        if ($fileError) {
+            $errors[Attachment::FIELD] = $fileError;
+        }
+
+        if ($errors) {
+            return self::fail('ticket_new', $errors, $values);
+        }
+
+        $ticket = Ticket::create($values + array('member_id' => $member ? $member['id'] : 0, 'files' => $files), $errors);
 
         if (!$ticket) {
             return self::fail('ticket_new', $errors, $values);
@@ -617,8 +645,14 @@ class Front
         }
 
         $message = Guard::text(ps('message'), Ticket::MAX_BODY);
+        $own = Member::id() && (int) $ticket['member_id'] === Member::id();
+        list($files, $fileError) = Attachment::collect(!$own);
 
-        if ($message === '') {
+        if ($fileError) {
+            return self::fail('ticket_reply', array(Attachment::FIELD => $fileError), array('message' => $message));
+        }
+
+        if ($message === '' && !$files) {
             return self::fail('ticket_reply', array('message' => 'ticket_message_required'));
         }
 
@@ -626,7 +660,7 @@ class Front
             return self::fail('ticket_reply', array('form' => 'support_too_many'), array('message' => $message));
         }
 
-        Ticket::customerReply($ticket, $message);
+        Ticket::customerReply($ticket, $message, $files);
         $own = Member::id() && (int) $ticket['member_id'] === Member::id();
         self::redirect(Ticket::url($ticket, !$own), array('ticket_reply_added'));
     }
@@ -751,6 +785,29 @@ class Front
         $chat = Chat::start($values['name'], $values['email'], $values['message'], $page);
 
         return $chat ? array('chat' => $chat) : array('error' => 'support_rejected');
+    }
+
+    /**
+     * Sends an attachment of a ticket the visitor may open.
+     *
+     * Internal notes are never served here; unknown files and missing access
+     * both answer 404, so attachment IDs cannot be probed.
+     */
+
+    protected static function fileEndpoint()
+    {
+        Guard::privatePage();
+
+        $row = Attachment::get(intval(gps('id')));
+        $key = gps('key');
+        $ticket = $row ? Ticket::get($row['ticket_id']) : null;
+
+        if (!$ticket || !Ticket::canAccess($ticket, is_string($key) ? $key : '')
+            || safe_field('internal', 'txp_ticket_message', "id = ".intval($row['message_id'])." AND ticket_id = ".intval($ticket['id'])) !== '0') {
+            $row = array('disk_name' => '', 'ext' => '', 'filename' => '');
+        }
+
+        Attachment::send($row, (bool) gps('dl'));
     }
 
     /**

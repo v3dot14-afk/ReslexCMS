@@ -61,7 +61,7 @@ Initial fork (Dec 2026), based on Textpattern CMS 4.9.3
 * New: tables txp_member, txp_member_session, txp_ticket,
   txp_ticket_message, txp_ticket_dept, txp_ticket_canned, txp_chat,
   txp_chat_message, txp_rate_limit (created on install or on first use);
-  13 prefs in the new Support group; privileges ticket, chat, member,
+  prefs in the new Support group; privileges ticket, chat, member,
   support, dashboard.
 * New: tags <txp:member_account />, <txp:member_bar />,
   <txp:register_button />, <txp:login_button />, <txp:account_button />,
@@ -75,6 +75,21 @@ Initial fork (Dec 2026), based on Textpattern CMS 4.9.3
   attribute. Theme four-point-nine: account section and page, member bar and
   chat button.
 * Fixed: Ctrl+click tag output was missing in the panorama editor.
+* New: ticket attachments. Customers (members and, optionally, guests) and
+  staff attach images (JPEG, PNG, GIF, WebP) and documents (PDF, TXT, CSV,
+  RTF, DOC/XLS/PPT, DOCX/XLSX/PPTX, ODT/ODS/ODP, ZIP) to new tickets and
+  replies, internal notes included. Files are checked by extension and by
+  content, stored under random names in files/support/ (closed with
+  .htaccess; RESLEX_SUPPORT_FILES moves it outside the web root) and served
+  only after an access check (owner, secret guest link or staff; internal
+  notes never on the site). Images are previewed in the thread, documents
+  are downloaded with nosniff and a sandbox CSP. Staff can delete single
+  files; deleting a ticket deletes its files. Email notifications list the
+  attached files. Limits are checked in the browser and on the server; an
+  upload over post_max_size shows a clear message.
+* New: table txp_ticket_attachment (support schema 2, created automatically
+  on existing sites); prefs support_attach, support_attach_guests,
+  support_attach_max_size, support_attach_max_files, support_attach_types.
 
 The upstream Textpattern release notes below are kept for reference.
 

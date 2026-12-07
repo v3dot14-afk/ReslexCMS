@@ -750,6 +750,41 @@
         "html": "yesnoradio",
         "position": "70"
     },
+    "support_attach": {
+        "val": "1",
+        "type": "0",
+        "event": "support",
+        "html": "yesnoradio",
+        "position": "72"
+    },
+    "support_attach_guests": {
+        "val": "1",
+        "type": "0",
+        "event": "support",
+        "html": "yesnoradio",
+        "position": "74"
+    },
+    "support_attach_max_size": {
+        "val": "10",
+        "type": "0",
+        "event": "support",
+        "html": "number",
+        "position": "76"
+    },
+    "support_attach_max_files": {
+        "val": "5",
+        "type": "0",
+        "event": "support",
+        "html": "number",
+        "position": "77"
+    },
+    "support_attach_types": {
+        "val": "jpg, jpeg, png, gif, webp, pdf, txt, csv, rtf, doc, docx, xls, xlsx, ppt, pptx, odt, ods, odp, zip",
+        "type": "0",
+        "event": "support",
+        "html": "text_input",
+        "position": "78"
+    },
     "support_notify_email": {
         "val": "",
         "type": "0",
