@@ -52,7 +52,6 @@
      */
 
     var TAG = /<\/?txp:[\w:-]*(?:\s+[\w:-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>\/]+))?)*\s*\/?>/;
-    var TAG_G = new RegExp(TAG.source, 'g');
     var WIDGET_G = /\$\$widget0 ([\s\S]*?)\$\$/g;
 
     function tagFromText(text)
@@ -90,6 +89,182 @@
             return span;
         }
     }];
+
+    /*
+     * Markdown typed in the visual mode: "## " starts a heading, "- " or
+     * "1. " a list, "> " a quote, "```" a code block, "---" a rule;
+     * **bold**, *italic*, _italic_, ~~strike~~ and `code` become formatting.
+     * Undo (Ctrl+Z, Backspace right after) brings the typed text back.
+     */
+
+    function markdownShortcuts(context)
+    {
+        var InputRule = context.pmRules.InputRule;
+        var inputRules = context.pmRules.inputRules;
+        var undoInputRule = context.pmRules.undoInputRule;
+        var keymap = context.pmKeymap.keymap;
+
+        function allowed(state, start, type)
+        {
+            var $start = state.doc.resolve(start);
+
+            return $start.depth > 0 && $start.parent.type.name === 'paragraph' &&
+                $start.node(-1).canReplaceWith($start.index(-1), $start.indexAfter(-1), type);
+        }
+
+        function block(regexp, name, attrs)
+        {
+            return new InputRule(regexp, function (state, match, start, end) {
+                var type = state.schema.nodes[name];
+
+                if (!type || !allowed(state, start, type)) {
+                    return null;
+                }
+
+                return state.tr.delete(start, end).setBlockType(start, start, type, typeof attrs === 'function' ? attrs(match) : attrs);
+            });
+        }
+
+        function wrap(regexp, names, attrs)
+        {
+            return new InputRule(regexp, function (state, match, start, end) {
+                var nodes = state.schema.nodes;
+                var wrappers = [];
+
+                for (var i = 0; i < names.length; i++) {
+                    if (!nodes[names[i]]) {
+                        return null;
+                    }
+
+                    wrappers.push({type: nodes[names[i]], attrs: i === 0 && attrs ? attrs(match) : null});
+                }
+
+                var tr = state.tr.delete(start, end);
+                var range = tr.doc.resolve(start).blockRange();
+
+                if (!range) {
+                    return null;
+                }
+
+                try {
+                    return tr.wrap(range, wrappers);
+                } catch (e) {
+                    return null;
+                }
+            });
+        }
+
+        function rule(regexp)
+        {
+            return new InputRule(regexp, function (state, match, start, end) {
+                var type = state.schema.nodes.thematicBreak;
+                var paragraph = state.schema.nodes.paragraph;
+                var $start = state.doc.resolve(start);
+
+                // Only "---" alone in its paragraph.
+                if (!type || !allowed(state, start, paragraph) || $start.parentOffset !== 0 || end !== $start.end()) {
+                    return null;
+                }
+
+                var before = $start.before();
+                var tr = state.tr.replaceWith(before, $start.after(), [type.create(), paragraph.create()]);
+
+                return tr.setSelection(context.pmState.TextSelection.create(tr.doc, before + 2));
+            });
+        }
+
+        function mark(regexp, name, size)
+        {
+            return new InputRule(regexp, function (state, match, start, end) {
+                var type = state.schema.marks[name];
+                var $start = state.doc.resolve(start);
+
+                if (!type || $start.marks().some(function (m) {
+                    return m.type.name === 'code';
+                })) {
+                    return null;
+                }
+
+                // match[1]: the character before the opening marker (kept),
+                // match[2]: the content. The last character of the closing
+                // marker is being typed and is not in the document yet.
+                var from = start + match[1].length;
+                var textFrom = from + size;
+                var textTo = textFrom + match[2].length;
+                var marker = match[0].slice(match[1].length, match[1].length + size);
+                var tr = state.tr;
+
+                // Text positions differ from document positions around
+                // inline nodes (tag chips): leave such text alone.
+                if (textTo > end || state.doc.textBetween(from, textFrom) !== marker ||
+                    state.doc.textBetween(textFrom, textTo) !== match[2] ||
+                    state.doc.textBetween(textTo, end) !== marker.slice(1)) {
+                    return null;
+                }
+
+                tr.delete(textTo, end);
+                tr.delete(from, textFrom);
+                tr.addMark(from, from + match[2].length, type.create());
+                tr.removeStoredMark(type);
+
+                return tr;
+            });
+        }
+
+        var rules = [
+            block(/^(#{1,6})\s$/, 'heading', function (m) {
+                return {level: m[1].length};
+            }),
+            block(/^```([\w+#.-]*)\s$/, 'codeBlock', function (m) {
+                return {language: m[1] || null};
+            }),
+            wrap(/^\s{0,3}>\s$/, ['blockQuote']),
+            wrap(/^\s{0,3}[-+*]\s$/, ['bulletList', 'listItem']),
+            wrap(/^\s{0,3}(\d{1,9})[.)]\s$/, ['orderedList', 'listItem'], function (m) {
+                return {order: +m[1]};
+            }),
+            rule(/^(?:---|\*\*\*|___)$/),
+            mark(/(^|[\s([{"'«„—–-])\*\*([^*\s](?:[^*]*[^*\s])?)\*\*$/, 'strong', 2),
+            mark(/(^|[\s([{"'«„—–-])__([^_\s](?:[^_]*[^_\s])?)__$/, 'strong', 2),
+            mark(/(^|[\s([{"'«„—–-])\*([^*\s](?:[^*]*[^*\s])?)\*$/, 'emph', 1),
+            mark(/(^|[\s([{"'«„—–-])_([^_\s](?:[^_]*[^_\s])?)_$/, 'emph', 1),
+            mark(/(^|[\s([{"'«„—–-])~~([^~\s](?:[^~]*[^~\s])?)~~$/, 'strike', 2),
+            mark(/(^|[^`\\])`([^`]+)`$/, 'code', 1)
+        ];
+
+        return {
+            wysiwygPlugins: [
+                function () {
+                    return inputRules({rules: rules});
+                },
+                function () {
+                    return keymap({
+                        // "```lang" + Enter starts a code block too.
+                        Enter: function (state, dispatch) {
+                            var sel = state.selection;
+                            var $from = sel.$from;
+                            var type = state.schema.nodes.codeBlock;
+
+                            if (!sel.empty || !type || $from.parent.type.name !== 'paragraph' || $from.parentOffset !== $from.parent.content.size) {
+                                return false;
+                            }
+
+                            var m = $from.parent.textContent.match(/^```([\w+#.-]*)$/);
+
+                            if (!m || !allowed(state, $from.start(), type)) {
+                                return false;
+                            }
+
+                            dispatch && dispatch(state.tr.delete($from.start(), $from.pos).setBlockType($from.start(), $from.start(), type, {language: m[1] || null}));
+
+                            return true;
+                        },
+                        Backspace: undoInputRule
+                    });
+                }
+            ]
+        };
+    }
 
     function t(key, fallback)
     {
@@ -222,6 +397,7 @@
             initialValue: ta.value,
             initialEditType: storedMode(),
             widgetRules: widgetRules,
+            plugins: [markdownShortcuts],
             previewStyle: 'tab',
             height: 'auto',
             minHeight: big ? '440px' : '220px',

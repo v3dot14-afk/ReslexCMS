@@ -10,7 +10,7 @@
 <main id="rx-main">
 <section class="sect container rx-page">
   <div class="rx-error">
-    <div class="kicker"><span>Опечатка в номере</span><span class="folio">ошибка <txp:error_status /></span></div>
+    <div class="kicker"><span>Опечатка в номере</span><span class="folio">ошибка <txp:error_status trim="/\s.*$/" replace="" /></span></div>
     <h1 class="headline">Такой полосы <em>нет в подшивке</em></h1>
     <p class="sect-sub"><txp:error_message /></p>
     <p class="rx-error-p">Возможно, заметку перенесли в архив или ссылка набрана с ошибкой. Начните с первой полосы или поищите по газете.</p>

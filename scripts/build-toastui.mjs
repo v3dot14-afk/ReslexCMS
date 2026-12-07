@@ -15,6 +15,31 @@ const pkgDir = (name) => join(root, 'node_modules', name);
 
 mkdirSync(out, { recursive: true });
 
+// The ESM build of TOAST UI inlines DOMPurify 2.3.3 (CVE-2024-45801,
+// CVE-2024-47875, CVE-2024-48910). Use the project's DOMPurify instead.
+const purifyPlugin = {
+    name: 'toastui-dompurify',
+    setup(b) {
+        b.onLoad({ filter: /@toast-ui[\\/]editor[\\/]dist[\\/]esm[\\/]index\.js$/ }, (args) => {
+            const source = readFileSync(args.path, 'utf8');
+            const inlined = 'var purify = createDOMPurify();';
+
+            if (!source.includes(inlined)) {
+                throw new Error('TOAST UI: inlined DOMPurify not found, check the build');
+            }
+
+            return {
+                contents: "import ProjectDOMPurify from 'dompurify';\n" + source
+                    .replace(inlined, 'var purify = ProjectDOMPurify;')
+                    // The unused copy is dropped; so is its licence comment.
+                    .replace(/\/\*! @license DOMPurify 2\.[\s\S]*?\*\//, ''),
+                loader: 'js',
+                resolveDir: root,
+            };
+        });
+    },
+};
+
 await build({
     stdin: {
         contents: [
@@ -30,6 +55,7 @@ await build({
     minify: true,
     target: ['es2018'],
     legalComments: 'eof',
+    plugins: [purifyPlugin],
     outfile: join(out, 'toastui-editor.js'),
 });
 

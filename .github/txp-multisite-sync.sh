@@ -19,8 +19,10 @@
 # * along with Textpattern. If not, see <https://www.gnu.org/licenses/>.
 # */
 
-# Multisite admin root
-cp -f ../textpattern/textpattern.js ../sites/site1/admin/textpattern.js
+# Multisite admin root (admin-themes and vendors are symlinks)
+for asset in textpattern.js textpattern.css preview.css geomap.js panoview.js panoview.css support.js support.css codeedit.js mdedit.js; do
+    cp -f "../textpattern/$asset" "../sites/site1/admin/$asset"
+done
 
 # Multisite public root
 cp -f ../.htaccess ../sites/site1/public/.htaccess

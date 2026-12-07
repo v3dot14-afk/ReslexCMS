@@ -19,5 +19,19 @@
     "event": "publish",
     "html": "text_input",
     "position": "20"
+  },
+  "archive_dateformat": {
+    "val": "%d %B %Y, %H:%M",
+    "type": "0",
+    "event": "site",
+    "html": "dateformats",
+    "position": "160"
+  },
+  "comments_dateformat": {
+    "val": "%d %B %Y, %H:%M",
+    "type": "0",
+    "event": "comments",
+    "html": "dateformats",
+    "position": "140"
   }
 }
