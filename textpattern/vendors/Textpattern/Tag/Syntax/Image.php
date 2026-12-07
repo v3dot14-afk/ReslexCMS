@@ -31,6 +31,22 @@ namespace Textpattern\Tag\Syntax;
 
 class Image
 {
+    /**
+     * Images collected for &lt;txp:image_map /&gt; (NULL when not collecting).
+     *
+     * @var array|null
+     */
+
+    protected static $collect = null;
+
+    /**
+     * Whether the map scripts and styles have been output.
+     *
+     * @var bool
+     */
+
+    protected static $assetsDone = false;
+
     public static function thumbnail($atts)
     {
         return self::image($atts + array('thumbnail' => null));
@@ -254,6 +270,7 @@ class Image
             'limit'       => 0,
             'offset'      => 0,
             'sort'        => 'name ASC',
+            'geo'         => '',
         ), $atts));
 
         $safe_sort = sanitizeForSort($sort);
@@ -314,6 +331,13 @@ class Image
         if ($extension) {
             $not = $exclude === true || in_array('extension', $exclude) ? ' NOT' : '';
             $where[] = "ext$not IN ('".join("','", doSlash(do_list_unique(preg_replace('/(?<!\.)\b(\w)/', '.$1', $extension))))."')";
+        }
+
+        // Geolocation: 1 = only images with coordinates, 0 = only without.
+        if ($geo !== '' && $geo !== null) {
+            $where[] = $geo
+                ? "(latitude IS NOT NULL AND longitude IS NOT NULL)"
+                : "(latitude IS NULL OR longitude IS NULL)";
         }
 
         if ($thumbnail === THUMB_NONE || $thumbnail === THUMB_CUSTOM || $thumbnail === THUMB_AUTO) {
@@ -455,7 +479,26 @@ class Image
             $thing = '<a href="'.$url.'"><txp:image thumbnail=\''.$thumb.'\' /></a>';
         }
 
-        $out = parseList($rs, $thisimage, 'image_format_info', compact('form', 'thing'));
+        $populate = 'image_format_info';
+
+        // <txp:image_map /> collects the listed images; lists nested in the
+        // popup template are not collected.
+        if (is_array(self::$collect)) {
+            $geoCollected = array();
+            self::$collect = null;
+            $populate = function ($row) use (&$geoCollected) {
+                $row = image_format_info($row);
+                $geoCollected[] = $row;
+
+                return $row;
+            };
+        }
+
+        $out = parseList($rs, $thisimage, $populate, compact('form', 'thing'));
+
+        if (isset($geoCollected)) {
+            self::$collect = $geoCollected;
+        }
 
         return empty($out) ?
             (isset($thing) ? parse($thing, false) : '') :
@@ -476,7 +519,7 @@ class Image
             'break'      => '',
         ), $atts));
 
-        $validItems = array('id', 'name', 'category', 'category_title', 'alt', 'caption', 'ext', 'mime', 'author', 'w', 'h', 'thumbnail', 'thumb_w', 'thumb_h', 'date', 'aspect');
+        $validItems = array('id', 'name', 'category', 'category_title', 'alt', 'caption', 'ext', 'mime', 'author', 'w', 'h', 'thumbnail', 'thumb_w', 'thumb_h', 'date', 'aspect', 'latitude', 'longitude', 'altitude', 'osm_url');
         $type = do_list($type);
 
         $out = array();
@@ -486,6 +529,8 @@ class Image
                 if (in_array($item, $validItems)) {
                     if ($item === 'category_title') {
                         $imageData['category_title'] = fetch_category_title($imageData['category'], 'image');
+                    } elseif ($item === 'osm_url' && isset($imageData['latitude'], $imageData['longitude'])) {
+                        $imageData['osm_url'] = \Textpattern\Image\Geo::osmUrl($imageData['latitude'], $imageData['longitude']);
                     }
 
                     if (isset($imageData[$item])) {
@@ -617,5 +662,176 @@ class Image
 
         $x = ($thisimage['thumbnail'] == 1);
         return isset($thing) ? parse($thing, $x) : $x;
+    }
+
+    // -------------------------------------------------------------
+
+    public static function if_image_geo($atts, $thing = null)
+    {
+        global $thisimage;
+
+        extract(lAtts(array(
+            'name' => '',
+            'id'   => '',
+        ), $atts));
+
+        if ($name !== '' || $id !== '') {
+            $image = imageFetchInfo($id, $name);
+        } else {
+            assert_image();
+            $image = $thisimage;
+        }
+
+        $x = !empty($image) && isset($image['latitude'], $image['longitude']);
+
+        return isset($thing) ? parse($thing, $x) : $x;
+    }
+
+    // -------------------------------------------------------------
+
+    /**
+     * Renders an OpenStreetMap map with image markers.
+     *
+     * Without filter attributes, inside an image context the map shows the
+     * current image. Otherwise the images are selected exactly like
+     * &lt;txp:images /&gt; does (only images with coordinates are used).
+     * The contents of the container tag become the marker popup.
+     */
+
+    public static function image_map($atts, $thing = null)
+    {
+        global $thisimage;
+
+        $filterKeys = array(
+            'name', 'id', 'category', 'author', 'realname', 'extension', 'size',
+            'month', 'time', 'exclude', 'auto_detect', 'limit', 'offset', 'sort',
+        );
+
+        extract(lAtts(array(
+            'name'        => '',
+            'id'          => '',
+            'category'    => '',
+            'author'      => '',
+            'realname'    => '',
+            'extension'   => '',
+            'size'        => '',
+            'month'       => '',
+            'time'        => null,
+            'exclude'     => '',
+            'auto_detect' => '',
+            'limit'       => 0,
+            'offset'      => 0,
+            'sort'        => '',
+            'zoom'        => 15,
+            'height'      => '300px',
+            'link'        => 1,
+            'thumbnail'   => 1,
+            'assets'      => 1,
+            'tiles'       => '',
+            'attribution' => '',
+            'label'       => '',
+            'class'       => 'image-map',
+            'html_id'     => '',
+        ), $atts));
+
+        $sep = '<!--txp-image-map-'.md5(uniqid('', true)).'-->';
+        $popups = array();
+        $filtered = array_intersect_key((array) $atts, array_flip($filterKeys));
+
+        if (!$filtered && !empty($thisimage)) {
+            $images = array($thisimage);
+
+            if (isset($thing)) {
+                $popups = array(parse($thing));
+            }
+        } else {
+            self::$collect = array();
+            $out = self::images(array('geo' => 1, 'break' => '', 'wraptag' => '') + $filtered, $sep.(isset($thing) ? $thing : ''));
+            $images = self::$collect;
+            self::$collect = null;
+
+            if (isset($thing) && $images) {
+                $popups = explode($sep, $out);
+                array_shift($popups);
+            }
+        }
+
+        $markers = array();
+
+        foreach ($images as $i => $image) {
+            if (!isset($image['latitude'], $image['longitude']) || !is_numeric($image['latitude']) || !is_numeric($image['longitude'])) {
+                continue;
+            }
+
+            $marker = array(
+                'lat' => (float) $image['latitude'],
+                'lon' => (float) $image['longitude'],
+            );
+
+            if (isset($thing)) {
+                $html = isset($popups[$i]) ? trim($popups[$i]) : '';
+                $html === '' or $marker['html'] = $html;
+            } else {
+                $title = trim((string) $image['caption']) !== '' ? $image['caption'] : (trim((string) $image['alt']) !== '' ? $image['alt'] : $image['name']);
+                $marker['title'] = (string) $title;
+                $marker['alt'] = (string) $image['alt'];
+
+                if ($link) {
+                    $marker['url'] = imagesrcurl($image['id'], $image['ext']);
+                }
+
+                if ($thumbnail && is_numeric($image['id'])) {
+                    if ($image['thumbnail'] == THUMB_CUSTOM) {
+                        $marker['thumb'] = imagesrcurl($image['id'], $image['ext'], true);
+                    } elseif ($image['thumbnail'] == THUMB_AUTO && $image['ext'] !== '.svg') {
+                        $marker['thumb'] = imageBuildURL(array(
+                            'id'  => $image['id'],
+                            'ext' => $image['ext'],
+                            'w'   => 320,
+                        ), THUMB_AUTO);
+                    } else {
+                        $marker['thumb'] = imagesrcurl($image['id'], $image['ext']);
+                    }
+                }
+            }
+
+            $markers[] = $marker;
+        }
+
+        if (!$markers) {
+            return '';
+        }
+
+        $height = trim((string) $height);
+
+        if ($height !== '' && preg_match('/^\d+(\.\d+)?$/', $height)) {
+            $height .= 'px';
+        }
+
+        $out = '<div'.join_atts(array(
+            'id'               => $html_id,
+            'class'            => $class,
+            'style'            => $height !== '' && preg_match('/^\d+(\.\d+)?(px|em|rem|vh|vw|%)$/', $height) ? 'height:'.$height : '',
+            'role'             => 'region',
+            'aria-label'       => $label !== '' ? $label : gTxt('geo_map'),
+            'data-geomap'      => '1',
+            'data-tiles'       => $tiles !== '' ? $tiles : get_pref('map_tile_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+            'data-attribution' => $attribution !== '' ? $attribution : get_pref('map_attribution', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'),
+            'data-zoom'        => max(1, min(19, (int) $zoom)),
+            'data-markers'     => json_encode($markers, TEXTPATTERN_JSON),
+        )).'></div>';
+
+        // Leaflet and geomap.js are served from the admin directory and
+        // output once per page; assets="0" when the theme loads them itself.
+        if ($assets && !self::$assetsDone) {
+            self::$assetsDone = true;
+            $version = '?v='.rawurlencode((string) get_pref('version', ''));
+            $out = '<link rel="stylesheet" href="'.txpspecialchars(ahu.'vendors/leaflet/leaflet/leaflet.css'.$version).'" />'.n.
+                '<script src="'.txpspecialchars(ahu.'vendors/leaflet/leaflet/leaflet.js'.$version).'" defer></script>'.n.
+                '<script src="'.txpspecialchars(ahu.'geomap.js'.$version).'" defer></script>'.n.
+                $out;
+        }
+
+        return $out;
     }
 }

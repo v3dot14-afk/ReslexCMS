@@ -1175,6 +1175,30 @@ if (!defined('THUMB_AUTO')) {
 }
 
 /**
+ * Image geolocation source: no coordinates.
+ *
+ * @since   ReslexCMS 1.0
+ */
+
+define('IMAGE_GEO_NONE', 0);
+
+/**
+ * Image geolocation source: read from the EXIF block of the file.
+ *
+ * @since   ReslexCMS 1.0
+ */
+
+define('IMAGE_GEO_EXIF', 1);
+
+/**
+ * Image geolocation source: entered or corrected by hand.
+ *
+ * @since   ReslexCMS 1.0
+ */
+
+define('IMAGE_GEO_MANUAL', 2);
+
+/**
   * Custom image type for SVG
   *
   * @since   4.9.0

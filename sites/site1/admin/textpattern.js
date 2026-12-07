@@ -2391,7 +2391,7 @@ textpattern.Route.add('file, image', function () {
             $(function () {
                 let options = {
                     data: $(data.target).serializeArray(),
-                    list: textpattern.event == 'image' ? '#fullsize-image, #image_name, #thumbnail-image, #thumbnail-upload' : '#file_details, #existing_container',
+                    list: textpattern.event == 'image' ? '#fullsize-image, #image_name, #thumbnail-image, #thumbnail-upload, #image-geo-fields' : '#file_details, #existing_container',
                     event: event.type
                 };
                 textpattern.Relay.callback('updateList', options);

@@ -27,6 +27,27 @@
         "html": "text_input",
         "position": "60"
     },
+    "image_geo_exif": {
+        "val": "1",
+        "type": "0",
+        "event": "admin",
+        "html": "yesnoradio",
+        "position": "65"
+    },
+    "map_tile_url": {
+        "val": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "type": "0",
+        "event": "admin",
+        "html": "text_input",
+        "position": "70"
+    },
+    "map_attribution": {
+        "val": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>",
+        "type": "0",
+        "event": "admin",
+        "html": "text_input",
+        "position": "75"
+    },
     "tempdir": {
         "val": "",
         "type": "0",

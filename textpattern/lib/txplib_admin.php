@@ -383,6 +383,9 @@ function image_data($file, $meta = array(), $id = 0, $uploaded = true)
     list($w, $h) = $data;
     $ext = $data['ext'];
 
+    // Geolocation from EXIF, read before the file is moved.
+    $geo = get_pref('image_geo_exif', 1) ? \Textpattern\Image\Geo::fromFile($file) : null;
+
     $name = substr($name, 0, strrpos($name, '.')).$ext;
     $safename = doSlash($name);
     $meta = lAtts(array(
@@ -405,6 +408,19 @@ function image_data($file, $meta = array(), $id = 0, $uploaded = true)
         thumbnail = '$thumbtype',
         author = '".doSlash($txp_user)."'
     ";
+
+    // A new file brings its own position; coordinates entered by hand are
+    // kept when the replacement has none.
+    if ($geo) {
+        $q .= ', '.\Textpattern\Image\Geo::sqlSet($geo).', geo_source = '.IMAGE_GEO_EXIF;
+    } elseif (empty($id)) {
+        $q .= ', geo_source = '.IMAGE_GEO_NONE;
+    } else {
+        $q .= ', latitude = IF(geo_source = '.IMAGE_GEO_MANUAL.', latitude, NULL)'.
+            ', longitude = IF(geo_source = '.IMAGE_GEO_MANUAL.', longitude, NULL)'.
+            ', altitude = IF(geo_source = '.IMAGE_GEO_MANUAL.', altitude, NULL)'.
+            ', geo_source = IF(geo_source = '.IMAGE_GEO_MANUAL.', geo_source, '.IMAGE_GEO_NONE.')';
+    }
 
     if (empty($id)) {
         $rs = safe_insert('txp_image', $q);

@@ -734,6 +734,20 @@ If a form template needs processing (if it contains ReslexCMS tags), you must se
 <h2>Maximum file size of uploads (in bytes)</h2>
 <p>You can restrict the maximum size (in bytes) for file uploads. Note that this value is also limited by the configuration of PHP. If ReslexCMS detects that your PHP configuration limits upload size to a smaller value, it will automatically correct downwards. If you want to allow larger file uploads via upload from the browser, contact your host (the relevant values in <code>php.ini</code> are <code>post_max_size</code>, <code>upload_max_filesize</code> and <code>memory_limit</code>).</p>
         ]]></item>
+        <item id="image_geo_exif" title="Read geolocation from EXIF of uploaded images?"><![CDATA[
+<h2>Read geolocation from EXIF of uploaded images?</h2>
+<p>If set to <strong>Yes</strong>, the GPS coordinates (latitude, longitude and altitude) stored by cameras and phones in the EXIF data of JPEG, PNG and WebP files are saved with the image when it is uploaded or replaced. The coordinates can be checked and corrected on the map of the image edit page and published with the <code>&lt;txp:image_map /&gt;</code> tag.</p>
+<p>The original file is not modified: if the file itself contains coordinates, they stay in it. Remove them from the file before uploading if the location must not be disclosed.</p>
+        ]]></item>
+        <item id="map_tile_url" title="Map tile server URL"><![CDATA[
+<h2>Map tile server URL</h2>
+<p>Address template of the map tiles used on the image edit page and by the <code>&lt;txp:image_map /&gt;</code> tag. The <code>{z}</code>, <code>{x}</code> and <code>{y}</code> placeholders are replaced by the zoom level and the tile coordinates; <code>{s}</code> may be used for subdomains.</p>
+<p>The default is the OpenStreetMap server <code>https://tile.openstreetmap.org/{z}/{x}/{y}.png</code>. Heavy use must follow the OpenStreetMap tile usage policy; busy sites should use their own tile server or a commercial provider. If the site sends a Content Security Policy, the tile host must be allowed in <code>img-src</code>.</p>
+        ]]></item>
+        <item id="map_attribution" title="Map attribution (HTML)"><![CDATA[
+<h2>Map attribution (HTML)</h2>
+<p>Copyright notice shown in the corner of every map. OpenStreetMap data requires a visible attribution, by default <code>&amp;copy; &lt;a href="https://www.openstreetmap.org/copyright"&gt;OpenStreetMap&lt;/a&gt;</code>. Change it if another tile provider is used.</p>
+        ]]></item>
         <item id="gmtoffset" title="Time zone"><![CDATA[
 <h2>Time zone</h2>
 <p>In order to display dates in your local time zone, please select your time zone.</p>

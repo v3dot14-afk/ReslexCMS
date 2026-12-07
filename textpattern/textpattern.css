@@ -51,6 +51,12 @@
 .hidden{display:none}
 .not-ready main{opacity:0}
 
+/* ReslexCMS: image location map (Leaflet / OpenStreetMap) */
+.txp-geomap{height:320px;width:100%;margin:var(--txp-spacing) 0;border:1px solid var(--txp-border);border-radius:4px;z-index:0}
+.txp-geomap .leaflet-container,.txp-geomap{background:var(--txp-secondary-back)}
+.txp-geomap-actions{display:flex;flex-wrap:wrap;gap:calc(var(--txp-spacing) * 0.5);align-items:center}
+.edit-image-geo-coords input{max-width:12em}
+
 /* When Safari is ready */
 /*
 @layer txp-preview {

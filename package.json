@@ -28,6 +28,7 @@
     "dompurify": "3.5.1",
     "jquery": "3.8.0",
     "jquery-ui": "1.14.2",
+    "leaflet": "1.9.4",
     "prismjs": "1.30.0"
   },
   "eslintConfig": {
@@ -59,9 +60,10 @@
     "copy:dompurify": "rimraf textpattern/vendors/cure53/DOMPurify/purify.js && cp node_modules/dompurify/dist/purify.min.js textpattern/vendors/cure53/DOMPurify/purify.js",
     "copy:jquery": "rimraf textpattern/vendors/jquery/jquery/jquery.js && cp node_modules/jquery/dist/jquery.min.js textpattern/vendors/jquery/jquery/jquery.js",
     "copy:jquery-ui": "rimraf textpattern/vendors/jquery/jquery-ui/jquery-ui.js && cp node_modules/jquery-ui/dist/jquery-ui.min.js textpattern/vendors/jquery/jquery-ui/jquery-ui.js",
+    "copy:leaflet": "rimraf textpattern/vendors/leaflet/leaflet && mkdir -p textpattern/vendors/leaflet/leaflet/images && cp node_modules/leaflet/dist/leaflet.css textpattern/vendors/leaflet/leaflet/ && cp node_modules/leaflet/LICENSE textpattern/vendors/leaflet/leaflet/LICENSE.txt && grep -v '^//# sourceMappingURL' node_modules/leaflet/dist/leaflet.js > textpattern/vendors/leaflet/leaflet/leaflet.js && cp node_modules/leaflet/dist/images/*.png textpattern/vendors/leaflet/leaflet/images/",
     "copy:prismjs": "uglifyjs -c -m -o textpattern/vendors/PrismJS/prism/prism.js node_modules/prismjs/prism.js node_modules/prismjs/components/prism-markup-templating.js node_modules/prismjs/components/prism-bash.js node_modules/prismjs/components/prism-json.js node_modules/prismjs/components/prism-markdown.js node_modules/prismjs/components/prism-php.js node_modules/prismjs/components/prism-textile.js",
     "copy:textile": "sh .github/copy-textile.sh",
-    "get-dependencies": "npm run copy:blueimp-file-upload && npm run copy:dompurify && npm run copy:jquery && npm run copy:jquery-ui && npm run copy:prismjs && npm run copy:textile v4.1.13",
+    "get-dependencies": "npm run copy:blueimp-file-upload && npm run copy:dompurify && npm run copy:jquery && npm run copy:jquery-ui && npm run copy:leaflet && npm run copy:prismjs && npm run copy:textile v4.1.13",
     "get-classic-admin-theme": "sh .github/get-classic-admin-theme.sh",
     "get-hive-admin-theme": "sh .github/get-hive-admin-theme.sh",
     "get-admin-themes": "sh .github/get-classic-admin-theme.sh && sh .github/get-hive-admin-theme.sh",

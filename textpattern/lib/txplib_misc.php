@@ -862,6 +862,13 @@ function image_format_info($image)
     $image['mime'] = ($mime = array_search($image['ext'], $mimetypes)) !== false ? txp_image_type_to_mime_type($mime) : '';
     $image['aspect'] = $image['w'] == $image['h'] ? 'square' : ($image['w'] > $image['h'] ? 'landscape' : 'portrait');
 
+    // Coordinates without trailing zeros ("59.93863" rather than "59.9386300").
+    foreach (array('latitude' => 7, 'longitude' => 7, 'altitude' => 2) as $field => $decimals) {
+        if (isset($image[$field]) && is_numeric($image[$field])) {
+            $image[$field] = \Textpattern\Image\Geo::format($image[$field], $decimals);
+        }
+    }
+
     return $image;
 }
 

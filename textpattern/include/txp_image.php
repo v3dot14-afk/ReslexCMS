@@ -58,6 +58,7 @@ if ($event == 'image') {
         'thumbnail_create'    => true,
         'thumbnail_delete'    => true,
         'image_multi_edit'    => true,
+        'image_geo_exif'      => true,
     );
 
     $custom_steps = array();
@@ -119,11 +120,24 @@ function image_list($message = '')
             'label' => 'category',
             'class' => 'category',
         ),
+        'geo' => array(
+            'column' => '(txp_image.latitude IS NOT NULL AND txp_image.longitude IS NOT NULL)',
+            'label' => 'geolocation',
+            'class' => 'geo',
+        ),
         'author' => array(
             'column' => 'txp_image.author',
             'label' => 'author',
             'class' => 'author name',
             'visible' => $show_authors,
+        ),
+        'latitude' => array(
+            'column' => 'txp_image.latitude',
+            'visible' => false,
+        ),
+        'longitude' => array(
+            'column' => 'txp_image.longitude',
+            'visible' => false,
         ),
         'ext' => array(
             'column' => 'txp_image.ext',
@@ -498,6 +512,16 @@ function image_list($message = '')
                     td(
                         $category, '', 'txp-list-col-category category' . $vc
                     ) .
+                    td(
+                        ($geo
+                            ? href(
+                                \Textpattern\Image\Geo::format($latitude, 4) . ', ' . \Textpattern\Image\Geo::format($longitude, 4),
+                                \Textpattern\Image\Geo::osmUrl($latitude, $longitude),
+                                array('rel' => 'noopener noreferrer', 'target' => '_blank', 'title' => gTxt('geo_open_osm'))
+                            )
+                            : ''
+                        ), '', 'txp-list-col-geolocation geo'
+                    ) .
                     (
                         $show_authors
                         ? td(span(txpspecialchars($realname), array('title' => $author)), '', 'txp-list-col-author name')
@@ -563,6 +587,7 @@ function image_multiedit_form($page, $sort, $dir, $crit, $search_method)
             'label' => gTxt('changethumb'),
             'html'  => $thumbTypes,
         ),
+        'cleargeo' => gTxt('geo_clear'),
         'delete' => gTxt('delete'),
     );
 
@@ -631,6 +656,10 @@ function image_multi_edit()
                 $key = 'thumbnail';
             }
             break;
+        case 'cleargeo':
+            $key = 'geo';
+            $val = '';
+            break;
         default:
             $key = '';
             $val = '';
@@ -646,8 +675,12 @@ function image_multi_edit()
     }
 
     if ($selected && $key) {
+        $set = $key === 'geo'
+            ? \Textpattern\Image\Geo::sqlSet(null) . ', geo_source = ' . IMAGE_GEO_NONE
+            : "$key = '" . doSlash($val) . "'";
+
         foreach ($selected as $id) {
-            if (safe_update('txp_image', "$key = '" . doSlash($val) . "'", "id = '$id'")) {
+            if (safe_update('txp_image', $set, "id = '$id'")) {
                 $changed[] = $id;
             }
         }
@@ -766,6 +799,13 @@ function image_edit($message = '', $id = '')
             'image_ui',
             'fullsize_image',
             $img,
+            $rs
+        );
+
+        $imageBlock[] = pluggable_ui(
+            'image_ui',
+            'geo_map',
+            image_geo_map($rs, $can_edit, compact('page', 'sort', 'dir', 'crit', 'search_method')),
             $rs
         );
 
@@ -916,6 +956,7 @@ function image_edit($message = '', $id = '')
                             '<textarea id="image_caption" name="caption" cols="' . INPUT_LARGE . '" rows="' . TEXTAREA_HEIGHT_SMALL . '"' . ($can_edit ? '' : ' readonly="readonly"') . '>' . htmlspecialchars($caption, ENT_NOQUOTES) . '</textarea>',
                             'caption', '', array('class' => 'txp-form-field txp-form-field-textarea edit-image-caption')
                         ) .
+                        image_geo_fields($rs, $can_edit) .
                         hInput('thumbnail', ($canThumb ? $thumbnail : THUMB_AUTO)) .
                         pluggable_ui('image_ui', 'extend_detail_form', '', $rs) .
                         \Textpattern\Meta\FieldSet::of('image')->render(
@@ -1194,6 +1235,8 @@ function image_save()
         return;
     }
 
+    $geoSql = image_geo_posted($id, $geoInvalid);
+
     if ($publish_now) {
         $created = "NOW()";
     } else {
@@ -1212,7 +1255,8 @@ function image_save()
             thumbnail = '" . (int) $thumbnail . "',
             alt       = '$alt',
             caption   = '$caption'" .
-            ($created ? ", date = $created" : ''),
+            ($created ? ", date = $created" : '') .
+            ($geoSql ? ", $geoSql" : ''),
             "id = '$id'"
         )
     ) {
@@ -1223,6 +1267,8 @@ function image_save()
             $message = array(gTxt('meta_values_save_failed'), E_ERROR);
         } elseif ($metaInvalid) {
             $message = array(gTxt('meta_values_invalid', array('{list}' => implode(', ', $metaInvalid))), E_WARNING);
+        } elseif ($geoInvalid) {
+            $message = array(gTxt('geo_invalid'), E_WARNING);
         } else {
             $message = gTxt('image_updated', array('{name}' => doStrip($name)));
         }
@@ -1234,6 +1280,235 @@ function image_save()
     }
 
     image_list($message);
+}
+
+/**
+ * Renders the geolocation fields of the image edit form.
+ *
+ * @param  array  $rs       Image record
+ * @param  bool   $can_edit Whether the user may change the image
+ * @return string HTML
+ */
+
+function image_geo_fields($rs, $can_edit)
+{
+    $Geo = '\Textpattern\Image\Geo';
+    $values = array(
+        'latitude'  => $rs['latitude'] === null ? '' : $Geo::format($rs['latitude']),
+        'longitude' => $rs['longitude'] === null ? '' : $Geo::format($rs['longitude']),
+        'altitude'  => $rs['altitude'] === null ? '' : $Geo::format($rs['altitude'], $Geo::ALT_PRECISION),
+    );
+    $labels = array(
+        'latitude'  => 'geo_latitude',
+        'longitude' => 'geo_longitude',
+        'altitude'  => 'geo_altitude',
+    );
+    $out = array();
+
+    foreach ($values as $field => $value) {
+        $out[] = inputLabel(
+            'image_'.$field,
+            Txp::get('\Textpattern\UI\Input', $field, 'text', $value)->setAtts(array(
+                'id'           => 'image_'.$field,
+                'size'         => INPUT_SMALL,
+                'maxlength'    => 32,
+                'inputmode'    => 'decimal',
+                'autocomplete' => 'off',
+                'readonly'     => !$can_edit,
+            )),
+            $labels[$field], '', array('class' => 'txp-form-field edit-image-geo-coords edit-image-'.$field)
+        );
+    }
+
+    $sources = array(
+        IMAGE_GEO_NONE   => 'geo_source_none',
+        IMAGE_GEO_EXIF   => 'geo_source_exif',
+        IMAGE_GEO_MANUAL => 'geo_source_manual',
+    );
+    $source = (int) $rs['geo_source'];
+    $hasGeo = $values['latitude'] !== '' && $values['longitude'] !== '';
+    $info = gTxt(isset($sources[$source]) && ($hasGeo || $source == IMAGE_GEO_NONE) ? $sources[$source] : 'geo_source_none');
+
+    if ($hasGeo) {
+        $info .= ' &#183; '.href(gTxt('geo_open_osm'), $Geo::osmUrl($rs['latitude'], $rs['longitude']), array(
+            'rel'    => 'noopener noreferrer',
+            'target' => '_blank',
+        ));
+    }
+
+    $out[] = inputLabel(
+        'image_geo_source',
+        tag($info, 'span', array('id' => 'image_geo_source')),
+        'geo_source', '', array('class' => 'txp-form-field edit-image-geo-source')
+    );
+
+    return n.tag(
+        hed(gTxt('geolocation'), 3).
+        n.implode(n, $out),
+        'div', array('id' => 'image-geo-fields', 'class' => 'txp-geo-fields')
+    );
+}
+
+/**
+ * Renders the map that shows and edits the image position.
+ *
+ * @param  array  $rs       Image record
+ * @param  bool   $can_edit Whether the user may change the image
+ * @param  array  $state    List state (page, sort, dir, crit, search_method)
+ * @return string HTML
+ */
+
+function image_geo_map($rs, $can_edit, $state = array())
+{
+    $map = '<div'.join_atts(array(
+        'id'                => 'image-geo-map',
+        'class'             => 'txp-geomap',
+        'data-geomap'       => '1',
+        'data-tiles'        => get_pref('map_tile_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+        'data-attribution'  => get_pref('map_attribution', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'),
+        'data-zoom'         => 15,
+        'data-lat-input'    => 'image_latitude',
+        'data-lon-input'    => 'image_longitude',
+        'data-alt-input'    => 'image_altitude',
+        'data-editable'     => $can_edit ? '1' : '0',
+        'role'              => 'region',
+        'aria-label'        => gTxt('geo_map'),
+    )).'></div>';
+
+    $actions = '';
+
+    if ($can_edit) {
+        $exif = in_array($rs['ext'], array('.jpg', '.png', '.webp'))
+            ? form(
+                eInput('image').
+                sInput('image_geo_exif').
+                hInput('id', $rs['id']).
+                hInput('sort', isset($state['sort']) ? $state['sort'] : '').
+                hInput('dir', isset($state['dir']) ? $state['dir'] : '').
+                hInput('page', isset($state['page']) ? $state['page'] : '').
+                hInput('search_method', isset($state['search_method']) ? $state['search_method'] : '').
+                hInput('crit', isset($state['crit']) ? $state['crit'] : '').
+                fInput('submit', '', gTxt('geo_read_exif')),
+                '', '', 'post', 'image-geo-exif', '', 'image-geo-exif-form'
+            )
+            : '';
+
+        $actions = graf(gTxt('geo_map_hint'), array('class' => 'txp-geomap-hint')).
+            tag(
+                tag(gTxt('geo_clear'), 'button', array(
+                    'type'              => 'button',
+                    'class'             => 'txp-button',
+                    'data-geomap-clear' => 'image-geo-map',
+                )).
+                $exif,
+                'div', array('class' => 'txp-geomap-actions')
+            );
+    }
+
+    return n.tag(
+        hed(gTxt('geo_map'), 3).
+        n.$map.
+        $actions,
+        'section', array('class' => 'txp-geomap-region')
+    );
+}
+
+/**
+ * Reads the posted geolocation fields.
+ *
+ * The source becomes "manual" only when the values differ from those shown
+ * in the form, so saving other details keeps an EXIF position as is.
+ *
+ * @param  int         $id      Image ID
+ * @param  bool        $invalid Set to TRUE when the posted values are invalid
+ * @return string|null SQL SET fragment, or NULL to leave the position unchanged
+ */
+
+function image_geo_posted($id, &$invalid = false)
+{
+    $Geo = '\Textpattern\Image\Geo';
+    $invalid = false;
+
+    if (!isset($_POST['latitude']) && !isset($_POST['longitude'])) {
+        return null;
+    }
+
+    $lat = (string) ps('latitude');
+    $lon = (string) ps('longitude');
+    $alt = (string) ps('altitude');
+
+    $pos = $Geo::normalize($lat, $lon, $alt);
+
+    if ($pos === false) {
+        $invalid = true;
+
+        return null;
+    }
+
+    $current = safe_row('latitude, longitude, altitude, geo_source', 'txp_image', "id = ".intval($id));
+
+    if (!$current) {
+        return null;
+    }
+
+    $old = array(
+        $current['latitude'] === null ? '' : $Geo::format($current['latitude']),
+        $current['longitude'] === null ? '' : $Geo::format($current['longitude']),
+        $current['altitude'] === null ? '' : $Geo::format($current['altitude'], $Geo::ALT_PRECISION),
+    );
+    $new = $pos === null
+        ? array('', '', '')
+        : array(
+            $Geo::format($pos['lat']),
+            $Geo::format($pos['lon']),
+            $pos['alt'] === null ? '' : $Geo::format($pos['alt'], $Geo::ALT_PRECISION),
+        );
+
+    if ($new === $old) {
+        return null;
+    }
+
+    if ($pos === null) {
+        return $Geo::sqlSet(null).', geo_source = '.IMAGE_GEO_NONE;
+    }
+
+    return $Geo::sqlSet($pos).', geo_source = '.IMAGE_GEO_MANUAL;
+}
+
+/**
+ * Reads the position from the EXIF block of the stored image file again.
+ */
+
+function image_geo_exif()
+{
+    global $txp_user;
+
+    $id = assert_int(gps('id'));
+    $rs = safe_row('id, author, ext', 'txp_image', "id = $id");
+
+    if (!$rs) {
+        return image_list(array(gTxt('unknown_image'), E_ERROR));
+    }
+
+    if (!has_privs('image.edit') && !($rs['author'] === $txp_user && has_privs('image.edit.own'))) {
+        require_privs('image.edit');
+
+        return;
+    }
+
+    $geo = \Textpattern\Image\Geo::fromFile(IMPATH.$id.$rs['ext']);
+
+    if (!$geo) {
+        return image_edit(array(gTxt('geo_exif_not_found'), E_WARNING), $id);
+    }
+
+    if (!safe_update('txp_image', \Textpattern\Image\Geo::sqlSet($geo).', geo_source = '.IMAGE_GEO_EXIF, "id = $id")) {
+        return image_edit(array(gTxt('image_save_failed'), E_ERROR), $id);
+    }
+
+    update_lastmod('image_saved', array('id' => $id));
+
+    return image_edit(gTxt('geo_exif_read'), $id);
 }
 
 /**

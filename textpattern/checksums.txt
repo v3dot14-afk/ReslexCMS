@@ -1,3 +1,4 @@
+/geomap.js: e708b0386429a53b5c023d89a70da14a2b22511203e9d091
 /include/txp_admin.php: dcdf58557dd6dca5c130c3881d5772478cab99a368666ae9
 /include/txp_article.php: fa5b0bf4286b028910a74c759a50c8593d7d5510f5dec66c
 /include/txp_auth.php: dc7c44fab36bc1780b56588349e5f9be9098f5335bb52950
@@ -7,7 +8,7 @@
 /include/txp_discuss.php: f9a5eee8e2da651f23a59ad5befc4c65195bece5feae3bde
 /include/txp_file.php: a53c96edfa040b5aba4ea0a7b080534816c6993e3464005e
 /include/txp_form.php: 28f42b40c606f407e8bc8ee509d66a922713e3714d36f48a
-/include/txp_image.php: e855237e2f2386450fad66b9034b05526e7bdc746bccb169
+/include/txp_image.php: 055eb56cffd91b8ee6febc3278aa4f75da30ff98ac52ae24
 /include/txp_lang.php: 2a09dffe32d517c7f22f4f6c731d0a88aa76b7316722f9cb
 /include/txp_link.php: 1a1a474e6019342af9d487198ef79022b56179ddaaf013fb
 /include/txp_list.php: 72934d4d6e845de70a35666e9f2e1144e74fcc467c00ba97
@@ -25,13 +26,13 @@
 /lib/admin_config.php: cbc02977de8982a1b97e140b2f5498a8e6ffcc0b7d2457ad
 /lib/class.thumb.php: 04ce5a203cb2a20b84fcf06aac73b01260116f8d5ef7cbd0
 /lib/class.trace.php: 7abf0d49c3bd42bf7b4ea6df5e51619fd7e0d51492336d79
-/lib/constants.php: ba83e56e79e58dcc520bdc547b1a013dc54143f247caec1b
-/lib/txplib_admin.php: 44e26aaaad724f03be1e2a857157ab1bbe006203ee332a1f
+/lib/constants.php: 52198dddaff9c2bc514f914fd9d7d4f7c4c35d55389c5e41
+/lib/txplib_admin.php: bbb4436e8d9490c7e019c000ce3074bf433566a2171f8573
 /lib/txplib_db.php: ff59534556f62cb4c14208025b9b680df15b3f29dd4f8a18
 /lib/txplib_forms.php: 403586b7a5ba8042fce1c34757fac72f98cfdded40ab4b1a
-/lib/txplib_head.php: 1dd128691c63d8adfa2bfc71fddd9877dcad72f0cedbb545
+/lib/txplib_head.php: d227a2c63498c330baf97500b1d354c9f4452a34540c93d3
 /lib/txplib_html.php: ea59f06a91250e1583738ee56b0eb2c4aa97e89f249d0027
-/lib/txplib_misc.php: fa51354ad318aa24d3fe7fc9db86eef8eb984a4ad3fbc3f5
+/lib/txplib_misc.php: 8033236b2af864bd0888bdba47489e02d21007e36edc3308
 /lib/txplib_publish.php: 1e0fd907b41a9419642083fd2a8743ff9d56141565fe1dab
 /lib/txplib_wrapper.php: 822127bc7e1728b6e415d984640234c667573b08b64a0d0f
 /publish/atom.php: 852ec1a7270a43fca7675bd1aa1511a45b81103e3a215909
@@ -39,9 +40,9 @@
 /publish/log.php: 640f7ae692292345e9f7cdbdb3676a42198858842f07507a
 /publish/rss.php: 642631f4fe6fedbaf634e1982ed9466723c2cb907743ac8a
 /publish/search.php: 5fbd4a8249021a47f6f9e869ab4b35a7de412484247e3ad2
-/publish/taghandlers.php: 78358cadb52f8aca27aec3bf29aea82fe0efa559d33ec079
+/publish/taghandlers.php: 3a650133a6aedefe71081bfa472e77837c57f2ee67c403e1
 /publish.php: 9f029f8aac425dfe3b013f9a540270ec58c025db253dc4da
-/textpattern.js: 1d8b4ffa9e822211c9fceda898bfd03815c688aaf0948c8c
+/textpattern.js: d9dab9fd82d673bb2aedb773f789191d379d93acda2fc138
 /tmp/index.php: 773450db22ed43cfcea2ef0d29c8f75a0109197d0d83e17f
 /vendors/Netcarver/Textile/DataBag.php: dac3873b32d536fae065d27d85fe4982f953ab2495ae23ba
 /vendors/Netcarver/Textile/Parser.php: d1e6182d618725451a0b8a35531230ede36b94bfc76a1929
@@ -63,6 +64,7 @@
 /vendors/Textpattern/DB/Core.php: eaeee135e252c7a9693eea121f00347f11ce3175f7069b55
 /vendors/Textpattern/Date/Timezone.php: 501d840191aef24aabdae6663bce11b8ebc0973d7b1e1744
 /vendors/Textpattern/Http/Request.php: 65d0efaca63598fa2780006d3d03eb6617bacb10267cc930
+/vendors/Textpattern/Image/Geo.php: 304d0e0557c4470e951fc0db070feaf03ca3d33b8311e9da
 /vendors/Textpattern/Import/TxpXML.php: ac3d7b3adadfe229ea856bd6b24f49ac9d45225af130a116
 /vendors/Textpattern/Iterator/FileIterator.php: fb652cc2fe87fe87c8d1736751345f6bc713dd4e9da57fd8
 /vendors/Textpattern/Iterator/RecDirIterator.php: d700732717a84b0f4c27f3bde1914ab1dad93c0b01d243fd
@@ -112,7 +114,7 @@
 /vendors/Textpattern/Tag/Syntax/Authors.php: 212426cc8c68708ffe2c5883d85bd3ca5e5ecf4345f8cb55
 /vendors/Textpattern/Tag/Syntax/Comment.php: 664e1b04f90ad4d243175a60c74e62ff2b05817c04331a3a
 /vendors/Textpattern/Tag/Syntax/File.php: ab20138edc2ff8301702c7ca174de3c4e7e96404d17643e6
-/vendors/Textpattern/Tag/Syntax/Image.php: c059967b852f04222796b42a9208e480e85361d4d1efb4bc
+/vendors/Textpattern/Tag/Syntax/Image.php: 46644cd5e97f3ca5305bac5e3b9f2630a7ac2b439a697730
 /vendors/Textpattern/Tag/Syntax/Link.php: 12bcc1d7604b4d2914f933b83f3feef41aa1e390493ac15d
 /vendors/Textpattern/Tag/Syntax/Pagination.php: a78af75e87222d1561bf71f435a3295a21d57c7dcce96ad7
 /vendors/Textpattern/Tag/Syntax/Privacy.php: 01320a0f9f74c993fffc1c3ddd77b94f5462793ffca187aa
@@ -188,6 +190,7 @@
 /vendors/cure53/DOMPurify/purify.js: 04918cbb9cd87623a691c39efbf0dbe612476c2c66aa3734
 /vendors/jquery/jquery/jquery.js: b17868845b1beb95e990def211e08cbd31b0976133586b24
 /vendors/jquery/jquery-ui/jquery-ui.js: e85e833a644eaf2d184d74bd583a04c1ed4459720f4a5a9e
+/vendors/leaflet/leaflet/leaflet.js: 76e37fb28557bd1df5885cc4d8dc48849886442971699d78
 /vendors/lencioni/SLIR/SLIR.php: 86ee1f206ca644e2047b0f170033115fd1c30c78693dd3ae
 /vendors/lencioni/SLIR/SLIRConfig.php: 8221c43e2b8f25efe40bd2b2f88b8ac3aa77bb7e95a6aa0e
 /vendors/lencioni/SLIR/SLIRConfigDefaults.php: 7da8b7afa101ae9e30f0836ab22e758806cb100226101d76

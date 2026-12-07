@@ -145,7 +145,13 @@ Txp::get('\Textpattern\UI\Script')->setSource('vendors/jquery/jquery-ui/jquery-u
 Txp::get('\Textpattern\UI\Script')->setSource('vendors/blueimp/fileupload/jquery.fileupload.js')
     ->setRoute('file, image').
 Txp::get('\Textpattern\UI\Script')->setSource('vendors/cure53/DOMPurify/purify.js')
-    ->setRoute('article');
+    ->setRoute('article').
+Txp::get('\Textpattern\UI\Style')->setSource('vendors/leaflet/leaflet/leaflet.css')
+    ->setRoute('image', 'image_edit, image_insert, image_replace, image_geo_exif, thumbnail_insert, thumbnail_create, thumbnail_delete').
+Txp::get('\Textpattern\UI\Script')->setSource('vendors/leaflet/leaflet/leaflet.js')
+    ->setRoute('image', 'image_edit, image_insert, image_replace, image_geo_exif, thumbnail_insert, thumbnail_create, thumbnail_delete').
+Txp::get('\Textpattern\UI\Script')->setSource('geomap.js')
+    ->setRoute('image', 'image_edit, image_insert, image_replace, image_geo_exif, thumbnail_insert, thumbnail_create, thumbnail_delete');
 
     $txpOut = 'var textpattern = '.json_encode(
     array(

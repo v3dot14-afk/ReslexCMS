@@ -23,6 +23,16 @@ Initial fork (Dec 2026), based on Textpattern CMS 4.9.3
 * Changed: setup refuses to run when any core table already exists with the
   chosen prefix, verifies that every table was created and, on failure, lists
   the missing tables with the MySQL error and removes the partial schema.
+* New: image geolocation. GPS latitude/longitude/altitude are read from the
+  EXIF data of uploaded JPEG, PNG and WebP files (own parser, no exif
+  extension needed) into new txp_image columns (latitude, longitude, altitude,
+  geo_source). Image edit page shows and edits the position on an
+  OpenStreetMap map (Leaflet 1.9.4, bundled); "Read from file (EXIF)" and
+  "Clear coordinates" actions; Geolocation column and bulk clear action in the
+  image list. Prefs: image_geo_exif, map_tile_url, map_attribution.
+* New: tags <txp:image_map /> (OpenStreetMap map with image markers, container
+  form = marker popup), <txp:if_image_geo>, <txp:images geo="1|0">,
+  <txp:image_info type="latitude|longitude|altitude|osm_url" />.
 
 The upstream Textpattern release notes below are kept for reference.
 
