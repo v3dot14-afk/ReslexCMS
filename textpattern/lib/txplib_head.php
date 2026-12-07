@@ -146,6 +146,14 @@ Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/blueimp/fileupl
     ->setRoute('file, image, panorama').
 Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/cure53/DOMPurify/purify.js'))
     ->setRoute('article').
+Txp::get('\Textpattern\UI\Style')->setSource(asset_url('vendors/toastui/editor/toastui-editor.css'))
+    ->setRoute('article').
+Txp::get('\Textpattern\UI\Style')->setSource(asset_url('vendors/toastui/editor/toastui-editor-dark.css'))
+    ->setRoute('article').
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/toastui/editor/toastui-editor.js'))
+    ->setRoute('article').
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('mdedit.js'))
+    ->setRoute('article').
 Txp::get('\Textpattern\UI\Style')->setSource(asset_url('vendors/leaflet/leaflet/leaflet.css'))
     ->setRoute('image', 'image_edit, image_insert, image_replace, image_geo_exif, thumbnail_insert, thumbnail_create, thumbnail_delete').
 Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/leaflet/leaflet/leaflet.js'))
@@ -186,6 +194,8 @@ Txp::get('\Textpattern\UI\Script')->setSource(asset_url('panoview.js'))
                 '#page-file #description,'.
                 '#page-link #link-title, #page-link #link-description'
             ),
+            // Root-relative URL of the images directory (visual editor uploads).
+            'images_path' => preg_replace('#^[a-z][a-z0-9+.-]*://[^/]+#i', '', ihu).get_pref('img_dir', 'images').'/',
             'language_ui' => get_pref(
                 'language_ui',
                 TEXTPATTERN_DEFAULT_LANG

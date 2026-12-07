@@ -187,3 +187,22 @@ textarea.txp-code-input::placeholder{color:var(--txp-form-placeholder);-webkit-t
 .txp-code-wrap textarea.txp-code-input{border-start-start-radius:.33rem;border-end-start-radius:.33rem}
 #txp-tagbuilder-output{font-family:Menlo,Consolas,Monaco,'DejaVu Sans Mono',monospace}
 @media (max-width:47em){.txp-code-lines{display:none}textarea.txp-code-input{border-start-start-radius:.33rem;border-end-start-radius:.33rem}}
+
+/* ==========================================================================
+   ReslexCMS: visual (WYSIWYG) / Markdown editor (mdedit.js, TOAST UI Editor)
+   ========================================================================== */
+textarea.txp-md-source{display:none!important}
+.txp-md-editor{clear:both;margin-top:.25em;font-size:14px;line-height:1.5}
+.txp-md-editor .toastui-editor-defaultUI{background:var(--clr-bkgd-form,#fff)}
+.txp-md-editor .toastui-editor-defaultUI-toolbar{position:sticky;top:var(--txp-md-sticky,2.75em);z-index:20}
+.txp-md-editor .toastui-editor-contents{font-size:15px;line-height:1.6}
+.txp-md-editor .toastui-editor-contents p{margin:0 0 .8em}
+.txp-md-editor .ProseMirror,.txp-md-editor .toastui-editor-md-container .toastui-editor{font-size:14px}
+.txp-md-editor .toastui-editor-mode-switch .tab-item{font-size:12px}
+.txp-md-editor button{min-height:0}
+.txp-md-editor .toastui-editor-popup input[type=text]{width:100%;box-sizing:border-box}
+@media (max-width:47em){
+  .txp-md-editor .toastui-editor-defaultUI-toolbar{flex-wrap:wrap;height:auto}
+}
+.txp-md-editor .txp-md-tag{display:inline-block;padding:0 .35em;border:1px solid var(--txp-border-light,#ddd);border-radius:3px;background:var(--txp-secondary-back,#f3f3f3);color:var(--txp-prism-token-2,#a50409);font:12.5px/1.6 var(--font-code,Menlo,Consolas,monospace);white-space:pre-wrap;vertical-align:baseline}
+.txp-md-editor .tui-widget{display:inline}

@@ -1100,6 +1100,7 @@ class Field
                     'cols' => INPUT_LARGE,
                     'rows' => TEXTAREA_HEIGHT_SMALL,
                     'dir'  => 'auto',
+                    'data-textfilter' => $this->hasTextfilter() ? (string) $this->data['textfilter'] : null,
                 )).'>'.txpspecialchars($value).'</textarea>';
                 break;
             case 'number':

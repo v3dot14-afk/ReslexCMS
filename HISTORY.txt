@@ -2,6 +2,19 @@ ReslexCMS Release Notes
 
 ReslexCMS 0.2.1 (unreleased)
 
+* New: Markdown text filter (USE_MARKDOWN = 3, Parsedown 1.8.0 with the
+  three "?array" parameter types removed for PHP 5.6). Textpattern tags in
+  Markdown are kept intact; restricted mode (comments) escapes HTML. New
+  installations use Markdown as the default article format.
+* New: visual (WYSIWYG) / Markdown editor for the article body, excerpt and
+  Markdown custom fields (TOAST UI Editor 3.2.3, textpattern/mdedit.js).
+  The mode is remembered (localStorage reslex_md_mode); <txp:...> tags are
+  shown as non-editable chips and survive mode switches; images can be
+  uploaded from the editor (Images, async image_insert). The source textarea
+  is kept in sync, so saving, preview and change detection are unchanged.
+  Built by "npm run copy:toastui" (scripts/build-toastui.mjs, esbuild).
+* New: TxpXML import accepts format="markdown"; XML-RPC format_field()
+  handles Markdown and other registered text filters.
 * New: admin-side theme "Gazette" (textpattern/admin-themes/gazette) in the
   style of the Rellex Gazette site: paper, ink and red, serif headlines,
   small capitals, double rules. It extends Hive and only restyles it. New

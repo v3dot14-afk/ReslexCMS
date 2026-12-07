@@ -174,6 +174,9 @@ class TxpXML
             if ($format == 'textile') {
                 $article['Body_html'] = $textile->parse($article['Body']);
                 $article['textile_body'] = 1;
+            } elseif ($format == 'markdown') {
+                $article['Body_html'] = \Txp::get('\Textpattern\Textfilter\Registry')->filter(USE_MARKDOWN, $article['Body'], array('field' => 'Body', 'options' => array('lite' => false), 'data' => $article));
+                $article['textile_body'] = USE_MARKDOWN;
             } else {
                 $article['Body_html'] = $article['Body'];
                 $article['textile_body'] = 0;
@@ -184,6 +187,9 @@ class TxpXML
             if ($format == 'textile') {
                 $article['Excerpt_html'] = $textile->parse($article['Excerpt']);
                 $article['textile_excerpt'] = 1;
+            } elseif ($format == 'markdown') {
+                $article['Excerpt_html'] = \Txp::get('\Textpattern\Textfilter\Registry')->filter(USE_MARKDOWN, $article['Excerpt'], array('field' => 'Excerpt', 'options' => array('lite' => false), 'data' => $article));
+                $article['textile_excerpt'] = USE_MARKDOWN;
             } else {
                 $article['Excerpt_html'] = $article['Excerpt'];
                 $article['textile_excerpt'] = 0;

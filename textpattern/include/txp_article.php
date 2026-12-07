@@ -790,6 +790,9 @@ function article_edit($message = '', $concurrent = false, $refresh_partials = fa
     $page_title = $ID ? $Title : gTxt('write');
     pagetop($page_title, $message);
 
+    // Visual / Markdown editor (mdedit.js).
+    gTxtScript(array('md_mode_wysiwyg', 'md_upload_failed', 'md_uploading'));
+
     $class = array('async');
 
     if ($live) {
@@ -1867,7 +1870,7 @@ function article_textarea($rs, $field = 'body', $size = array(INPUT_LARGE, TEXTA
         tag(
             $rs[$db_field] !== '' ? txpspecialchars($rs[$db_field]) : null,
             'textarea',
-            array('id' => $field, 'name' => $db_field, 'cols' => $cols, 'rows' => $rows)
+            array('id' => $field, 'name' => $db_field, 'cols' => $cols, 'rows' => $rows, 'data-textfilter' => (string) $rs[$textile_field])
         ),
         array($field, $textarea_options),
         array($field, 'instructions_'.$field),

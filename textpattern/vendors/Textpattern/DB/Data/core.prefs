@@ -378,7 +378,7 @@
         "position": "130"
     },
     "use_textile": {
-        "val": "1",
+        "val": "3",
         "type": "0",
         "event": "publish",
         "html": "pref_text",

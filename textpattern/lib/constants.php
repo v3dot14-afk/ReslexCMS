@@ -132,6 +132,15 @@ define('USE_TEXTILE', '1');
 define('CONVERT_LINEBREAKS', '2');
 
 /**
+ * Format text with Markdown (ReslexCMS).
+ *
+ * @var     string
+ * @package Textfilter
+ */
+
+define('USE_MARKDOWN', '3');
+
+/**
  * System is Windows if TRUE.
  *
  * @package System

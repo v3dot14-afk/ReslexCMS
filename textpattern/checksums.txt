@@ -1,7 +1,7 @@
 /codeedit.js: 69c2b301519b8cd23f42f0866d0f757ddee7e50f2490c82d
 /geomap.js: e708b0386429a53b5c023d89a70da14a2b22511203e9d091
 /include/txp_admin.php: dcdf58557dd6dca5c130c3881d5772478cab99a368666ae9
-/include/txp_article.php: fa5b0bf4286b028910a74c759a50c8593d7d5510f5dec66c
+/include/txp_article.php: 5c47322da68f18a671e864d65a26295391012e954d84da19
 /include/txp_auth.php: dc7c44fab36bc1780b56588349e5f9be9098f5335bb52950
 /include/txp_category.php: dc3dbb859975e919ed8eeb764a4b1b5e60cb75b3676bb83f
 /include/txp_chat.php: e8deccc4b8ad4b40db30debd653ff627ab512566fa71046d
@@ -33,16 +33,17 @@
 /lib/admin_config.php: c2714689b718fc377715be91446b6c99f23034a24c4d9855
 /lib/class.thumb.php: 04ce5a203cb2a20b84fcf06aac73b01260116f8d5ef7cbd0
 /lib/class.trace.php: 7abf0d49c3bd42bf7b4ea6df5e51619fd7e0d51492336d79
-/lib/constants.php: 70f6ba2fe9e47a8e2fe6f0f1d9bdbdd8b8ecedb5a5d103bc
+/lib/constants.php: a615a00cb3a0f0ee248e716c7467d656eb0d3f59b0f02aff
 /lib/txplib_admin.php: 0192f472021b8c0873b356b9f01909ed65af4e0e3114500c
 /lib/txplib_db.php: ff59534556f62cb4c14208025b9b680df15b3f29dd4f8a18
 /lib/txplib_forms.php: 403586b7a5ba8042fce1c34757fac72f98cfdded40ab4b1a
-/lib/txplib_head.php: 4d8f8dabcd066b40848c8f872b38042a39f3fd503371fdd9
+/lib/txplib_head.php: cf61a50258443d3bedd25890b74d8a29decab0852ae852c8
 /lib/txplib_html.php: 2f4a137575fd21e2cddfa3fb242e519e1eaf6e587b7d8383
 /lib/txplib_misc.php: 5122b2708a99e17e1026bd8bb5b54dad526af96685b3de64
 /lib/txplib_publish.php: 1e0fd907b41a9419642083fd2a8743ff9d56141565fe1dab
 /lib/txplib_support.php: ff0c7ac8369c8069d5f5a5432fd2280a809c072a577b607b
-/lib/txplib_wrapper.php: 822127bc7e1728b6e415d984640234c667573b08b64a0d0f
+/lib/txplib_wrapper.php: 1c66f2d1feaf2d2c337c75ddcb32783fc963640aa2b08f3a
+/mdedit.js: 01596653a1924b1b7b2411064af69833a040f22aacab13ab
 /panoview.js: fedd9cf8c1b51ac02e69c133dd36107eccfb167bd3d48670
 /publish/atom.php: 852ec1a7270a43fca7675bd1aa1511a45b81103e3a215909
 /publish/comment.php: 3ba30325f7dec3a2257bdf03c9d8a78e2d273721f1e363f6
@@ -75,7 +76,7 @@
 /vendors/Textpattern/Date/Timezone.php: 501d840191aef24aabdae6663bce11b8ebc0973d7b1e1744
 /vendors/Textpattern/Http/Request.php: 65d0efaca63598fa2780006d3d03eb6617bacb10267cc930
 /vendors/Textpattern/Image/Geo.php: 304d0e0557c4470e951fc0db070feaf03ca3d33b8311e9da
-/vendors/Textpattern/Import/TxpXML.php: 1d383032813b967eedf7b6a09dbba5cf8ab53aed5a3e40f9
+/vendors/Textpattern/Import/TxpXML.php: 8ff33e4cb36a33984463b746c2024a58771fb066eec04bac
 /vendors/Textpattern/Iterator/FileIterator.php: fb652cc2fe87fe87c8d1736751345f6bc713dd4e9da57fd8
 /vendors/Textpattern/Iterator/RecDirIterator.php: d700732717a84b0f4c27f3bde1914ab1dad93c0b01d243fd
 /vendors/Textpattern/Iterator/RecFilterIterator.php: 372b00c84be35f92bf33e2e51995d8a1b8d94e6858fdba72
@@ -92,7 +93,7 @@
 /vendors/Textpattern/Mail/Message.php: 447b106a7589c5d74af839f06f8e4594744300cfd8ab3df0
 /vendors/Textpattern/Meta/ContentType.php: 606a88eebefa25ad7e702258d55392bd9734c633b8a4a6b4
 /vendors/Textpattern/Meta/DataType.php: d7103ab46fc83cdee5634974eaa28ba8e1a78b3cf36bff41
-/vendors/Textpattern/Meta/Field.php: e1e12c131eddcb7cf090dffd39c04261306fd2a92efb3270
+/vendors/Textpattern/Meta/Field.php: d47ee3a66d42a834f58207ddbf1d3cd1df9e5cc93e54d9d9
 /vendors/Textpattern/Meta/FieldSet.php: 941ea90ebf39d3480079fb3dc89f5de61a4297dc810fd941
 /vendors/Textpattern/Module/Help/HelpAdmin.php: 4f6db6841a2e67240b4e3465841993061cdaf71783ae5ee6
 /vendors/Textpattern/Panorama/GPano.php: 06df0c7a38a6a41f3f3533f3bc3410aa0cccaf9ca769cd4f
@@ -142,9 +143,10 @@
 /vendors/Textpattern/Tag/Syntax/Support.php: cc2f2e54b60ad952cf827e81cbf203a60973ced96f5c024b
 /vendors/Textpattern/Textfilter/Base.php: e9045ea12803103b5486a293c934dc88c29578be4e18dfd2
 /vendors/Textpattern/Textfilter/Constraint.php: 15b779cd445661449415d7fb995d1e475b9feacde4ef2670
+/vendors/Textpattern/Textfilter/Markdown.php: 1e0b98729bd1955d087cb5ed1c5a7dd7b06172a3872d6e2a
 /vendors/Textpattern/Textfilter/Nl2Br.php: a31cfdd94ba7bad12cc0e1aa147d9ac72ead26c14edd1d76
 /vendors/Textpattern/Textfilter/Plain.php: f4484253854547bc96a5064380e66f8a3bbd3960b9c16b07
-/vendors/Textpattern/Textfilter/Registry.php: 3ec65a8be5432ad3dd521cee445d250ad0f121ca408423ef
+/vendors/Textpattern/Textfilter/Registry.php: b35be13e92b64f11da2a8dabba3d70221fbf53e21c5b4cc0
 /vendors/Textpattern/Textfilter/TextfilterInterface.php: e6aa36fa4f1e238a3a63c49f223bb3327765718fde2fb64a
 /vendors/Textpattern/Textfilter/Textile.php: 434e374d740a371f4bca0ea96fc4cfd78eb258da85538ca1
 /vendors/Textpattern/Textile/Parser.php: af7d922944ec88e61a9ee04976fde7f26c65347b06c6d222
@@ -209,6 +211,7 @@
 /vendors/composer/installed.php: 57ed6c203fe0bec9da05162cdbcbe77f6a97a9d036344703
 /vendors/composer/platform_check.php: e40abc8ff8a69574a52fe63514d625e12404eda98986d4b3
 /vendors/cure53/DOMPurify/purify.js: 04918cbb9cd87623a691c39efbf0dbe612476c2c66aa3734
+/vendors/erusev/parsedown/Parsedown.php: ed4ad07aeec3bc3da4aa63810d04e31713d0c75d9a6720a7
 /vendors/jquery/jquery/jquery.js: b17868845b1beb95e990def211e08cbd31b0976133586b24
 /vendors/jquery/jquery-ui/jquery-ui.js: e85e833a644eaf2d184d74bd583a04c1ed4459720f4a5a9e
 /vendors/leaflet/leaflet/leaflet.js: 76e37fb28557bd1df5885cc4d8dc48849886442971699d78
@@ -237,6 +240,7 @@
 /vendors/phpmailer/phpmailer/src/PHPMailer.php: aec0bbde8e72d7504d94ab92ad370b1795a20713d43f5262
 /vendors/phpmailer/phpmailer/src/POP3.php: 853877a156d82444f2ef6ddcd20ecf9ddb257668aca49b86
 /vendors/phpmailer/phpmailer/src/SMTP.php: 1945852e1eff6c8ec579a8b58a551eb223aad170f4196956
+/vendors/toastui/editor/toastui-editor.js: 84bccb72f56630eac6b1f458e59fa2ffa74428bda16dac32
 /../css.php: 9ffe76164aec83d428dc75531630a52a2abebfef7c63fdea
 /../index.php: be4b5359833a2b99a3d937f57fc4525f6c9c199e41cb4b83
 /../rpc/TXP_RPCServer.php: 613a63390e2b9f24757ddbd6f4638bef7fc03d4418f4ae1f

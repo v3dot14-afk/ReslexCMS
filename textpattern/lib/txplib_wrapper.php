@@ -937,6 +937,13 @@ class TXP_Wrapper
             case USE_TEXTILE:
                 $html = $textile->parse($field);
                 break;
+            default:
+                // Markdown and any plugin textfilter.
+                $filters = \Txp::get('\Textpattern\Textfilter\Registry');
+                $html = isset($filters[$format])
+                    ? $filters->filter($format, $field, array('field' => 'Body', 'options' => array('lite' => false), 'data' => array()))
+                    : trim($field);
+                break;
         }
 
         return $html;

@@ -18,12 +18,14 @@
     "url": "https://github.com/v3dot14-afk/ReslexCMS/issues"
   },
   "devDependencies": {
+    "esbuild": "0.24.2",
     "eslint": "10.15.0",
     "phplint": "2.0.5",
     "rimraf": "6.1.4",
     "uglify-js": "3.19.3"
   },
   "dependencies": {
+    "@toast-ui/editor": "3.2.3",
     "blueimp-file-upload": "10.32.0",
     "dompurify": "3.5.1",
     "jquery": "3.8.0",
@@ -66,7 +68,8 @@
     "copy:prismjs": "uglifyjs -c -m -o textpattern/vendors/PrismJS/prism/prism.js node_modules/prismjs/prism.js node_modules/prismjs/components/prism-markup-templating.js node_modules/prismjs/components/prism-bash.js node_modules/prismjs/components/prism-json.js node_modules/prismjs/components/prism-markdown.js node_modules/prismjs/components/prism-php.js node_modules/prismjs/components/prism-textile.js",
     "copy:textile": "sh .github/copy-textile.sh",
     "copy:panolens": "rimraf textpattern/vendors/panolens && mkdir -p textpattern/vendors/panolens/panolens textpattern/vendors/panolens/three && cp node_modules/panolens/build/panolens.min.js textpattern/vendors/panolens/panolens/panolens.js && cp node_modules/panolens/LICENSE textpattern/vendors/panolens/panolens/LICENSE.txt && cp node_modules/three/build/three.min.js textpattern/vendors/panolens/three/three.js && cp node_modules/three/LICENSE textpattern/vendors/panolens/three/LICENSE.txt && node scripts/patch-panolens.cjs",
-    "get-dependencies": "npm run copy:blueimp-file-upload && npm run copy:dompurify && npm run copy:jquery && npm run copy:jquery-ui && npm run copy:leaflet && npm run copy:panolens && npm run copy:prismjs && npm run copy:textile v4.1.13",
+    "copy:toastui": "node scripts/build-toastui.mjs",
+    "get-dependencies": "npm run copy:blueimp-file-upload && npm run copy:dompurify && npm run copy:jquery && npm run copy:jquery-ui && npm run copy:leaflet && npm run copy:panolens && npm run copy:prismjs && npm run copy:toastui && npm run copy:textile v4.1.13",
     "get-classic-admin-theme": "sh .github/get-classic-admin-theme.sh",
     "get-hive-admin-theme": "sh .github/get-hive-admin-theme.sh",
     "get-admin-themes": "sh .github/get-classic-admin-theme.sh && sh .github/get-hive-admin-theme.sh",

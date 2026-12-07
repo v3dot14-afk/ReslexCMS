@@ -72,6 +72,7 @@ class Registry implements \ArrayAccess, \IteratorAggregate, \Textpattern\Contain
             new Plain();
             new Nl2Br();
             new Textile();
+            new Markdown();
         }
 
         $this->filters = array();
