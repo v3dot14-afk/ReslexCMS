@@ -26,10 +26,16 @@
  */
 
 /**
- * Textpattern version.
+ * ReslexCMS version.
  */
 
-$thisversion = '4.9.3';
+$thisversion = '0.1.0';
+
+/**
+ * Textpattern CMS version ReslexCMS is based on.
+ */
+
+define('TXP_BASE_VERSION', '4.9.3');
 
 /**
  * Development environment?

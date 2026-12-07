@@ -280,7 +280,7 @@ function dashboard_main()
             'system',
             gTxt('dashboard_system'),
             tag(
-                tag(gTxt('dashboard_version'), 'dt').tag('ReslexCMS '.txpspecialchars(txp_version), 'dd').
+                tag(gTxt('dashboard_version'), 'dt').tag('ReslexCMS '.txpspecialchars(txp_version).' (Textpattern '.TXP_BASE_VERSION.')', 'dd').
                 tag('PHP', 'dt').tag(txpspecialchars(PHP_VERSION), 'dd').
                 tag(gTxt('production_status'), 'dt').tag(gTxt($status === 'testing' ? 'production_test' : 'production_'.$status), 'dd', array('class' => 'status-'.txpspecialchars($status))).
                 tag(gTxt('siteurl'), 'dt').tag(href(txpspecialchars(hu), hu, array('rel' => 'external')), 'dd').

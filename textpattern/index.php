@@ -90,6 +90,13 @@ if ($connected && numRows(safe_query("SHOW TABLES LIKE '".PFX."textpattern'"))) 
     define("LANG", $language);
     define('txp_version', $thisversion);
 
+    // There are no update scripts: keep the stored version (used to refresh
+    // cached CSS and JS on the site) in step with the installed files.
+    if (isset($prefs['version']) && $prefs['version'] !== $thisversion) {
+        safe_update('txp_prefs', "val = '".doSlash($thisversion)."'", "name = 'version'");
+        $prefs['version'] = $version = $thisversion;
+    }
+
     if (!defined('PROTOCOL')) {
         switch (serverSet('HTTPS')) {
             case '':

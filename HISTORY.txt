@@ -1,6 +1,11 @@
 ReslexCMS Release Notes
 
-Initial fork (Dec 2026), based on Textpattern CMS 4.9.3
+ReslexCMS 0.1.0 (2026-12-06), first public pre-release,
+based on Textpattern CMS 4.9.3
+
+* Changed: own version numbering (0.1.0); the base Textpattern version is in
+  TXP_BASE_VERSION and shown on the dashboard. The stored version pref is
+  synchronised with the files on the first admin request.
 
 * Removed: plugin system (Plugins panel, txp_plugin table, plugin loading,
   register_tab()/register_page_extension(), <txp:if_plugin>, plugin prefs,

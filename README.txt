@@ -1,4 +1,4 @@
-ReslexCMS (based on Textpattern CMS 4.9.3)
+ReslexCMS 0.1.0 (based on Textpattern CMS 4.9.3)
 
 Released under the GNU General Public License.
 See LICENSE.txt for terms and conditions.
@@ -13,13 +13,23 @@ See textpattern/lib/LICENSE-BSD-3.txt for terms and conditions.
 == About ==
 
 ReslexCMS is a content management system based on Textpattern CMS 4.9.3.
-It is free and open source.
+It is free and open source. 0.1.0 is the first public pre-release.
 
 Differences from Textpattern 4.9.3:
 
 * No plugin system (no Plugins panel, no txp_plugin table, no plugin loading).
 * No update scripts and no remote version checks.
 * Bundled localisations: English and Russian only.
+* Security fixes and updated bundled libraries (see AUDIT.md).
+* Meta Store: unlimited typed custom fields for articles, images, files and
+  links.
+* Image geolocation: GPS from EXIF, map editor, OpenStreetMap tags (Leaflet).
+* 360-degree panoramas (Panolens.js) with hotspots and tours.
+* Support desk: dashboard, site members with a personal account, tickets
+  with departments, canned responses and attachments (images and
+  documents), live chat, public tags for all of it.
+
+The full list of changes is in README.md (Russian) and HISTORY.txt.
 
 ReslexCMS is not compatible with Textpattern plugins, and is intended for
 fresh installs only (upgrading an existing Textpattern database is not
