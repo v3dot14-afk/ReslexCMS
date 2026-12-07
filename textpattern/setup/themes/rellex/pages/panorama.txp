@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="<txp:lang />">
+<head>
+<txp:output_form form="rx_config" />
+<txp:variable name="rx_pano" value='<txp:page_url type="pano" escape="integer" />' />
+<txp:output_form form="rx_head" />
+<txp:meta_description type="section" />
+</head>
+<body class="rx-inner rx-section-panorama" data-tg="<txp:variable name="rx_telegram" />">
+<txp:output_form form="rx_top" />
+<main id="rx-main">
+<section class="sect container rx-page">
+<txp:if_request name="pano" type="get">
+  <txp:evaluate test="panoramas">
+  <txp:panoramas id='<txp:variable name="rx_pano" />' limit="1">
+  <article class="rx-pano-one">
+    <div class="kicker"><span><a href="<txp:section url="1" />">Панорамы 360°</a></span><span class="folio"><txp:panorama_info type="date" /></span></div>
+    <h1 class="headline"><txp:panorama_info type="title" /></h1>
+    <txp:evaluate test="panorama_info"><p class="sect-sub"><txp:panorama_info type="caption" /></p></txp:evaluate>
+    <div class="rx-pano-stage">
+      <txp:panorama id='<txp:panorama_info type="id" />' height="66vh" />
+    </div>
+    <txp:if_panorama_geo>
+      <div class="rx-pano-map">
+        <div class="kicker"><span>Где снято</span><span class="folio"><a href="<txp:panorama_info type="osm_url" />" target="_blank" rel="noopener">OpenStreetMap ↗</a></span></div>
+        <txp:panorama_map />
+      </div>
+    </txp:if_panorama_geo>
+    <p class="rx-back"><a class="btn-s" href="<txp:section url="1" />">← Все панорамы</a></p>
+  </article>
+  </txp:panoramas>
+  <txp:else />
+  <div class="rx-error">
+    <div class="kicker"><span>Панорамы 360°</span><span class="folio">не найдено</span></div>
+    <h1 class="headline">Такой сферы <em>нет в архиве</em></h1>
+    <p class="rx-back"><a class="btn-s" href="<txp:section url="1" />">← Все панорамы</a></p>
+  </div>
+  </txp:evaluate>
+<txp:else />
+  <div class="sect-head rv">
+    <div class="kicker"><span>Цех V · Панорамы 360°</span><span class="folio">архив сфер</span></div>
+    <h1 class="h2"><txp:section title /></h1>
+    <p class="sect-sub">Город, у которого нет края: сферы 2:1 с Insta360. Откройте любую — её можно вращать рукой, колесом приближать.</p>
+  </div>
+  <txp:evaluate test="panoramas">
+    <txp:panoramas limit="24" pageby="24" wraptag="ul" break="li" class="rx-pano-list rx-pano-grid">
+      <a href="<txp:section url="1" />?pano=<txp:panorama_info type="id" />"><txp:panorama_thumbnail /><span><txp:panorama_info type="title" /></span></a>
+    </txp:panoramas>
+    <txp:evaluate test="panorama_map">
+    <div class="rx-pano-map">
+      <div class="kicker"><span>Карта съёмок</span><span class="folio">OpenStreetMap</span></div>
+      <txp:panorama_map />
+    </div>
+    </txp:evaluate>
+  <txp:else />
+    <p class="rx-empty">Архив пока пуст: панорамы загружаются в админке, в разделе «Панорамы».</p>
+  </txp:evaluate>
+</txp:if_request>
+</section>
+</main>
+<txp:output_form form="rx_bottom" />
+</body>
+</html>

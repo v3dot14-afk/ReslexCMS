@@ -1,0 +1,32 @@
+<footer id="contact">
+  <div class="container">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-hi">Пишите <em>письма.</em></div>
+        <p style="font-size:13px;line-height:1.7;max-width:340px">Отвечаю ежедневно с 10 до 22 по Москве. Увлечения обсуждаю с удовольствием.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <a class="btn" href="https://t.me/<txp:variable name="rx_telegram" />" target="_blank" rel="noopener">Telegram @<txp:variable name="rx_telegram" /></a>
+          <a class="btn ghost" href="https://rustdesk.com" target="_blank" rel="noopener">RustDesk ↗</a>
+        </div>
+        <div class="foot-logos"><svg viewBox="0 0 200 200" aria-label="<txp:site_name />"><use href="#logoRu"/></svg><svg viewBox="0 0 200 200" aria-label="Rellex"><use href="#logoEn"/></svg><button class="btn-s" id="logoPng" type="button">Логотип PNG</button></div>
+      </div>
+      <div><div class="foot-t">Выходные данные</div><ul class="foot-list">
+        <li><b>Издатель</b><span><txp:variable name="rx_telegram" />, он же редактор, он же мастер</span></li>
+        <li><b>Редакция</b><span><txp:variable name="rx_city" />, стол у окна</span></li>
+        <li><b>Мастерская</b><span>MK2 · 3018 MAX · Pika · α7C II</span></li>
+        <li><b>Номер</b><span><txp:variable name="rx_issue" /></span></li>
+        <li><b>Движок</b><span>ReslexCMS</span></li>
+      </ul></div>
+      <div><div class="foot-t">Цеха мастерской</div><ul class="foot-list" id="footShops">
+        <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="photo">Фотография</button><txp:else /><a href="<txp:variable name="rx_home" />#photo" data-shop-link="photo">Фотография</a></txp:if_variable></li>
+        <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="style">Стилизация: акварель, масло, карандаш, гравюра</button><txp:else /><a href="<txp:variable name="rx_home" />#style" data-shop-link="style">Стилизация: акварель, масло, карандаш, гравюра</a></txp:if_variable></li>
+        <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="pano">Панорамы 360°</button><txp:else /><a href="<txp:variable name="rx_home" />#pano" data-shop-link="pano">Панорамы 360°</a></txp:if_variable></li>
+        <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="scan">3D-сканирование</button><txp:else /><a href="<txp:variable name="rx_home" />#scan" data-shop-link="scan">3D-сканирование</a></txp:if_variable></li>
+        <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="splat">Gaussian splatting</button><txp:else /><a href="<txp:variable name="rx_home" />#splat" data-shop-link="splat">Gaussian splatting</a></txp:if_variable></li>
+        <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="laser">Лазерная резка</button><txp:else /><a href="<txp:variable name="rx_home" />#laser" data-shop-link="laser">Лазерная резка</a></txp:if_variable></li>
+        <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="cnc">Гравировка на ЧПУ</button><txp:else /><a href="<txp:variable name="rx_home" />#cnc" data-shop-link="cnc">Гравировка на ЧПУ</a></txp:if_variable></li>
+      </ul></div>
+    </div>
+    <div class="foot-bar"><span>© <txp:variable name="rx_year" /> <txp:site_name /> · Rellex. Перепечатка приветствуется.</span><span><a href="#" id="printLink">Версия для печати</a> · <a href="#top">К первой полосе ↑</a></span></div>
+  </div>
+</footer>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="<txp:lang />">
+<head>
+<txp:output_form form="rx_config" />
+<txp:output_form form="rx_head" />
+<meta name="robots" content="none">
+</head>
+<body class="rx-inner rx-error-page" data-tg="<txp:variable name="rx_telegram" />">
+<txp:output_form form="rx_top" />
+<main id="rx-main">
+<section class="sect container rx-page">
+  <div class="rx-error">
+    <div class="kicker"><span>Опечатка в номере</span><span class="folio">ошибка <txp:error_status /></span></div>
+    <h1 class="headline">Такой полосы <em>нет в подшивке</em></h1>
+    <p class="sect-sub"><txp:error_message /></p>
+    <p class="rx-error-p">Возможно, заметку перенесли в архив или ссылка набрана с ошибкой. Начните с первой полосы или поищите по газете.</p>
+    <txp:output_form form="rx_search_input" />
+    <div class="rx-acts"><a class="btn" href="<txp:site_url />">На первую полосу</a><a class="btn ghost" href="<txp:section name="articles" url="1" />">Архив заметок</a></div>
+  </div>
+</section>
+</main>
+<txp:output_form form="rx_bottom" />
+</body>
+</html>

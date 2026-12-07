@@ -1,0 +1,23 @@
+{
+  "default_section": {
+    "val": "articles",
+    "type": "2",
+    "event": "section",
+    "html": "text_input",
+    "position": "0"
+  },
+  "sitename": {
+    "val": "Реликс",
+    "type": "0",
+    "event": "publish",
+    "html": "text_input",
+    "position": "10"
+  },
+  "site_slogan": {
+    "val": "The Rellex Gazette · помощь с доставкой через интернет",
+    "type": "0",
+    "event": "publish",
+    "html": "text_input",
+    "position": "20"
+  }
+}

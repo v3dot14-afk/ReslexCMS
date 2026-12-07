@@ -1,0 +1,23 @@
+<div class="sect-head rv">
+  <div class="kicker"><span>Справочное бюро · поиск</span><span class="folio"><txp:if_search_results>материалов: <txp:items_count text="" /><txp:else />ничего</txp:if_search_results></span></div>
+  <h1 class="h2">Поиск: <em><txp:search_term /></em></h1>
+  <txp:if_search_results>
+    <txp:if_search_results max="200">
+      <p class="sect-sub">Нашлось материалов: <txp:items_count text="" />. Самые свежие — сверху.</p>
+    <txp:else />
+      <p class="sect-sub">Слишком общий запрос — уточните его.</p>
+    </txp:if_search_results>
+  <txp:else />
+    <p class="sect-sub">По запросу ничего не нашлось. Попробуйте другое слово или загляните в архив.</p>
+  </txp:if_search_results>
+</div>
+<div class="front-grid rx-grid">
+  <div class="rx-main">
+    <txp:output_form form="rx_search_input" />
+    <txp:article[1] form="rx_article_list" searchform="rx_article_list" limit="10" wraptag="ol" class="rx-list" />
+    <txp:output_form form="rx_pager" />
+  </div>
+  <aside class="sidebar">
+    <txp:output_form form="rx_aside" />
+  </aside>
+</div>

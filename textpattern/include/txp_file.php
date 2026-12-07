@@ -857,6 +857,9 @@ function file_edit($message = '', $id = '')
             //                    ).
             'div', array('class' => 'txp-edit')
         );
+    } else {
+        // Unknown ID: show the list instead of a blank page without the admin header.
+        file_list(array(gTxt('file_not_found', array('{list}' => (int) $id)), E_ERROR));
     }
 }
 

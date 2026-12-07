@@ -1,0 +1,47 @@
+<div class="shop-panel" id="shop-cnc" data-shop="cnc" role="tabpanel" aria-labelledby="tab-cnc" hidden>
+      <txp:article_custom section="studio" url_title="cnc" limit="1" form="rx_shop_head" />
+      
+      <div class="hobby-grid">
+        <article class="hobby-article">
+<txp:article_custom section="studio" url_title="cnc" limit="1"><txp:body /></txp:article_custom>
+        </article>
+        <div>
+          <div class="stage">
+            <div class="stage-head"><span><span class="dot">●</span> Стол 3018 MAX · симуляция выборки</span><span class="readout">проход <span id="cncPass">1/3</span> · <span id="cncProg">0%</span></span></div>
+            <div class="stage-grid">
+              <div class="stage-view">
+                <div class="mach-view" id="cncStage">
+                  <canvas id="cncCanvas">Canvas не поддерживается.</canvas>
+                  <div class="mach-hud">CNC 3018 MAX 3.0<br><b id="cncJob">Шильдик Rellex</b><br><span id="cncTool">Фреза 3,175 мм</span></div>
+                  <div class="mach-state" id="cncState">выборка идёт</div>
+                  <div class="mach-cap">Симуляция ускорена ×6 · стружка и блеск канавки зависят от оборотов и подачи</div>
+                </div>
+                <div class="dro">
+                  <span>X <b id="cncX">0.00</b></span><span>Y <b id="cncY">0.00</b></span><span>Z <b id="cncZ">5.00</b></span>
+                  <span>F <b id="cncF">400</b></span><span>S <b id="cncS">8000</b></span><span>строка <b id="cncLine">1</b></span>
+                </div>
+                <div class="gcode" id="cncCode" aria-label="Лента G-code" tabindex="0"></div>
+              </div>
+              <div class="rail" aria-label="Пульт ЧПУ">
+                <div class="rail-t">Пульт ЧПУ</div>
+                <label class="ctl"><span class="ctl-l">Заготовка</span><select class="sel" id="cncMat"><option value="brass" selected>Латунь</option><option value="alu">Алюминий</option><option value="wood">Дерево</option><option value="pom">POM</option></select></label>
+                <label class="ctl"><span class="ctl-l">Стратегия</span><select class="sel" id="cncStrategy"><option value="contour">Контур</option><option value="pocket" selected>Контур + карман</option><option value="raster">Растровая выборка</option></select></label>
+                <label class="ctl"><span class="ctl-l">Инструмент</span><select class="sel" id="cncToolSel"><option value="endmill" selected>Фреза 3,175 мм</option><option value="vbit">V-бит 30°</option><option value="engraver">Гравёр 0,3 мм</option></select></label>
+                <label class="ctl"><span class="ctl-l">Глубина/проход<output>0.20 мм</output></span><input type="range" id="cncDepth" min="0.05" max="0.8" step="0.05" value="0.2"></label>
+                <label class="ctl"><span class="ctl-l">Подача<output>400 мм/мин</output></span><input type="range" id="cncFeed" min="100" max="1200" step="20" value="400"></label>
+                <label class="ctl"><span class="ctl-l">Обороты<output>8 000</output></span><input type="range" id="cncRpm" min="3000" max="10000" step="500" value="8000"></label>
+                <label class="ctl"><span class="ctl-l">Шаг выборки<output>45%</output></span><input type="range" id="cncStep" min="20" max="90" step="5" value="45"></label>
+                <label class="tgl"><input type="checkbox" id="cncShowCode" checked><span class="tgl-track"></span><span class="tgl-l">Лента G-code</span></label>
+                <div class="rail-btns">
+                  <button class="btn-s on" id="cncRun" type="button">⏸ Пауза</button>
+                  <button class="btn-s" id="cncReset" type="button">⟲ Заново</button>
+                  <button class="btn-s" id="cncExport" type="button">Экспорт PNG</button>
+                  <button class="btn-s" id="cncSaveCode" type="button">Скачать .nc</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="sheet two" id="sheetCnc"></div>
+        </div>
+      </div>
+    </div>

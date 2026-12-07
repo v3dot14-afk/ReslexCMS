@@ -1,5 +1,52 @@
 ReslexCMS Release Notes
 
+ReslexCMS 0.2.0 (2026-12-07), pre-release
+
+Upgrade from 0.1.x: replace the files (keep textpattern/config.php, files/,
+images/ and themes/), do not run setup. The new front-end theme is used by
+new installations; an existing site keeps its theme and content (see the
+note below to try Rellex on an existing site).
+
+* New: front-end theme "Rellex Gazette" (textpattern/setup/themes/rellex), a
+  newspaper-style site for a one-person computer help service: front page
+  with the support lead, a RustDesk session card, the ticket form and the
+  "workshop" tabs; article list, article, search, FAQ, 404, panoramas and
+  the member area (account page) built on the support tags. Russian texts,
+  black & white mode, mobile layout with a bottom action bar; fonts and
+  scripts are bundled with the theme. It is preselected by the setup and
+  installs with its own sections, categories, links and sample articles
+  (manifest "txp-data": "theme").
+  Four Point Nine is still available in the setup.
+  To try it on an existing site: copy the folder to /themes/rellex and
+  import it in Presentation > Themes (pages, forms and styles only; create
+  the sections articles, support, studio, faq, panorama and account and
+  assign them the theme; the front page texts are articles with fixed URL
+  titles, see the theme README).
+* New: when the setup installs a theme bundled in textpattern/setup/themes,
+  the theme folder is also copied to /themes (an existing folder is never
+  overwritten), so the static files of the theme (scripts, fonts, images)
+  are reachable at <txp:page_url type="theme_path" />.
+* Fixed: the "txp-data" option of a theme manifest was dropped while the
+  manifest was read, so the setup never imported a theme's own content.
+* Fixed: the setup looked for the content of a theme from /themes in a
+  wrong directory (an array was used as a path).
+* Fixed: article XML import: an explicit <url_title> is kept (it was always
+  rebuilt from the title, so templates could not address the article), a
+  value "0" in a field is no longer treated as empty, and the articles keep
+  their document order (one second apart instead of the same time).
+* Admin (Hive, Hive Neutral, Classic): support departments and canned
+  replies tables no longer spill over the neighbouring column (compact rows,
+  horizontal scrolling); the dashboard tables scroll on narrow screens; the
+  "internal note" checkbox of a ticket reply is aligned with its hint; the
+  member edit buttons wrap instead of overflowing the side column; the
+  ticket card says "Member account" / "Created" instead of repeating the
+  list column titles; opening the file edit panel with an unknown ID shows
+  the file list with an error instead of a blank page; the maximum upload
+  size in the file and panorama panels is no longer shown as "&#160;"; the
+  member card shows the "Last login" label instead of a language key.
+* Changed: admin theme styles and scripts get the same ?v=VERSION.MTIME
+  cache-busting query as the core files.
+
 ReslexCMS 0.1.1 (2026-12-06), bug-fix pre-release
 
 Upgrade from 0.1.0: replace the files (keep textpattern/config.php, files/,

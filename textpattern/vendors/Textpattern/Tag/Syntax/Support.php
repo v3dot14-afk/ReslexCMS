@@ -1031,7 +1031,7 @@ class Support
             '<dt>'.gTxt('ticket_number').'</dt><dd>#'.self::e($ticket['number']).'</dd>'.
             '<dt>'.gTxt('ticket_status').'</dt><dd><span class="support-status support-status-'.intval($ticket['status']).'">'.gTxt($statuses[$ticket['status']]).'</span></dd>'.
             (isset($depts[$ticket['dept_id']]) ? '<dt>'.gTxt('ticket_department').'</dt><dd>'.self::e($depts[$ticket['dept_id']]).'</dd>' : '').
-            '<dt>'.gTxt('ticket_created').'</dt><dd>'.self::date($ticket['uCreated']).'</dd>'.
+            '<dt>'.gTxt('ticket_created_on').'</dt><dd>'.self::date($ticket['uCreated']).'</dd>'.
             '</dl></header><ol class="support-thread">';
 
         $files = Attachment::forTicket($ticket['id']);

@@ -21,6 +21,9 @@
  * along with Textpattern. If not, see <https://www.gnu.org/licenses/>.
  */
 
+// Public theme preselected by the setup (bundled in textpattern/setup/themes).
+defined('TXP_SETUP_PUBLIC_THEME') or define('TXP_SETUP_PUBLIC_THEME', 'rellex');
+
 function setup_db($cfg = array())
 {
     global $txpcfg, $DB, $prefs, $txp_user, $txp_groups;
@@ -83,7 +86,7 @@ function setup_db($cfg = array())
     $public_themes = array_merge($root_public_themes, $setup_public_themes);
 
     if (empty($cfg['site']['public_theme']) || !array_key_exists($cfg['site']['public_theme'], $public_themes)) {
-        $public_theme = current(array_keys($public_themes));
+        $public_theme = array_key_exists(TXP_SETUP_PUBLIC_THEME, $public_themes) ? TXP_SETUP_PUBLIC_THEME : current(array_keys($public_themes));
     } else {
         $public_theme = $cfg['site']['public_theme'];
     }
@@ -98,7 +101,7 @@ function setup_db($cfg = array())
         */
 
         if (!empty($public_themes[$public_theme]['txp-data']) && $public_themes[$public_theme]['txp-data'] == 'theme') {
-            $datadir = $is_from_setup ? $setup_themes_path . DS . $public_theme : $root_public_themes . DS . $public_theme;
+            $datadir = ($is_from_setup ? $setup_themes_path : $root_themes_path) . DS . $public_theme;
         } elseif (!empty($public_themes[$public_theme]['txp-data']) && $public_themes[$public_theme]['txp-data'] == 'none') {
             $datadir = '';
         } else {
@@ -205,6 +208,12 @@ function setup_db($cfg = array())
          ->import()
          ->setBase('default')
          ->updateSections();
+
+    // Static assets of the theme (scripts, fonts, images) are served from
+    // the public themes directory: put a copy of a bundled theme there.
+    if ($is_from_setup) {
+        setup_copy_theme($setup_themes_path . DS . $public_theme, $root_themes_path . DS . $public_theme);
+    }
 
     // --- Theme setup end
 
@@ -445,4 +454,55 @@ function setup_connect()
     )));
 
     return true;
+}
+
+/**
+ * Copies a theme bundled with the setup to the public themes directory.
+ *
+ * Templates are imported to the database anyway; the copy makes the static
+ * assets of the theme (assets/ folder) reachable at
+ * <txp:page_url type="theme_path" />. An existing folder is never touched.
+ *
+ * @param  string $src Theme directory in textpattern/setup/themes
+ * @param  string $dst Target directory in /themes
+ * @return bool
+ */
+
+function setup_copy_theme($src, $dst)
+{
+    if (!is_dir($src) || file_exists($dst)) {
+        return false;
+    }
+
+    $copy = function ($from, $to) use (&$copy) {
+        if (!@mkdir($to, 0755)) {
+            return false;
+        }
+
+        foreach (scandir($from) as $item) {
+            if ($item === '.' || $item === '..' || is_link($from . DS . $item)) {
+                continue;
+            }
+
+            $ok = is_dir($from . DS . $item)
+                ? $copy($from . DS . $item, $to . DS . $item)
+                : @copy($from . DS . $item, $to . DS . $item);
+
+            if (!$ok) {
+                return false;
+            }
+        }
+
+        return true;
+    };
+
+    if ($copy($src, $dst)) {
+        msg(gTxt('public_theme') . ": 'themes/" . basename($dst) . "'");
+
+        return true;
+    }
+
+    msg(gTxt('dir_not_writable', array('{dirtype}' => gTxt('public_theme'), '{path}' => $dst)), MSG_ALERT);
+
+    return false;
 }

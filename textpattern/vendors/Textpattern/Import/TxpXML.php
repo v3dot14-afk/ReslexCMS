@@ -49,6 +49,14 @@ class TxpXML
     protected $articleOptionalFields = array('status', 'keywords', 'description', 'annotate', 'annotateinvite');
 
     /**
+     * Number of articles imported so far (keeps their order).
+     *
+     * @var int
+     */
+
+    protected $imported = 0;
+
+    /**
      * Constructor.
      *
      * @param string
@@ -145,13 +153,18 @@ class TxpXML
             $article['annotateinvite'] = $prefs['comments_default_invite'];
 
             foreach ($this->articleOptionalFields as $field) {
-                if (!empty($a->$field)) {
-                    $article[$field] = $a->$field;
+                // "0" is a meaningful value (e.g. <annotate>0</annotate>).
+                if (isset($a->$field) && trim((string) $a->$field) !== '') {
+                    $article[$field] = trim((string) $a->$field);
                 }
             }
 
             $article['Title'] = trim($a->title);
-            $article['url_title'] = stripSpace($article['Title'], 1);
+            // An explicit <url_title> keeps the article addressable by templates
+            // (e.g. <txp:article_custom url_title="..." />), whatever the title.
+            $article['url_title'] = isset($a->url_title) && trim($a->url_title) !== ''
+                ? stripSpace(trim($a->url_title), 1)
+                : stripSpace($article['Title'], 1);
             $article['section'] = (isset($a->section) ? (string)$a->section : '');
             $article['Category1'] = (isset($a->category[0]) ? (string)$a->category[0] : '');
             $article['Category2'] = (isset($a->category[1]) ? (string)$a->category[1] : '');
@@ -177,7 +190,9 @@ class TxpXML
             }
 
             $article['AuthorID'] = $article['LastModID'] = $txp_user;
-            $article['Posted'] = $article['LastMod'] = $article['feed_time'] = 'NOW()';
+            // Imported in document order: one second apart, so that the
+            // natural "newest first" sort keeps the intended order.
+            $article['Posted'] = $article['LastMod'] = $article['feed_time'] = 'NOW() - INTERVAL '.(++$this->imported).' SECOND';
             $article['uid'] = md5(uniqid(rand(), true));
 
             $id = safe_insert('textpattern', $this->makeSqlSet($article));
@@ -227,7 +242,7 @@ class TxpXML
     {
         $out = array();
         foreach (doSlash((array)$array) as $field=>$data) {
-            if (in_array(trim($data), array('NOW()', 'NULL'), true)) {
+            if (in_array(trim($data), array('NOW()', 'NULL'), true) || preg_match('/^NOW\(\) - INTERVAL \d+ SECOND$/', trim($data))) {
                 $out[]="`{$field}`=".trim($data);
             } else {
                 $out[]="`{$field}`='$data'";

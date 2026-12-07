@@ -92,24 +92,29 @@ function support_list($message = '')
             $dept = $row;
         }
 
+        // Compact row: e-mail and visibility go under the name, so the table
+        // fits its half of the screen and never covers the next column.
         $rows .= tr(
-            td(href(txpspecialchars($row['name']), array('event' => 'support', 'dept' => $row['id']))).
-            td(txpspecialchars($row['email'])).
-            td(gTxt($row['is_public'] ? 'yes' : 'no')).
+            td(
+                href(txpspecialchars($row['name']), array('event' => 'support', 'dept' => $row['id'])).
+                ($row['email'] !== '' ? br.span(txpspecialchars($row['email']), array('class' => 'support-muted')) : '').
+                ($row['is_public'] ? '' : ' '.span(gTxt('support_dept_hidden'), array('class' => 'support-flag support-flag-muted'))),
+                '', 'support-dept-name'
+            ).
             td((int) $row['ordinal']).
             td((int) $row['tickets']).
-            td(support_delete_form('support', 'dept_delete', $row['id']))
+            td(support_delete_form('support', 'dept_delete', $row['id']), '', 'support-col-actions')
         );
     }
 
     $deptTable = tag(
         tag(tr(
-            hCell(gTxt('support_dept_name'), '', ' scope="col"').hCell(gTxt('support_dept_email'), '', ' scope="col"').
-            hCell(gTxt('support_dept_public'), '', ' scope="col"').hCell(gTxt('support_ordinal'), '', ' scope="col"').
+            hCell(gTxt('support_dept_name'), '', ' scope="col"').hCell(gTxt('support_ordinal'), '', ' scope="col"').
             hCell(gTxt('member_tickets'), '', ' scope="col"').hCell('', '', ' scope="col"')
         ), 'thead').tag($rows, 'tbody'),
         'table', array('class' => 'txp-list')
     );
+    $deptTable = support_list_wrap($deptTable);
 
     $deptForm = form(
         hed(gTxt($dept['id'] ? 'support_dept_edit' : 'support_dept_new'), 3).
@@ -135,7 +140,7 @@ function support_list($message = '')
         $rows .= tr(
             td(href(txpspecialchars($row['title']), array('event' => 'support', 'canned' => $row['id']))).
             td(txpspecialchars(mb_substr($row['body'], 0, 120, 'UTF-8'))).
-            td(support_delete_form('support', 'canned_delete', $row['id']))
+            td(support_delete_form('support', 'canned_delete', $row['id']), '', 'support-col-actions')
         );
     }
 
@@ -144,6 +149,7 @@ function support_list($message = '')
         tag($rows, 'tbody'),
         'table', array('class' => 'txp-list')
     );
+    $cannedTable = $rows === '' ? $cannedTable : support_list_wrap($cannedTable);
 
     $cannedForm = form(
         hed(gTxt($canned['id'] ? 'support_canned_edit' : 'support_canned_new'), 3).
@@ -170,6 +176,19 @@ function support_list($message = '')
         n.tag(hed(gTxt('support_departments'), 2).$deptTable.$deptForm, 'section', array('class' => 'txp-layout-2col')).
         n.tag(hed(gTxt('support_canned'), 2).$cannedTable.$cannedForm, 'section', array('class' => 'txp-layout-2col')).
         n.'</div>';
+}
+
+/**
+ * Wraps a list table into a horizontally scrollable container, so that it
+ * never spills over the neighbouring column on narrow screens.
+ *
+ * @param  string $table
+ * @return string
+ */
+
+function support_list_wrap($table)
+{
+    return tag($table, 'div', array('class' => 'txp-listtables', 'tabindex' => 0, 'aria-label' => gTxt('list')));
 }
 
 /**

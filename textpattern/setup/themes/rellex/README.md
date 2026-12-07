@@ -1,0 +1,38 @@
+# Rellex Gazette — front-end theme of ReslexCMS
+
+Newspaper-style theme «Реликс · The Rellex Gazette». It is the default public
+theme of a fresh ReslexCMS installation and comes with initial content
+(articles in `articles/`, sections, categories, links and prefs in `data/`).
+
+## What is where
+
+| Part | Templates |
+|------|-----------|
+| Front page (issue): leader, RustDesk session card, support desk, workshop | `pages/default.txp`, forms `rx_front_*`, `rx_shop_*` |
+| Notes, FAQ, workshop and support articles; search | `pages/archive.txp`, `forms/article/*` |
+| Members' account: tickets, chat, profile, log in, registration | `pages/account.txp` (`<txp:member_account />`) |
+| 360° panoramas (`/panorama/`, `/panorama/?pano=ID`) | `pages/panorama.txp` |
+| Masthead, navigation, drawer, footer | forms `rx_top`, `rx_masthead`, `rx_navigation`, `rx_drawer`, `rx_footer` |
+| Settings: Telegram name, city, issue number | form `rx_config` |
+
+The texts of the leader, the workshop and the FAQ are ordinary articles in
+the sections `support`, `studio` and `faq` (the front page finds them by
+their URL-only titles: `lead`, `what-i-fix`, `photo`, `style`, `pano`, `scan`,
+`splat`, `laser`, `cnc`), so they are edited on the Write panel.
+
+The support desk is server-side: `<txp:ticket_form />`, `<txp:ticket_list />`,
+`<txp:member_account />` and `<txp:chat_button />` — tickets and chat are
+for registered members only.
+
+## Assets
+
+`assets/js/rellex.js` (theme script) and `assets/fonts/` (Marck Script,
+SIL Open Font License 1.1, see `assets/fonts/OFL.txt`) are static files,
+served from `themes/rellex/assets/` of the site. The setup copies this
+theme folder to `themes/rellex/`; on an existing site copy the folder there
+yourself and import the theme on the Themes panel. No web fonts CDN and no
+analytics; the only third-party requests are OpenStreetMap tiles of the
+panorama map.
+
+After editing `assets/js/rellex.js` change `rx_version` in the form
+`rx_config`, so that browsers fetch the new file.

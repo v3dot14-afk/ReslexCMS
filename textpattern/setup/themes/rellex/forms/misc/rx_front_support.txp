@@ -1,0 +1,10 @@
+<section id="support" class="front container">
+  <div class="front-grid">
+    <txp:article_custom section="support" url_title="lead" limit="1" form="rx_lead" />
+    <aside class="sidebar">
+      <txp:output_form form="rx_summary" />
+      <txp:article_custom section="support" url_title="what-i-fix" limit="1" form="rx_sidebox" />
+    </aside>
+  </div>
+  <txp:output_form form="rx_steps" />
+</section>

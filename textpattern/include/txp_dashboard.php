@@ -173,7 +173,7 @@ function dashboard_main()
             'tickets',
             gTxt('tab_ticket'),
             $stats.($rows === '' ? graf(gTxt('ticket_none_open'), array('class' => 'information'))
-                : tag(tag($rows, 'tbody'), 'table', array('class' => 'txp-list txp-dashboard-table'))),
+                : tag(tag(tag($rows, 'tbody'), 'table', array('class' => 'txp-list txp-dashboard-table')), 'div', array('class' => 'txp-listtables', 'tabindex' => 0, 'aria-label' => gTxt('list')))),
             href(gTxt('dashboard_all_tickets'), array('event' => 'ticket', 'view' => 'all'))
         );
     }
@@ -267,7 +267,7 @@ function dashboard_main()
             dashboard_stats($stats).
             ($media ? dashboard_stats($media) : '').
             ($rows === '' ? graf(gTxt('no_articles_recorded'), array('class' => 'information'))
-                : hed(gTxt('dashboard_recent_articles'), 3).tag(tag($rows, 'tbody'), 'table', array('class' => 'txp-list txp-dashboard-table'))),
+                : hed(gTxt('dashboard_recent_articles'), 3).tag(tag(tag($rows, 'tbody'), 'table', array('class' => 'txp-list txp-dashboard-table')), 'div', array('class' => 'txp-listtables', 'tabindex' => 0, 'aria-label' => gTxt('list')))),
             has_privs('article') ? href(gTxt('dashboard_write'), array('event' => 'article')) : ''
         );
     }

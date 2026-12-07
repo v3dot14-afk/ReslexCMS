@@ -264,7 +264,14 @@ class Skin extends CommonBase implements SkinInterface
         !empty($author) or $author = gTxt('unknown');
         !empty($author_uri) or $author_uri = '';
 
-        return compact('title', 'version', 'description', 'author', 'author_uri');
+        $parsed = compact('title', 'version', 'description', 'author', 'author_uri');
+
+        // Setup option: where the initial content comes from (default/theme/none).
+        if (isset($infos['txp-data']) && is_string($infos['txp-data'])) {
+            $parsed['txp-data'] = $infos['txp-data'];
+        }
+
+        return $parsed;
     }
 
     /**

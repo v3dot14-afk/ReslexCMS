@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="<txp:lang />">
+<head>
+<txp:output_form form="rx_config" />
+<txp:output_form form="rx_head" />
+<!-- private pages: keep them out of search engines -->
+<meta name="robots" content="noindex, nofollow">
+</head>
+<body class="rx-inner rx-account-page" data-tg="<txp:variable name="rx_telegram" />">
+<txp:output_form form="rx_top" />
+<main id="rx-main">
+<section class="sect container rx-page">
+  <div class="sect-head">
+    <div class="kicker"><span>Кабинет читателя</span><span class="folio"><txp:if_member>вы вошли<txp:else />вход и регистрация</txp:if_member></span></div>
+    <h1 class="h2"><txp:if_member>Здравствуйте, <em><txp:member_info type="name" /></em><txp:else />Кабинет <em>читателя</em></txp:if_member></h1>
+    <p class="sect-sub">Письма в службу поддержки, ответы мастера, онлайн-чат и настройки профиля — в одном месте.</p>
+  </div>
+  <div class="card rx-account-card">
+    <div class="card-head"><span>Почтовое отделение редакции</span><span class="no"><txp:site_name /></span></div>
+    <div class="card-body rx-support">
+      <!-- personal account of the site members: tickets, chat, profile, log in and registration -->
+      <txp:member_account />
+    </div>
+  </div>
+</section>
+</main>
+<txp:output_form form="rx_bottom" />
+</body>
+</html>

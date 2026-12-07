@@ -1,0 +1,25 @@
+<div class="side-box rv">
+  <div class="side-title">Кабинет читателя</div>
+  <txp:if_member>
+    <p class="rx-side-p">Вы вошли как <b><txp:member_info type="name" /></b>. Открытых писем: <b><txp:member_info type="open_tickets" /></b>.</p>
+    <div class="rx-acts"><txp:account_button label="Мои письма" class="btn-s" /><txp:member_logout class="btn-s" /></div>
+  <txp:else />
+    <p class="rx-side-p">Письма в службу поддержки и онлайн-чат с мастером доступны зарегистрированным читателям.</p>
+    <div class="rx-acts"><txp:login_button class="btn-s" /><txp:register_button class="btn-s" /></div>
+  </txp:if_member>
+</div>
+<div class="side-box rv" style="--d:.1s">
+  <div class="side-title">Поиск по газете</div>
+  <txp:output_form form="rx_search_input" />
+</div>
+<txp:evaluate test="category_list">
+<div class="side-box rv" style="--d:.15s">
+  <div class="side-title">Рубрики</div>
+  <txp:category_list type="article" exclude="root" wraptag="ul" break="li" class="fix-list" />
+</div>
+</txp:evaluate>
+<div class="side-box rv" style="--d:.2s">
+  <div class="side-title">Свежие заметки</div>
+  <txp:article_custom section="articles" limit="5" wraptag="ul" break="li" class="fix-list"><a href="<txp:permlink />"><txp:title escape="tidy,textile" /></a></txp:article_custom>
+  <p class="side-note"><a href="<txp:section name="articles" url="1" />">Весь архив →</a> · <a href="<txp:section name="panorama" url="1" />">Панорамы 360°</a> · <a href="<txp:section name="faq" url="1" />">Вопросы</a></p>
+</div>

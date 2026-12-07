@@ -87,7 +87,8 @@
 .support-file-ext{flex:none;padding:.15em .35em;border-radius:3px;background:var(--txp-demoted-text);color:var(--txp-primary-back);font-size:.75em;font-weight:bold}
 .support-file-size{color:var(--txp-demoted-text);white-space:nowrap}
 .support-file .support-inline-form{display:inline}
-.support-dl{display:grid;grid-template-columns:max-content 1fr;gap:.25em 1em;margin:0 0 var(--txp-spacing)}
+.support-dl{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:.25em 1em;margin:0 0 var(--txp-spacing)}
+.support-dl dt,.support-dl dd{min-width:0;overflow-wrap:anywhere}
 .support-dl dt{font-weight:bold}
 .support-dl dd{margin:0}
 .support-inline-form{display:inline-block;margin:0 .25em .25em 0}
@@ -118,9 +119,33 @@
 .txp-dashboard-stat.is-alert.has-value .txp-dashboard-number{color:var(--txp-error-text)}
 .txp-dashboard-label{color:var(--txp-demoted-text);font-size:.9em}
 .txp-dashboard-table{width:100%}
-.txp-dashboard-dl{display:grid;grid-template-columns:max-content 1fr;gap:.25em 1em}
+.txp-dashboard-dl{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:.25em 1em}
+.txp-dashboard-dl dt{min-width:0}
 .txp-dashboard-dl dd{margin:0;overflow-wrap:anywhere}
 .txp-dashboard-more{margin-bottom:0}
+
+/* Layout fixes: nothing may overlap or spill over a neighbouring column. */
+.txp-dashboard-widget,.txp-layout>*{min-width:0}
+.txp-dashboard-table td{vertical-align:top}
+@media (min-width:47.0625em){.txp-dashboard-table td:last-child{white-space:nowrap}}
+:is(#page-support,#page-ticket,#page-member,#page-chat) form:not(.txp-edit)>.txp-edit-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5em 1em}
+:is(#page-support,#page-ticket,#page-member,#page-chat) form:not(.txp-edit)>.txp-edit-actions>*{margin-inline-start:0}
+.txp-list td .support-inline-form{margin:0}
+.support-actions .support-inline-form{max-width:100%;min-width:0;margin:0}
+.support-actions :is(input[type=submit],button,.txp-button){white-space:normal;text-align:start;max-width:100%;height:auto}
+:is(.txp-details,.txp-edit) .txp-edit-actions{flex-wrap:wrap;gap:.5em}
+:is(.txp-details,.txp-edit) .txp-edit-actions>*{margin-inline-start:0}
+.support-col-actions{width:1%;white-space:nowrap;text-align:end}
+.support-dept-name{overflow-wrap:anywhere}
+#ticket_attachments-hint{display:block;margin-top:.25em}
+.support-check{display:inline-flex;align-items:flex-start;gap:.5em}
+.support-check input{flex:none;margin-top:.2em}
+#page-category .txp-form-field-value select{min-width:10em}
+@media (max-width:47em){
+.support-dl,.txp-dashboard-dl{grid-template-columns:minmax(0,1fr);gap:0}
+.support-dl dd,.txp-dashboard-dl dd{margin:0 0 .5em}
+.support-chat-msg{max-width:100%}
+}
 
 /* When Safari is ready */
 /*

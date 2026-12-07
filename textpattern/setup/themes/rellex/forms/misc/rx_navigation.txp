@@ -1,0 +1,22 @@
+<div id="navSentinel"></div>
+<nav id="nav" aria-label="Отделы газеты">
+  <div id="readProg"></div>
+  <div class="container nav-row">
+    <a class="nav-brand" href="<txp:variable name="rx_home" />#top"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#logoRu"/></svg><b><txp:site_name /></b></a>
+    <div class="nav-links">
+      <a class="nav-link" data-spy="support" href="<txp:variable name="rx_home" />#support">Передовица</a>
+      <a class="nav-link" data-spy="session" href="<txp:variable name="rx_home" />#session">Сеанс RustDesk</a>
+      <a class="nav-link" data-spy="ticket" href="<txp:variable name="rx_home" />#ticket">Заявка</a>
+      <a class="nav-link" data-spy="studio" href="<txp:variable name="rx_home" />#studio">Мастерская</a>
+      <a class="nav-link" data-spy="contact" href="<txp:variable name="rx_home" />#contact">Связь</a>
+      <a class="nav-link<txp:if_section name="articles"> act</txp:if_section>" href="<txp:section name="articles" url="1" />">Архив</a>
+    </div>
+    <div class="nav-right">
+      <button class="bw-btn" id="bwToggle" type="button" data-bwbtn aria-pressed="false" title="Чёрно-белая печать газетным растром"><span class="bw-ic" aria-hidden="true">◐</span><span class="bw-label">Ч/Б</span></button>
+      <a class="status" href="<txp:variable name="rx_home" />#session"><i></i><span>RustDesk онлайн</span></a>
+      <a class="nav-acc<txp:if_section name="account"> act</txp:if_section>" href="<txp:section name="account" url="1" />"><txp:if_member><txp:member_info type="name" /><txp:else />Войти</txp:if_member></a>
+      <a class="btn sm" href="<txp:variable name="rx_home" />#session">Вызвать мастера</a>
+      <button class="nav-burger" id="burger" type="button" aria-label="Содержание номера" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    </div>
+  </div>
+</nav>

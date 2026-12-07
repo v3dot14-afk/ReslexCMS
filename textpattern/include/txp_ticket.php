@@ -473,7 +473,7 @@ function ticket_view($message = '', $id = 0)
         ).
         inputLabel('ticket_message', text_area('message', 0, 0, '', 'ticket_message', 8, 60), 'ticket_message', '', array('class' => 'txp-form-field txp-form-field-textarea')).
         ticket_attach_field().
-        inputLabel('ticket_internal', checkbox2('internal', 0, 0, 'ticket_internal').' '.tag(gTxt('ticket_internal_hint'), 'span', array('class' => 'information')), 'ticket_internal_note', '', array('class' => 'txp-form-field')).
+        inputLabel('ticket_internal', tag(checkbox2('internal', 0, 0, 'ticket_internal').tag(gTxt('ticket_internal_hint'), 'span', array('class' => 'information')), 'label', array('class' => 'support-check')), 'ticket_internal_note', '', array('class' => 'txp-form-field')).
         inputLabel('ticket_reply_status', selectInput('status', array('' => gTxt('ticket_status_auto')) + $statuses, '', false, '', 'ticket_reply_status'), 'ticket_status_after', '', array('class' => 'txp-form-field')).
         graf(fInput('submit', '', gTxt('ticket_send'), 'publish'), array('class' => 'txp-edit-actions')).
         eInput('ticket').sInput('ticket_reply').hInput('id', $id),
@@ -500,14 +500,14 @@ function ticket_view($message = '', $id = 0)
         tag(
             tag(gTxt('member_name'), 'dt').tag(txpspecialchars($ticket['name']), 'dd').
             tag(gTxt('member_email'), 'dt').tag(href(txpspecialchars($ticket['email']), 'mailto:'.rawurlencode($ticket['email'])), 'dd').
-            ($member ? tag(gTxt('ticket_member'), 'dt').tag(
+            ($member ? tag(gTxt('ticket_member_account'), 'dt').tag(
                 has_privs('member') ? href(txpspecialchars($member['name']), array('event' => 'member', 'step' => 'member_edit', 'id' => $member['id'])) : txpspecialchars($member['name']),
                 'dd') : '').
             tag(gTxt('ticket_other_tickets'), 'dt').tag($others
                 ? href($others, array('event' => 'ticket', 'view' => 'all', 'search_method' => 'customer', 'crit' => $ticket['email']))
                 : '0', 'dd').
             tag(gTxt('ticket_number'), 'dt').tag('#'.txpspecialchars($ticket['number']), 'dd').
-            tag(gTxt('ticket_created'), 'dt').tag(gTime($ticket['uCreated']), 'dd').
+            tag(gTxt('ticket_created_on'), 'dt').tag(gTime($ticket['uCreated']), 'dd').
             tag(gTxt('ticket_source'), 'dt').tag(gTxt('ticket_source_'.(in_array($ticket['source'], array('web', 'chat', 'staff'), true) ? $ticket['source'] : 'web')), 'dd'),
             'dl', array('class' => 'support-dl')
         );

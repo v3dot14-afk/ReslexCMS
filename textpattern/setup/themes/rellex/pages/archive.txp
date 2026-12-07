@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="<txp:lang />">
+<head>
+<txp:output_form form="rx_config" />
+<txp:output_form form="rx_head" />
+<txp:if_search>
+<meta name="robots" content="none">
+<txp:else />
+  <txp:meta_description />
+  <txp:if_article_list>
+    <txp:if_request name="pg" type="get"><meta name="robots" content="noindex, follow"><txp:else /><link rel="canonical" href="<txp:section url="1" />"></txp:if_request>
+  <txp:else />
+    <txp:meta_keywords separator="," />
+    <link rel="canonical" href="<txp:permlink />">
+    <meta property="og:site_name" content="<txp:site_name />">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="<txp:title />">
+    <meta property="og:url" content="<txp:permlink />">
+  </txp:if_article_list>
+</txp:if_search>
+</head>
+<body class="rx-inner rx-section-<txp:section />" data-tg="<txp:variable name="rx_telegram" />">
+<txp:output_form form="rx_top" />
+<main id="rx-main">
+<section class="sect container rx-page">
+<txp:if_search>
+  <txp:output_form form="rx_search_display" />
+<txp:else />
+  <txp:if_article_list>
+  <div class="sect-head rv">
+    <div class="kicker"><span>Отдел · <txp:section title /><txp:if_category> · <txp:category title /></txp:if_category></span><span class="folio">стр. <txp:page_url type="pg" /></span></div>
+    <h1 class="h2"><txp:if_category><txp:category title /><txp:else /><txp:section title /></txp:if_category></h1>
+    <txp:evaluate test="meta_description"><p class="sect-sub"><txp:meta_description format="" type="section" /></p></txp:evaluate>
+  </div>
+  <div class="front-grid rx-grid">
+    <div class="rx-main">
+      <txp:if_section name="faq">
+        <div class="faq rv"><txp:article form="rx_faq_item" limit="50" sort="Posted desc" /></div>
+      <txp:else />
+        <txp:article form="rx_article_list" limit="10" wraptag="ol" class="rx-list" />
+        <txp:output_form form="rx_pager" />
+      </txp:if_section>
+    </div>
+    <aside class="sidebar">
+      <txp:output_form form="rx_aside" />
+    </aside>
+  </div>
+  <txp:else />
+  <div class="front-grid rx-grid">
+    <div class="rx-main">
+      <txp:article />
+    </div>
+    <aside class="sidebar">
+      <txp:output_form form="rx_aside" />
+    </aside>
+  </div>
+  </txp:if_article_list>
+</txp:if_search>
+</section>
+</main>
+<txp:output_form form="rx_bottom" />
+</body>
+</html>

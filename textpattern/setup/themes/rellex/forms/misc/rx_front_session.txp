@@ -1,0 +1,47 @@
+<section id="session" class="sect container">
+  <div class="sect-head rv">
+    <div class="kicker"><span>Отдел I · Сеансовая</span><span class="folio">Стр. 2</span></div>
+    <h2 class="h2">Карточка сеанса: <em>две минуты</em> до подключения</h2>
+    <p class="sect-sub">Запустите RustDesk и перепишите сюда то, что видите в его главном окне.</p>
+  </div>
+  <div class="session-grid">
+    <div class="card rv" id="sessCard">
+      <div class="card-head"><span>Сеансовая карточка · RustDesk</span><span class="no">бланк № 0313</span></div>
+      <div class="card-body">
+        <div class="field"><label for="sid">Ваш ID (9 цифр из окна RustDesk)</label><input class="tele-input" id="sid" inputmode="numeric" autocomplete="off" placeholder="123 456 789" maxlength="11"><div class="hint">Слева в главном окне, подписано «Ваш ID».</div></div>
+        <div class="field"><label for="spwd">Одноразовый пароль</label>
+          <div class="pwd-row"><input class="tele-input" id="spwd" type="password" autocomplete="off" placeholder="••••••••" maxlength="24">
+          <button class="eye" id="pwdEye" type="button" aria-label="Показать пароль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg></button></div>
+          <div class="hint">Можно оставить пустым — скажете пароль в чате.</div>
+        </div>
+        <div class="sess-preview" id="sessPreview">Бланк пуст — впишите ID из окна RustDesk.</div>
+        <div class="sess-actions">
+          <button class="btn" id="copySession" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg>Скопировать для мастера</button>
+          <button class="btn ghost" id="tgSession" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 3.5 2.8 11.2c-.8.3-.8 1.4 0 1.7l4.6 1.5 1.7 5.2c.2.7 1.1.9 1.6.3l2.4-2.7 4.6 3.4c.6.4 1.5.1 1.7-.6l3-15.4c.2-.9-.7-1.6-1.5-1.1Z"/></svg>Telegram @<txp:variable name="rx_telegram" /></button>
+          <button class="txt-btn" id="clearSession" type="button">очистить бланк</button>
+        </div>
+        <div class="dl-row">
+          <span class="lbl">Официальные сборки RustDesk:</span>
+          <a class="btn-s" href="https://github.com/rustdesk/rustdesk/releases/latest" target="_blank" rel="noopener">Windows</a>
+          <a class="btn-s" href="https://github.com/rustdesk/rustdesk/releases/latest" target="_blank" rel="noopener">macOS</a>
+          <a class="btn-s" href="https://github.com/rustdesk/rustdesk/releases/latest" target="_blank" rel="noopener">Linux</a>
+          <a class="btn-s" href="https://github.com/rustdesk/rustdesk/releases/latest" target="_blank" rel="noopener">Android</a>
+          <a class="btn-s" href="https://rustdesk.com" target="_blank" rel="noopener">rustdesk.com ↗</a>
+        </div>
+        <div class="spec-row"><div><span>Шифрование</span><b>E2E</b></div><div><span>Релей</span><b>свой</b></div><div><span>Код</span><b>открытый</b></div><div><span>Платформы</span><b>5</b></div></div>
+      </div>
+    </div>
+    <div class="card rv" style="--d:.12s" id="checkCard">
+      <div class="card-head"><span>Лист готовности</span><span class="no">отмечайте по порядку</span></div>
+      <div class="card-body">
+        <label class="ck"><input type="checkbox" id="ck1"><span class="box"></span><span class="ck-t">RustDesk установлен и запущен<small>Главное окно открыто, ID виден слева.</small></span></label>
+        <label class="ck"><input type="checkbox" id="ck2"><span class="box"></span><span class="ck-t">ID и пароль скопированы<small>Отмечается само при копировании.</small></span></label>
+        <label class="ck"><input type="checkbox" id="ck3"><span class="box"></span><span class="ck-t">Сообщение отправлено мастеру<small>Вставьте его в чат Telegram.</small></span></label>
+        <label class="ck"><input type="checkbox" id="ck4"><span class="box"></span><span class="ck-t">Окно RustDesk не закрываю<small>Закрыли — связь оборвалась.</small></span></label>
+        <div class="ck-progress"><div class="ck-bar"><div class="ck-fill" id="ckBar"></div></div>
+        <div class="ck-meta"><span>Готовность к подключению</span><span><b id="ckCount">0 из 4</b> · <button class="txt-btn" id="ckReset" type="button">начать заново</button></span></div></div>
+        <div class="stamp" id="stamp">Готов к сеансу<small>редакция проверила</small></div>
+      </div>
+    </div>
+  </div>
+</section>

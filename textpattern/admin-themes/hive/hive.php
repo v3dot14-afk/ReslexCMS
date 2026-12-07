@@ -30,17 +30,17 @@ class hive_theme extends \Textpattern\Admin\Theme
     function html_head()
     {
         $out[] = '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">';
-        $out[] = Txp::get('\Textpattern\UI\Style')->setSource($this->url.'assets/css/textpattern.css')->setAtt('media', 'screen');
-        $out[] = Txp::get('\Textpattern\UI\Style')->setSource($this->url.'assets/css/print.css')->setAtt('media', 'print');
+        $out[] = Txp::get('\Textpattern\UI\Style')->setSource(asset_url($this->url.'assets/css/textpattern.css'))->setAtt('media', 'screen');
+        $out[] = Txp::get('\Textpattern\UI\Style')->setSource(asset_url($this->url.'assets/css/print.css'))->setAtt('media', 'print');
         $out[] = '<link rel="icon" href="'.$this->url.'assets/img/favicon.ico">';
         $out[] = '<meta name="color-scheme" content="light dark">';
         $out[] = '<meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme: light)">';
         $out[] = '<meta name="theme-color" content="#343b41" media="(prefers-color-scheme: dark)">';
         $out[] = '<meta name="generator" content="ReslexCMS">';
-        $out[] = Txp::get('\Textpattern\UI\Script')->setSource($this->url.'assets/js/main.js')->setBool('defer');
+        $out[] = Txp::get('\Textpattern\UI\Script')->setSource(asset_url($this->url.'assets/js/main.js'))->setBool('defer');
 
         if (!defined('no_autosize')) {
-            $out[] = Txp::get('\Textpattern\UI\Script')->setSource($this->url.'assets/js/autosize.js')->setBool('defer');
+            $out[] = Txp::get('\Textpattern\UI\Script')->setSource(asset_url($this->url.'assets/js/autosize.js'))->setBool('defer');
         }
 
         return join(n, $out);
@@ -48,7 +48,7 @@ class hive_theme extends \Textpattern\Admin\Theme
 
     function header()
     {
-        $out[] = Txp::get('\Textpattern\UI\Script')->setSource($this->url.'assets/js/darkmode.js');
+        $out[] = Txp::get('\Textpattern\UI\Script')->setSource(asset_url($this->url.'assets/js/darkmode.js'));
 
         global $txp_user;
 

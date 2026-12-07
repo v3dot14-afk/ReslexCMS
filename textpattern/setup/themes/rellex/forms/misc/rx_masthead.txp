@@ -1,0 +1,20 @@
+<header class="masthead" id="top">
+  <div class="dateline container boot">
+    <span id="dateline">&#160;</span>
+    <span><txp:variable name="rx_city" /> · <b><txp:variable name="rx_issue" /></b> · цена: бесплатно</span>
+    <span class="dl-right">Экземпляр единственный</span>
+  </div>
+  <div class="mast-main container">
+    <a class="mast-logo boot d1" id="mastLogo" href="<txp:variable name="rx_home" />#top" aria-label="<txp:site_name /> — на первую полосу"><svg viewBox="0 0 200 200"><use href="#logoRu"/></svg></a>
+    <div class="mast-title boot d2">
+      <div class="mast-over">Независимая техническая газета одного инженера</div>
+      <txp:if_variable name="rx_front" value="1"><h1 class="mast-name"><txp:else /><p class="mast-name"></txp:if_variable><span class="flank">●</span><txp:site_name /><span class="flank">●</span><txp:if_variable name="rx_front" value="1"></h1><txp:else /></p></txp:if_variable>
+      <div class="mast-sub"><txp:site_slogan /></div>
+    </div>
+    <div class="mast-weather boot d3" id="mastWeather">
+      <div class="w-title">Погода в Петербурге</div>
+      <div class="w-main">−2°, мокрый снег</div>
+      <div class="w-note">Ветер З, 4 м/с. Свет мягкий — снимайте.</div>
+    </div>
+  </div>
+</header>

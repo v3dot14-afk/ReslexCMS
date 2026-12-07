@@ -1,0 +1,6 @@
+<form class="rx-search" role="search" method="get" action="<txp:site_url />">
+  <label class="rx-vh" for="rx-q-<txp:variable name="rx_search_n" />">Поиск по газете</label>
+  <input class="inp" id="rx-q-<txp:variable name="rx_search_n" />" type="search" name="q" value="<txp:page_url type="q" />" placeholder="Например, RustDesk" maxlength="80">
+  <button class="btn-s" type="submit">Найти</button>
+</form>
+<txp:variable name="rx_search_n" add="1" />

@@ -188,7 +188,7 @@ function member_list($message = '')
             'status'     => 'status',
             'tickets'    => 'member_tickets',
             'created'    => 'member_created',
-            'last_login' => 'last_login',
+            'last_login' => 'member_last_login',
         ) as $col => $label) {
             $headings[] = column_head($label, $col, 'member', true, $switch_dir, $crit, $search_method,
                 ($col == $sort ? "$dir " : '').'txp-list-col-'.$col, 'member_list');
@@ -339,7 +339,7 @@ function member_edit($message = '', $id = 0)
         inputLabel('member_password', fInput('password', 'password', '', '', '', '', INPUT_REGULAR, 0, 'member_password').'', 'member_password_new', array('', 'instructions_member_password')).
         inputLabel('member_note', text_area('note', 0, 0, $note, 'member_note', 3, 40), 'member_note', array('', 'instructions_member_note'), array('class' => 'txp-form-field txp-form-field-textarea')).
         inputLabel('member_created', gTime($member['uCreated']), 'member_created').
-        inputLabel('member_last_login', $member['uLastLogin'] ? gTime($member['uLastLogin']) : '—', 'last_login').
+        inputLabel('member_last_login', $member['uLastLogin'] ? gTime($member['uLastLogin']) : '—', 'member_last_login').
         inputLabel('member_sessions', $sessions, 'member_sessions').
         graf(sLink('member', 'member_list', gTxt('cancel'), 'txp-button').fInput('submit', '', gTxt('save'), 'publish'), array('class' => 'txp-edit-actions')).
         eInput('member').sInput('member_save').hInput('id', $id),
@@ -347,8 +347,8 @@ function member_edit($message = '', $id = 0)
     );
 
     $actions = graf(
-        form(fInput('submit', '', gTxt('member_send_reset')).eInput('member').sInput('member_reset').hInput('id', $id), '', '', 'post', 'support-inline-form').' '.
-        ($sessions ? form(fInput('submit', '', gTxt('member_logout_all')).eInput('member').sInput('member_logout_all').hInput('id', $id), '', '', 'post', 'support-inline-form').' ' : '').
+        form(tag(gTxt('member_send_reset'), 'button', array('type' => 'submit')).eInput('member').sInput('member_reset').hInput('id', $id), '', '', 'post', 'support-inline-form').' '.
+        ($sessions ? form(tag(gTxt('member_logout_all'), 'button', array('type' => 'submit')).eInput('member').sInput('member_logout_all').hInput('id', $id), '', '', 'post', 'support-inline-form').' ' : '').
         (has_privs('ticket') ? href(gTxt('ticket_new_staff'), array('event' => 'ticket', 'step' => 'ticket_new', 'email' => $member['email']), array('class' => 'txp-button')) : ''),
         array('class' => 'support-actions')
     );
@@ -359,7 +359,7 @@ function member_edit($message = '', $id = 0)
         n.tag(
             hed(gTxt('member_tickets'), 2).
             ($tickets === '' ? graf(gTxt('ticket_none'), array('class' => 'information'))
-                : tag(tag($tickets, 'tbody'), 'table', array('class' => 'txp-list'))),
+                : tag(tag(tag($tickets, 'tbody'), 'table', array('class' => 'txp-list')), 'div', array('class' => 'txp-listtables', 'tabindex' => 0, 'aria-label' => gTxt('list')))),
             'div', array('class' => 'txp-layout-4col-3span')
         ).
         n.'</div>';

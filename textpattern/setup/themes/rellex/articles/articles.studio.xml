@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<articles>
+<article>
+    <title>Двадцать четыре миллиметра _честности_</title>
+    <url_title>photo</url_title>
+    <section>studio</section>
+    <category>workshop</category>
+    <keywords>Sony α7C II · 24 GM · 40 G</keywords>
+    <annotate>0</annotate>
+    <body format="none"><![CDATA[<div class="cols">
+<p>Сороковка — для тишины: дворы, витрины, коты на подоконниках, свет из арок. А Xiaomi всегда в кармане, потому что лучшая камера — та, что с собой.</p>
+<p>Петербург зимой снимает себя сам: мокрый снег, фонари в четыре часа дня и отражения вместо неба. Контактный лист справа — шесть кадров, отпечатанных серебром.</p>
+</div>
+<div class="gear"><div class="gear-t">В сумке</div><ul>
+<li><b>Sony α7C II</b> — полный кадр в кармане куртки</li>
+<li><b>FE 24mm f/1.4 GM</b> — улица, близко и честно</li>
+<li><b>FE 40mm f/2.5 G</b> — тишина и дворы</li>
+<li><b>Xiaomi 13 Ultra</b> — всегда с собой</li>
+</ul></div>
+<p class="mini-quote">Лучший свет — за час до заката. Худший — когда спешишь.</p>]]></body>
+    <excerpt format="none"><![CDATA[Улица не позирует. Широкий объектив заставляет подходить близко: кадр перестаёт быть подглядыванием и становится участием. Нажмите любой отпечаток — он откроется крупно и его можно прогнать через цех стилизации.]]></excerpt>
+</article>
+<article>
+    <title>Один кадр — _четыре оттиска_</title>
+    <url_title>style</url_title>
+    <section>studio</section>
+    <category>workshop</category>
+    <keywords>Акварель · Масло · Карандаш · Гравюра</keywords>
+    <annotate>0</annotate>
+    <body format="none"><![CDATA[]]></body>
+    <excerpt format="none"><![CDATA[Фотография проходит через печатный станок: акварельные лессировки, масляный импасто-мазок, карандашная штриховка и резцовая гравюра. Тяните красную линию, чтобы сравнить с оригиналом.]]></excerpt>
+</article>
+<article>
+    <title>Город, у которого _нет края_</title>
+    <url_title>pano</url_title>
+    <section>studio</section>
+    <category>workshop</category>
+    <keywords>Insta360 · сшивка 2:1</keywords>
+    <annotate>0</annotate>
+    <body format="none"><![CDATA[]]></body>
+    <excerpt format="none"><![CDATA[Две полусферы склеиваются в шар, и уже потом ты решаешь, куда смотрел. Тяните ленту рукой; нажмите «маленькую планету» в галерее, чтобы развернуть её в панораму.]]></excerpt>
+</article>
+<article>
+    <title>Предмет, рассыпанный _на точки_</title>
+    <url_title>scan</url_title>
+    <section>studio</section>
+    <category>workshop</category>
+    <keywords>Creality Pika · без вспышки</keywords>
+    <annotate>0</annotate>
+    <body format="none"><![CDATA[<div class="cols">
+<p>Кайф в момент, когда облако впервые поворачивается и ты узнаёшь вещь: скол на венчике, кривизну бока, след пальцев гончара.</p>
+<p>Тяните облако пальцем или мышью, колесо — масштаб. Каркас показывает кольца поверхности вращения.</p>
+</div>
+<div class="gear"><div class="gear-t">Паспорт процесса</div><ul>
+<li><b>Creality Pika</b> — карманный, дружелюбный к музеям</li>
+<li><b>Точность</b> — десятые доли миллиметра</li>
+<li><b>Сетка</b> — чистка вручную, медитируя</li>
+</ul></div>
+<p class="mini-quote">Сканер не ворует предмет — он записывает его тень в трёх измерениях.</p>]]></body>
+    <excerpt format="none"><![CDATA[Pika — сканер с ладонь, который разрешают даже в музеях. Наводишь — и предмет рассыпается на сотни тысяч координат. Выберите предмет в галерее: он встанет на стол сканера.]]></excerpt>
+</article>
+<article>
+    <title>Три тысячи сплатов _до красного_</title>
+    <url_title>splat</url_title>
+    <section>studio</section>
+    <category>workshop</category>
+    <keywords>Gaussian splatting · обучение live</keywords>
+    <annotate>0</annotate>
+    <body format="none"><![CDATA[<div class="cols">
+<p>Тысячи пятен «обучаются» по фотографиям, пока не начнут выглядеть как предмет — с бликами, полупрозрачностью и глубиной.</p>
+<p>Белый росчерк по экватору — привет логотипу газеты. Выберите модель в галерее: она пойдёт на переобучение.</p>
+</div>
+<div class="gear"><div class="gear-t">Лабораторный журнал</div><ul>
+<li><b>Сплаты</b> — гауссовы эллипсы, аддитивное свечение</li>
+<li><b>Обучение</b> — градиентный спуск по фотографиям</li>
+<li><b>Цель</b> — красный шар с росчерком</li>
+</ul></div>
+<p class="mini-quote">Полигоны — это чертёж. Сплаты — это воспоминание о свете.</p>]]></body>
+    <excerpt format="none"><![CDATA[Сплаты — мягкие светящиеся эллипсы с положением, наклоном, размером и цветом. Объект не моделируют, а выращивают из шума: loss ползёт вниз, итерации вверх.]]></excerpt>
+</article>
+<article>
+    <title>Луч, который _режет по чертежу_</title>
+    <url_title>laser</url_title>
+    <section>studio</section>
+    <category>workshop</category>
+    <keywords>AlgoLaser MK2 · диод 10 Вт</keywords>
+    <annotate>0</annotate>
+    <body format="none"><![CDATA[<div class="cols">
+<p>Фанера пахнет костром, акрил — сладковатой химией, картон — просто бумагой у огня. Выберите задание в галерее, поставьте материал и запустите луч.</p>
+<p>Мощность и скорость задают глубину прожига, керф — ширину реза, обдув — количество дыма и чистоту кромки.</p>
+</div>
+<div class="gear"><div class="gear-t">Паспорт станка</div><ul>
+<li><b>AlgoLaser MK2</b> — диодный модуль 10 Вт</li>
+<li><b>Поле</b> — 400 × 400 мм</li>
+<li><b>Пятно</b> — около 0,06 мм</li>
+<li><b>Обдув</b> — обязательный, всегда</li>
+<li><b>Софт</b> — LightBurn, контуры DXF/SVG</li>
+</ul></div>
+<p class="mini-quote">Лазер прощает неточный чертёж, но не прощает расфокус.</p>]]></body>
+    <excerpt format="none"><![CDATA[Лазер — очень терпеливый резчик: он повторяет контур, пока материал не сдастся. Главное — фокус и обдув: без воздуха кромка обугливается, с воздухом получается чистый рез.]]></excerpt>
+</article>
+<article>
+    <title>Шпиндель, который _читает G-code_</title>
+    <url_title>cnc</url_title>
+    <section>studio</section>
+    <category>workshop</category>
+    <keywords>CNC 3018 MAX 3.0 · GRBL 1.1</keywords>
+    <annotate>0</annotate>
+    <body format="none"><![CDATA[<div class="cols">
+<p>Латунь блестит под фрезой, алюминий мажется, дерево пахнет стружкой, а POM режется как масло.</p>
+<p>Возьмёте сразу миллиметр — получите скол и вой; возьмёте по две десятых — получите зеркальную канавку. Ленту можно скачать файлом .nc.</p>
+</div>
+<div class="gear"><div class="gear-t">Паспорт станка</div><ul>
+<li><b>CNC 3018 MAX 3.0</b> — поле 300 × 180 × 80 мм</li>
+<li><b>Шпиндель</b> — 775, до 10 000 об/мин</li>
+<li><b>Контроллер</b> — GRBL 1.1, винты T8</li>
+<li><b>Оснастка</b> — фреза 3,175, V-бит 30°, гравёр</li>
+<li><b>Софт</b> — Candle / UGS, постпроцессор GRBL</li>
+</ul></div>
+<p class="mini-quote">ЧПУ не торопится. Торопится оператор — и ломает фрезу.</p>]]></body>
+    <excerpt format="none"><![CDATA[Тридцать сантиметров на восемнадцать — маленький стол, на котором помещается половина идей. Секрет чистой гравировки — глубина за проход и шаг выборки. Следите за координатами и живой лентой G-code.]]></excerpt>
+</article>
+</articles>
+</resources>

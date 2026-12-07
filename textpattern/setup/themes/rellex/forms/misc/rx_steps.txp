@@ -1,0 +1,5 @@
+<div class="steps rv">
+    <div class="step"><div class="step-n">01</div><div><h3>Установите RustDesk</h3><p>Сборки — с <a href="https://rustdesk.com" target="_blank" rel="noopener">rustdesk.com</a> или официального GitHub.</p></div></div>
+    <div class="step"><div class="step-n">02</div><div><h3>Продиктуйте ID и пароль</h3><p>Они в главном окне программы. Карточка ниже соберёт сообщение в один клик.</p></div></div>
+    <div class="step"><div class="step-n">03</div><div><h3>Наблюдайте за работой</h3><p>Закрыли окно RustDesk — сеанс мгновенно окончен.</p></div></div>
+  </div>

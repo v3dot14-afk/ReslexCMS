@@ -392,7 +392,8 @@ function panorama_list($message = '')
                     implode(',', panorama_types())
                 ).
                 graf(gTxt('panorama_upload_hint', array(
-                    '{size}' => format_filesize($file_max_upload_size),
+                    // format_filesize() returns "&#160;", which gTxt() would escape again.
+                    '{size}' => html_entity_decode(format_filesize($file_max_upload_size), ENT_QUOTES, 'UTF-8'),
                 )), array('class' => 'txp-panorama-upload-hint')),
                 'div', array('class' => 'txp-control-panel')
             );

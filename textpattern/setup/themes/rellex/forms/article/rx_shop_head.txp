@@ -1,0 +1,2 @@
+<div class="shop-head"><h3><txp:title escape="tidy,textile" /></h3><txp:if_keywords><span class="eq"><txp:keywords /></span></txp:if_keywords></div>
+<txp:if_excerpt><p class="shop-lead"><txp:excerpt /></p></txp:if_excerpt>

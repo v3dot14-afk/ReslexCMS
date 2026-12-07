@@ -1,0 +1,21 @@
+<article class="rx-article" itemscope itemtype="https://schema.org/Article">
+  <div class="kicker"><span><a href="<txp:section url="1" />"><txp:section title /></a><txp:if_article_category> · <txp:category1 title link /></txp:if_article_category></span><span class="folio"><time datetime="<txp:posted format="iso8601" />" itemprop="datePublished"><txp:posted /></time></span></div>
+  <h1 class="headline" itemprop="headline"><txp:title escape="tidy,textile" /></h1>
+  <div class="byline">Пишет <b itemprop="author"><txp:author /></b> · <txp:variable name="rx_city" /></div>
+  <txp:if_excerpt><div class="rx-standfirst" itemprop="description"><txp:excerpt /></div></txp:if_excerpt>
+  <div class="rx-body" itemprop="articleBody">
+    <txp:body />
+  </div>
+  <txp:if_keywords><p class="rx-tags"><span>Ключевые слова:</span> <txp:keywords /></p></txp:if_keywords>
+</article>
+
+<nav class="rx-prevnext" aria-label="Соседние заметки">
+  <txp:link_to_prev><span>← Раньше</span><b><txp:title /></b></txp:link_to_prev>
+  <txp:link_to_next><span>Позже →</span><b><txp:title /></b></txp:link_to_next>
+</nav>
+
+<txp:if_comments_allowed>
+  <div class="rx-comments"><txp:output_form form="comments_display" /></div>
+<txp:else />
+  <txp:if_comments><div class="rx-comments"><txp:output_form form="comments_display" /></div></txp:if_comments>
+</txp:if_comments_allowed>
