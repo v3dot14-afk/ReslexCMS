@@ -2768,7 +2768,7 @@ textpattern.Route.add('skin, css, page, form, link', function () {
 });
 
 // Tagbuilder.
-textpattern.Route.add('page, form, file, image', function () {
+textpattern.Route.add('page, form, file, image, panorama', function () {
     // Set up asynchronous tag builder links.
     textpattern.Relay.register('txpAsyncLink.tag.success', function (event, data) {
         $('#tagbuild_links').dialog('close').html($(data['data'])).dialog('open').restorePanes();

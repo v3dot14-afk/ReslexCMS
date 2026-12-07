@@ -825,10 +825,9 @@ class Image
         // output once per page; assets="0" when the theme loads them itself.
         if ($assets && !self::$assetsDone) {
             self::$assetsDone = true;
-            $version = '?v='.rawurlencode((string) get_pref('version', ''));
-            $out = '<link rel="stylesheet" href="'.txpspecialchars(ahu.'vendors/leaflet/leaflet/leaflet.css'.$version).'" />'.n.
-                '<script src="'.txpspecialchars(ahu.'vendors/leaflet/leaflet/leaflet.js'.$version).'" defer></script>'.n.
-                '<script src="'.txpspecialchars(ahu.'geomap.js'.$version).'" defer></script>'.n.
+            $out = '<link rel="stylesheet" href="'.txpspecialchars(asset_url('vendors/leaflet/leaflet/leaflet.css', ahu)).'" />'.n.
+                '<script src="'.txpspecialchars(asset_url('vendors/leaflet/leaflet/leaflet.js', ahu)).'" defer></script>'.n.
+                '<script src="'.txpspecialchars(asset_url('geomap.js', ahu)).'" defer></script>'.n.
                 $out;
         }
 

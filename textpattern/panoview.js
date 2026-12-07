@@ -274,9 +274,53 @@
         }
     }
 
+    /**
+     * Creates a panorama whose image is loaded by an img element.
+     *
+     * Panolens' own loader (XMLHttpRequest + blob URL) is bypassed: it needs
+     * CORS headers for any other host name form, and the loader of Panolens
+     * 0.12.1 breaks in browsers (process.env) when an unpatched or cached
+     * copy of panolens.js is served. As with Panolens, the image is only
+     * requested when the panorama is entered.
+     */
+
     function makePanorama(P, item)
     {
-        return item.little_planet ? new P.ImageLittlePlanet(item.src) : new P.ImagePanorama(item.src);
+        var img = new window.Image(),
+            pano = item.little_planet ? new P.ImageLittlePlanet(img) : new P.ImagePanorama(img),
+            load = pano.load,
+            pending = [];
+
+        try {
+            if (new window.URL(item.src, window.location.href).origin !== window.location.origin) {
+                img.crossOrigin = 'anonymous';
+            }
+        } catch (e) {
+            // Relative URL in an old browser: same origin.
+        }
+
+        img.decoding = 'async';
+        img.addEventListener('load', function () {
+            pending.splice(0).forEach(function (self) {
+                load.call(self, img);
+            });
+        });
+        img.addEventListener('error', function () {
+            pending.splice(0).forEach(function (self) {
+                self.onError();
+            });
+        });
+
+        pano.load = function () {
+            if (img.complete && img.naturalWidth) {
+                load.call(this, img);
+            } else {
+                pending.indexOf(this) === -1 && pending.push(this);
+                img.src || (img.src = item.src);
+            }
+        };
+
+        return pano;
     }
 
     function vector(yaw, pitch)
@@ -482,20 +526,30 @@
 
         panos[String(cfg.id)] = main;
 
-        main.addEventListener('load', function () {
-            el.classList.remove('panorama-loading');
-        });
-
-        main.addEventListener('error', function () {
-            // The image could not be loaded: show the poster again instead
-            // of an empty (black) viewer.
+        // The image could not be loaded or the WebGL context was lost: show
+        // the poster again instead of an empty (black) viewer.
+        function fail(reason)
+        {
             el.classList.remove('panorama-loading');
             el.classList.add('panorama-error');
+            el.setAttribute('data-panorama-error', reason);
 
             if (poster) {
                 container.style.display = 'none';
                 poster.hidden = false;
             }
+
+            if (window.console && window.console.warn) {
+                window.console.warn('ReslexCMS panorama ' + cfg.id + ': ' + reason);
+            }
+        }
+
+        main.addEventListener('load', function () {
+            el.classList.remove('panorama-loading');
+        });
+
+        main.addEventListener('error', function () {
+            fail('image load error');
         });
 
         main.addEventListener('enter-fade-start', function () {
@@ -526,12 +580,22 @@
             from && addSpot(P, viewer, from, spot, panos);
         });
 
-        // The first panorama added becomes the current one.
-        viewer.add(main);
+        if (viewer.renderer && viewer.renderer.domElement) {
+            viewer.renderer.domElement.addEventListener('webglcontextlost', function () {
+                fail('WebGL context lost (image too large for the device?)');
+            });
+        }
 
-        Object.keys(panos).forEach(function (id) {
-            panos[id] !== main && viewer.add(panos[id]);
-        });
+        try {
+            // The first panorama added becomes the current one.
+            viewer.add(main);
+
+            Object.keys(panos).forEach(function (id) {
+                panos[id] !== main && viewer.add(panos[id]);
+            });
+        } catch (err) {
+            fail(String(err && err.message || err));
+        }
 
         if (viewer.OrbitControls) {
             viewer.OrbitControls.minFov = number(cfg.min_fov, 30, 10, 150);

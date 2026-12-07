@@ -18,6 +18,19 @@ Unreleased
   pref default "Allow guests to chat" = No; existing sites are switched to No
   once (support schema 3). Guests see a prompt with log in and register
   links; the offline chat form follows the same rule.
+* Changed: tickets are for registered members by default too ("Allow tickets
+  from guests" = No; existing sites switched once, support schema 4). Links
+  already sent to guests keep working.
+* Changed: the panorama viewer loads images with an img element instead of
+  the Panolens loader (XMLHttpRequest): no CORS needed for the site's own
+  images, and an unpatched or cached panolens.js no longer breaks it. A lost
+  WebGL context or any loading error shows the poster again.
+* Fixed: the panorama tag builder links (Panoramas list "Tags" column and the
+  edit panel) opened an unstyled page instead of the tag builder dialog.
+* New: cache-busting query with the file modification time
+  (?v=VERSION.MTIME) for the admin scripts/styles and the scripts/styles
+  output by public tags, so updated files are fetched again without a
+  version change.
 
 ReslexCMS 0.1.0 (2026-12-06), first public pre-release,
 based on Textpattern CMS 4.9.3

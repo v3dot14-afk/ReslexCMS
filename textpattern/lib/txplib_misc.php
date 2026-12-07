@@ -958,6 +958,46 @@ function panorama_viewer_url($url)
 }
 
 /**
+ * Gets the cache-busting query of a static file in the admin directory.
+ *
+ * The query holds the ReslexCMS version and the modification time of the
+ * file, so an updated script or style sheet is fetched again by browsers
+ * and caching proxies even when the version number stays the same.
+ *
+ * @param   string $file Path relative to the admin directory, e.g. 'panoview.js'
+ * @return  string Query string starting with '?'
+ * @since   ReslexCMS 0.1.1
+ * @package Asset
+ */
+
+function asset_query($file)
+{
+    static $cache = array();
+
+    if (!isset($cache[$file])) {
+        $mtime = @filemtime(txpath.'/'.ltrim($file, '/'));
+        $cache[$file] = '?v='.rawurlencode((string) get_pref('version', '')).($mtime ? '.'.base_convert((string) $mtime, 10, 36) : '');
+    }
+
+    return $cache[$file];
+}
+
+/**
+ * Gets a static file of the admin directory with its cache-busting query.
+ *
+ * @param   string $file Path relative to the admin directory
+ * @param   string $base Prefix, e.g. ahu for an absolute URL
+ * @return  string
+ * @since   ReslexCMS 0.1.1
+ * @package Asset
+ */
+
+function asset_url($file, $base = '')
+{
+    return $base.$file.asset_query($file);
+}
+
+/**
  * Gets a published panorama as an array.
  *
  * Without $id and $name, returns the current panorama of a

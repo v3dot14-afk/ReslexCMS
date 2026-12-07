@@ -139,32 +139,32 @@ function pagetop($pagetitle = '', $message = '')
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <title><?php echo admin_title($pagetitle)?></title><?php echo
-Txp::get('\Textpattern\UI\Style')->setSource('textpattern.css').
-Txp::get('\Textpattern\UI\Script')->setSource('vendors/jquery/jquery/jquery.js').
-Txp::get('\Textpattern\UI\Script')->setSource('vendors/jquery/jquery-ui/jquery-ui.js').
-Txp::get('\Textpattern\UI\Script')->setSource('vendors/blueimp/fileupload/jquery.fileupload.js')
+Txp::get('\Textpattern\UI\Style')->setSource(asset_url('textpattern.css')).
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/jquery/jquery/jquery.js')).
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/jquery/jquery-ui/jquery-ui.js')).
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/blueimp/fileupload/jquery.fileupload.js'))
     ->setRoute('file, image, panorama').
-Txp::get('\Textpattern\UI\Script')->setSource('vendors/cure53/DOMPurify/purify.js')
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/cure53/DOMPurify/purify.js'))
     ->setRoute('article').
-Txp::get('\Textpattern\UI\Style')->setSource('vendors/leaflet/leaflet/leaflet.css')
+Txp::get('\Textpattern\UI\Style')->setSource(asset_url('vendors/leaflet/leaflet/leaflet.css'))
     ->setRoute('image', 'image_edit, image_insert, image_replace, image_geo_exif, thumbnail_insert, thumbnail_create, thumbnail_delete').
-Txp::get('\Textpattern\UI\Script')->setSource('vendors/leaflet/leaflet/leaflet.js')
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/leaflet/leaflet/leaflet.js'))
     ->setRoute('image', 'image_edit, image_insert, image_replace, image_geo_exif, thumbnail_insert, thumbnail_create, thumbnail_delete').
-Txp::get('\Textpattern\UI\Script')->setSource('geomap.js')
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('geomap.js'))
     ->setRoute('image', 'image_edit, image_insert, image_replace, image_geo_exif, thumbnail_insert, thumbnail_create, thumbnail_delete').
-Txp::get('\Textpattern\UI\Style')->setSource('vendors/leaflet/leaflet/leaflet.css')
+Txp::get('\Textpattern\UI\Style')->setSource(asset_url('vendors/leaflet/leaflet/leaflet.css'))
     ->setRoute('panorama').
-Txp::get('\Textpattern\UI\Script')->setSource('vendors/leaflet/leaflet/leaflet.js')
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/leaflet/leaflet/leaflet.js'))
     ->setRoute('panorama').
-Txp::get('\Textpattern\UI\Script')->setSource('geomap.js')
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('geomap.js'))
     ->setRoute('panorama').
-Txp::get('\Textpattern\UI\Style')->setSource('panoview.css')
+Txp::get('\Textpattern\UI\Style')->setSource(asset_url('panoview.css'))
     ->setRoute('panorama').
-Txp::get('\Textpattern\UI\Script')->setSource('vendors/panolens/three/three.js')
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/panolens/three/three.js'))
     ->setRoute('panorama').
-Txp::get('\Textpattern\UI\Script')->setSource('vendors/panolens/panolens/panolens.js')
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/panolens/panolens/panolens.js'))
     ->setRoute('panorama').
-Txp::get('\Textpattern\UI\Script')->setSource('panoview.js')
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('panoview.js'))
     ->setRoute('panorama');
 
     $txpOut = 'var textpattern = '.json_encode(
@@ -202,7 +202,7 @@ Txp::get('\Textpattern\UI\Script')->setSource('panoview.js')
 ).';';
 
 echo Txp::get('\Textpattern\UI\Script')->setContent($txpOut).
-    Txp::get('\Textpattern\UI\Script')->setSource('textpattern.js').n;
+    Txp::get('\Textpattern\UI\Script')->setSource(asset_url('textpattern.js')).n;
 $txpOut = "
     if (!textpattern.version || !'".txp_version."'.match(textpattern.version)) {
         alert('Please force-reload the page or clear your browser caches.')

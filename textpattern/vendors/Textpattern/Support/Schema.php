@@ -39,7 +39,7 @@ class Schema
      * Version of the support tables. Raise it when a table changes.
      */
 
-    const VERSION = '3';
+    const VERSION = '4';
 
     /**
      * Tables of the support system.
@@ -114,6 +114,12 @@ class Schema
         // again in Preferences).
         if ($from > 0 && $from < 3) {
             safe_update('txp_prefs', "val = '0'", "name = 'support_guest_chat' AND user_name = ''");
+        }
+
+        // 4: tickets too are for registered members by default. Links to
+        // tickets already sent to guests keep working.
+        if ($from > 0 && $from < 4) {
+            safe_update('txp_prefs', "val = '0'", "name = 'support_guest_tickets' AND user_name = ''");
         }
     }
 

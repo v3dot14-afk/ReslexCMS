@@ -744,7 +744,7 @@
         "position": "60"
     },
     "support_guest_tickets": {
-        "val": "1",
+        "val": "0",
         "type": "0",
         "event": "support",
         "html": "yesnoradio",

@@ -962,7 +962,13 @@ function panorama_edit($message = '', $id = '')
             n.implode(n, $viewBlock),
             'div', array('class' => 'txp-layout-4col-3span')
         ).
-        n.'</div>';
+        n.'</div>'.
+        // Dialog of the tag builder link next to the panorama tag.
+        n.tag(null, 'div', array(
+            'class' => 'txp-tagbuilder-content',
+            'id'    => 'tagbuild_links',
+            'title' => gTxt('tagbuilder'),
+        ));
 }
 
 /**

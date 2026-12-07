@@ -125,10 +125,8 @@ class Support
         }
 
         self::$assetsDone = true;
-        $v = '?v='.rawurlencode((string) get_pref('version', ''));
-
-        return '<link rel="stylesheet" href="'.self::e(ahu.'support.css'.$v).'" />'.n.
-            '<script src="'.self::e(ahu.'support.js'.$v).'" defer></script>'.n;
+        return '<link rel="stylesheet" href="'.self::e(asset_url('support.css', ahu)).'" />'.n.
+            '<script src="'.self::e(asset_url('support.js', ahu)).'" defer></script>'.n;
     }
 
     /**
@@ -559,7 +557,7 @@ class Support
 
     public static function ticket_button($atts)
     {
-        if (!self::ready() || (!Member::id() && !get_pref('support_guest_tickets', 1))) {
+        if (!self::ready() || (!Member::id() && !get_pref('support_guest_tickets', 0))) {
             return '';
         }
 
@@ -906,8 +904,9 @@ class Support
 
         $member = Member::current();
 
-        if (!$member && !get_pref('support_guest_tickets', 1)) {
-            return '<p class="support-message">'.gTxt('ticket_login_required', array('{url}' => Front::url(array('view' => 'login')))).'</p>';
+        if (!$member && !get_pref('support_guest_tickets', 0)) {
+            return '<p class="support-message">'.gTxt('ticket_login_required', array('{url}' => Front::url(array('view' => 'login')))).
+                (get_pref('member_registration', 1) ? ' '.self::link(Front::url(array('view' => 'register')), gTxt('member_register')) : '').'</p>';
         }
 
         self::$formId++;
@@ -1124,7 +1123,7 @@ class Support
             'mode'     => $mode,
             'online'   => Chat::online(),
             'allowed'  => Chat::allowed(),
-            'offline'  => (bool) get_pref('support_chat_offline', 1) && Chat::allowed() && ($member || get_pref('support_guest_tickets', 1)),
+            'offline'  => (bool) get_pref('support_chat_offline', 1) && Chat::allowed() && ($member || get_pref('support_guest_tickets', 0)),
             'member'   => $member ? $member['name'] : '',
             'login'    => Front::url(array('view' => 'login')),
             'register' => get_pref('member_registration', 1) ? Front::url(array('view' => 'register')) : '',
@@ -1295,7 +1294,7 @@ class Support
                 unset($views['register']);
             }
 
-            if (get_pref('support_guest_tickets', 1)) {
+            if (get_pref('support_guest_tickets', 0)) {
                 $views['new'] = 'ticket_new';
             }
 

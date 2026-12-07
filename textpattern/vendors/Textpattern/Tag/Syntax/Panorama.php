@@ -161,12 +161,10 @@ class Panorama
         }
 
         self::$viewerAssets = true;
-        $v = '?v='.rawurlencode((string) get_pref('version', ''));
-
-        return '<link rel="stylesheet" href="'.txpspecialchars(ahu.'panoview.css'.$v).'" />'.n.
-            '<script src="'.txpspecialchars(ahu.'vendors/panolens/three/three.js'.$v).'" defer></script>'.n.
-            '<script src="'.txpspecialchars(ahu.'vendors/panolens/panolens/panolens.js'.$v).'" defer></script>'.n.
-            '<script src="'.txpspecialchars(ahu.'panoview.js'.$v).'" defer></script>'.n;
+        return '<link rel="stylesheet" href="'.txpspecialchars(asset_url('panoview.css', ahu)).'" />'.n.
+            '<script src="'.txpspecialchars(asset_url('vendors/panolens/three/three.js', ahu)).'" defer></script>'.n.
+            '<script src="'.txpspecialchars(asset_url('vendors/panolens/panolens/panolens.js', ahu)).'" defer></script>'.n.
+            '<script src="'.txpspecialchars(asset_url('panoview.js', ahu)).'" defer></script>'.n;
     }
 
     // -------------------------------------------------------------
@@ -806,10 +804,9 @@ class Panorama
         // Shared with <txp:image_map />: Leaflet is output once per page.
         if ($assets && !Image::$assetsDone) {
             Image::$assetsDone = true;
-            $v = '?v='.rawurlencode((string) get_pref('version', ''));
-            $out = '<link rel="stylesheet" href="'.txpspecialchars(ahu.'vendors/leaflet/leaflet/leaflet.css'.$v).'" />'.n.
-                '<script src="'.txpspecialchars(ahu.'vendors/leaflet/leaflet/leaflet.js'.$v).'" defer></script>'.n.
-                '<script src="'.txpspecialchars(ahu.'geomap.js'.$v).'" defer></script>'.n.
+            $out = '<link rel="stylesheet" href="'.txpspecialchars(asset_url('vendors/leaflet/leaflet/leaflet.css', ahu)).'" />'.n.
+                '<script src="'.txpspecialchars(asset_url('vendors/leaflet/leaflet/leaflet.js', ahu)).'" defer></script>'.n.
+                '<script src="'.txpspecialchars(asset_url('geomap.js', ahu)).'" defer></script>'.n.
                 $out;
         }
 

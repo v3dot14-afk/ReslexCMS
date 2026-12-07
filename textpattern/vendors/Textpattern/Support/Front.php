@@ -579,7 +579,7 @@ class Front
             'dept_id'  => intval(ps('dept_id')),
         );
 
-        if (!$member && !get_pref('support_guest_tickets', 1)) {
+        if (!$member && !get_pref('support_guest_tickets', 0)) {
             self::redirect(self::url(array('view' => 'login')), array('member_login_required'));
         }
 
@@ -901,7 +901,7 @@ class Front
         $member = Member::current();
 
         // The offline form is part of the chat: it follows the chat access.
-        if (!Chat::allowed() || (!$member && !get_pref('support_guest_tickets', 1))) {
+        if (!Chat::allowed() || (!$member && !get_pref('support_guest_tickets', 0))) {
             self::json(array('ok' => false, 'error' => gTxt('chat_login_required')), 403);
         }
 
