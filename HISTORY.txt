@@ -20,6 +20,9 @@ Initial fork (Dec 2026), based on Textpattern CMS 4.9.3
   titles/instructions, type="image|file|link" for <txp:custom_field> and
   <txp:if_custom_field>, filtering and sorting in <txp:article_custom>.
 * Removed: textpattern.custom_1..custom_10 columns and custom_N_set prefs.
+* Changed: setup refuses to run when any core table already exists with the
+  chosen prefix, verifies that every table was created and, on failure, lists
+  the missing tables with the MySQL error and removes the partial schema.
 
 The upstream Textpattern release notes below are kept for reference.
 

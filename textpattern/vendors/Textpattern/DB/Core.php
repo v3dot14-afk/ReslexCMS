@@ -74,12 +74,81 @@ class Core
 
     /**
      * Create All Tables
+     *
+     * @return array Tables that could not be created: name => MySQL error
      */
 
     public function createAllTables()
     {
+        global $DB;
+
+        $failed = array();
+
         foreach ($this->getStructure() as $key => $data) {
-            safe_create($key, $data);
+            if (!safe_create($key, $data)) {
+                $failed[$key] = isset($DB->link) ? (string) mysqli_error($DB->link) : '';
+            }
+        }
+
+        return $failed;
+    }
+
+    /**
+     * Lists the core tables that exist in the database.
+     *
+     * @return array Table names without prefix
+     * @since  ReslexCMS 1.0
+     */
+
+    public function existingTables()
+    {
+        $tables = $this->getTablesName();
+        $out = array();
+
+        // LIKE treats '_' and '%' in the prefix as wildcards: escape them.
+        $like = doSlash(addcslashes(PFX, '\\_%')).'%';
+        $found = array();
+
+        if ($rs = safe_query("SHOW TABLES LIKE '$like'")) {
+            while ($row = mysqli_fetch_row($rs)) {
+                $found[strtolower($row[0])] = true;
+            }
+        }
+
+        foreach ($tables as $table) {
+            if (isset($found[strtolower(PFX.$table)])) {
+                $out[] = $table;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Lists the core tables missing from the database.
+     *
+     * @return array Table names without prefix
+     * @since  ReslexCMS 1.0
+     */
+
+    public function missingTables()
+    {
+        return array_values(array_diff($this->getTablesName(), $this->existingTables()));
+    }
+
+    /**
+     * Drops the given core tables.
+     *
+     * @param  array $tables Table names without prefix
+     * @since  ReslexCMS 1.0
+     */
+
+    public function dropTables($tables)
+    {
+        foreach ((array) $tables as $table) {
+            if (in_array($table, $this->getTablesName(), true)) {
+                safe_drop($table);
+            }
         }
     }
 

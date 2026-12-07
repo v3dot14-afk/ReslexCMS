@@ -108,7 +108,10 @@ function setup_db($cfg = array())
         $datadir = $cfg['site']['content_directory'];
     }
 
-    if (numRows(safe_query("SHOW TABLES LIKE '" . PFX . "textpattern'"))) {
+    $setup = new \Textpattern\DB\Core();
+
+    // Refuse to mix with tables left by another installation using the same prefix.
+    if ($setup->existingTables()) {
         if (! empty($step)) {
             $step = 'step_printConfig';
             echo txp_setup_progress_meter(4) . n . '<div class="txp-setup">';
@@ -117,10 +120,34 @@ function setup_db($cfg = array())
         msg(gTxt('tables_exist', array('{dbname}' => (!empty($txpcfg['db']) ? $txpcfg['db'] : ''))), MSG_ERROR, true);
     }
 
-    $setup = new \Textpattern\DB\Core();
+    // Create tables and make sure every one of them exists. MySQL errors are
+    // collected and reported below instead of raw PHP notices.
+    $level = error_reporting(0);
+    $failed = $setup->createAllTables();
+    $missing = $setup->missingTables();
+    error_reporting($level);
 
-    // Create tables
-    $setup->createAllTables();
+    if ($failed || $missing) {
+        $list = array_unique(array_merge(array_keys($failed), $missing));
+        $errors = array_unique(array_filter($failed));
+
+        // Remove the partial schema, so setup can simply be run again.
+        $level = error_reporting(0);
+        $setup->dropTables($setup->existingTables());
+        error_reporting($level);
+
+        if (! empty($step)) {
+            $step = 'step_printConfig';
+            echo txp_setup_progress_meter(4) . n . '<div class="txp-setup">';
+        }
+
+        msg(gTxt('tables_not_created', array(
+            '{list}'  => implode(', ', array_map(function ($table) {
+                return PFX . $table;
+            }, $list)),
+            '{error}' => $errors ? implode('; ', $errors) : '-', // gTxt() escapes the values.
+        )), MSG_ERROR, true);
+    }
 
     // Initial mandatory data
     $setup->initData();

@@ -60,7 +60,7 @@
 /vendors/Textpattern/Container/FactorableInterface.php: dcb289dbd91115777722de0999bde3681c5916bf714ac81d
 /vendors/Textpattern/Container/FactoryInterface.php: a9cd38868d5ac8dffd911999c801dac03b48523bf7d58666
 /vendors/Textpattern/Container/ReusableInterface.php: f1581f234217fc4241347d1040f02f5e7691833c023499fc
-/vendors/Textpattern/DB/Core.php: dca6f104022c1a582181effb4a19d48324634ec395ae097a
+/vendors/Textpattern/DB/Core.php: eaeee135e252c7a9693eea121f00347f11ce3175f7069b55
 /vendors/Textpattern/Date/Timezone.php: 501d840191aef24aabdae6663bce11b8ebc0973d7b1e1744
 /vendors/Textpattern/Http/Request.php: 65d0efaca63598fa2780006d3d03eb6617bacb10267cc930
 /vendors/Textpattern/Import/TxpXML.php: ac3d7b3adadfe229ea856bd6b24f49ac9d45225af130a116
