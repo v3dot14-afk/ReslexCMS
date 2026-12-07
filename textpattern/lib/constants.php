@@ -1198,6 +1198,45 @@ define('IMAGE_GEO_EXIF', 1);
 
 define('IMAGE_GEO_MANUAL', 2);
 
+if (!defined('PANORAMA_DIR')) {
+    /**
+     * Directory of 360° panorama files, relative to the images directory.
+     *
+     * This constant can be overridden from the config.php.
+     *
+     * @since   ReslexCMS 1.0
+     * @package Panorama
+     */
+
+    define('PANORAMA_DIR', 'panoramas');
+}
+
+if (!defined('PANORAMA_THUMB_WIDTH')) {
+    /**
+     * Width of automatically created panorama thumbnails in px.
+     *
+     * This constant can be overridden from the config.php.
+     *
+     * @since   ReslexCMS 1.0
+     * @package Panorama
+     */
+
+    define('PANORAMA_THUMB_WIDTH', 640);
+}
+
+if (!defined('PANORAMA_MAX_PIXELS')) {
+    /**
+     * Largest panorama (width × height) for which a thumbnail is made with GD.
+     *
+     * Decoding a large panorama needs about 5 bytes per pixel of memory.
+     *
+     * @since   ReslexCMS 1.0
+     * @package Panorama
+     */
+
+    define('PANORAMA_MAX_PIXELS', 120000000);
+}
+
 /**
   * Custom image type for SVG
   *

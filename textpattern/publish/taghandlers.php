@@ -131,6 +131,15 @@ Txp::get('\Textpattern\Tag\Registry')
     ->register(array('\Textpattern\Tag\Syntax\Image', 'thumbnail'), array('thumbnail', array('thumbnail' => null)))
     ->register('if_first', 'if_first_image', 'image')
     ->register('if_last', 'if_last_image', 'image')
+    ->register(array('\Textpattern\Tag\Syntax\Panorama', 'panorama'))
+    ->register(array('\Textpattern\Tag\Syntax\Panorama', 'panorama_spot'))
+    ->register(array('\Textpattern\Tag\Syntax\Panorama', 'panoramas'))
+    ->register(array('\Textpattern\Tag\Syntax\Panorama', 'panorama_info'))
+    ->register(array('\Textpattern\Tag\Syntax\Panorama', 'panorama_thumbnail'))
+    ->register(array('\Textpattern\Tag\Syntax\Panorama', 'if_panorama_geo'))
+    ->register(array('\Textpattern\Tag\Syntax\Panorama', 'panorama_map'))
+    ->register('if_first', 'if_first_panorama', 'panorama')
+    ->register('if_last', 'if_last_panorama', 'panorama')
     ->register(array('\Textpattern\Tag\Syntax\Search', 'search_result_title'))
     ->register(array('\Textpattern\Tag\Syntax\Search', 'search_result_excerpt'))
     ->register(array('\Textpattern\Tag\Syntax\Search', 'search_result_url'))
@@ -2856,7 +2865,7 @@ function if_custom_field($atts, $thing = null)
 
 function meta_field_value($type, $name)
 {
-    if (!in_array($type, array('image', 'file', 'link'), true)) {
+    if (!in_array($type, array('image', 'file', 'link', 'panorama'), true)) {
         trigger_error(gTxt('meta_invalid_type', array('{type}' => $type)), E_USER_WARNING);
 
         return null;

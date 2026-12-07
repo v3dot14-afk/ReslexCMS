@@ -188,6 +188,10 @@
 <h2>Images</h2>
 <p>Image categories are optional, and useful both for internal organization and for defining image sets that can be displayed using the <a rel="external" target="_blank" href="https://docs.textpattern.com/tags/images"><code>&lt;txp:images /&gt;</code> <span class="ui-icon ui-icon-extlink">(opens an external link in a new window)</span></a> tag.</p>
         ]]></item>
+        <item id="panorama_category" title="Panoramas"><![CDATA[
+<h2>Panoramas</h2>
+<p>Panorama categories group 360° panoramas, for example by place or by tour. They can be used to select panoramas with the <code>&lt;txp:panoramas category="…" /&gt;</code> and <code>&lt;txp:panorama_map category="…" /&gt;</code> tags.</p>
+        ]]></item>
         <item id="link_category" title="Links"><![CDATA[
 <h2>Links</h2>
 <p>Link categories are optional, and are useful for displaying different groupings of links, e.g. ‘Friends’, ‘Romans’, ‘Countrymen’.</p>
@@ -498,14 +502,40 @@
     <group id="meta" title="Custom fields panel">
         <item id="meta_overview" title="Custom fields"><![CDATA[
 <h2>Custom fields</h2>
-<p>Custom fields hold additional typed data for articles, images, files and links. Their number is not limited: each field is defined once on this panel and can be attached to one or more content types.</p>
+<p>Custom fields hold additional typed data for articles, images, files, links and panoramas. Their number is not limited: each field is defined once on this panel and can be attached to one or more content types.</p>
 <ul>
 <li><strong>Name</strong> is used in tags and attributes. It must start with a lowercase Latin letter and may contain lowercase Latin letters, digits and underscores (up to 32 characters). Reserved names such as <code>title</code>, <code>category</code>, <code>limit</code> or <code>status</code> are rejected.</li>
 <li><strong>Title</strong> and <strong>Instructions</strong> are shown in the edit forms.</li>
 <li><strong>Type</strong> defines the input control and how the value is stored: text, textarea, number, checkbox, yes/no, on/off, date, date and time, time, select list, radio buttons, checkbox set or multiple select list. Types with options take one option per line; use <code>value|Label</code> to show a label different from the stored value.</li>
 <li><strong>Sort value</strong> sets the order of the fields in the edit forms.</li>
 </ul>
-<p>Output a value with <code>&lt;txp:custom_field name="price" /&gt;</code> inside an article, or with <code>type="image"</code>, <code>type="file"</code> or <code>type="link"</code> inside the corresponding context. <code>&lt;txp:if_custom_field&gt;</code> checks a value. Article fields can also be used for filtering and sorting in <code>&lt;txp:article_custom price="10" sort="price desc" /&gt;</code>.</p>
+<p>Output a value with <code>&lt;txp:custom_field name="price" /&gt;</code> inside an article, or with <code>type="image"</code>, <code>type="file"</code>, <code>type="link"</code> or <code>type="panorama"</code> inside the corresponding context. <code>&lt;txp:if_custom_field&gt;</code> checks a value. Article fields can also be used for filtering and sorting in <code>&lt;txp:article_custom price="10" sort="price desc" /&gt;</code>.</p>
+        ]]></item>
+    </group>
+    <group id="panorama" title="Panoramas panel">
+        <item id="panorama_view" title="Initial view"><![CDATA[
+<h2>Initial view</h2>
+<p>The direction the viewer looks at when the panorama opens.</p>
+<ul>
+    <li><strong>Yaw</strong> – horizontal angle in degrees from −180 to 180; 0 is the centre of the image, positive values turn right.</li>
+    <li><strong>Pitch</strong> – vertical angle from −90 (down) to 90 (up); 0 is the horizon.</li>
+    <li><strong>Field of view</strong> – zoom in degrees, 10–150; smaller values zoom in.</li>
+</ul>
+<p>Turn the preview to the desired view and press <strong>Use current view</strong>, then save. If the file contains Google Photo Sphere (GPano) XMP data, the initial view is taken from it on upload. <strong>Auto-rotate</strong> slowly turns an idle panorama; <strong>Little planet intro</strong> starts with a “tiny planet” projection that unfolds into the normal view.</p>
+<p>Ctrl+click (⌘+click on Mac) a point of the preview to get a <code>&lt;txp:panorama_spot /&gt;</code> tag with its coordinates.</p>
+        ]]></item>
+        <item id="replace_panorama" title="Replace panorama"><![CDATA[
+<h2>Replace panorama</h2>
+<p>Uploads a new file for this panorama. The ID, name, texts, category and coordinates stay the same; the size, thumbnail and (if the file has GPano data) the initial view are updated.</p>
+        ]]></item>
+        <item id="timestamp_panorama" title="Publish date"><![CDATA[
+<h2>Publish date</h2>
+<p>Date of the panorama, used for sorting and for the <code>month</code> and <code>time</code> attributes of <code>&lt;txp:panoramas /&gt;</code>. Panoramas dated in the future are hidden by default.</p>
+        ]]></item>
+        <item id="upload_panorama" title="Upload panorama"><![CDATA[
+<h2>Upload panorama</h2>
+<p>Upload one or several equirectangular 360° images (aspect ratio 2:1) in JPEG, PNG or WebP format. New panoramas get the <strong>Pending</strong> status and are shown on the site only after they are published.</p>
+<p>A width of 4096–8192 pixels is a good compromise: larger textures may not be displayed on phones. Use <code>&lt;txp:panorama id="…" /&gt;</code> to show a panorama on a page.</p>
         ]]></item>
     </group>
     <group id="prefs" title="Preferences panel">
@@ -733,6 +763,10 @@ If a form template needs processing (if it contains ReslexCMS tags), you must se
         <item id="file_max_upload_size" title="Maximum file size of uploads (in bytes)"><![CDATA[
 <h2>Maximum file size of uploads (in bytes)</h2>
 <p>You can restrict the maximum size (in bytes) for file uploads. Note that this value is also limited by the configuration of PHP. If ReslexCMS detects that your PHP configuration limits upload size to a smaller value, it will automatically correct downwards. If you want to allow larger file uploads via upload from the browser, contact your host (the relevant values in <code>php.ini</code> are <code>post_max_size</code>, <code>upload_max_filesize</code> and <code>memory_limit</code>).</p>
+        ]]></item>
+        <item id="panorama_max_upload_size" title="Maximum panorama upload size (in bytes)"><![CDATA[
+<h2>Maximum panorama upload size (in bytes)</h2>
+<p>Limits the size of 360° panorama files uploaded on the Panoramas panel (100 MB by default). The value is also limited by the PHP settings <code>upload_max_filesize</code> and <code>post_max_size</code>; ReslexCMS uses the smallest of them. Large panoramas also need enough <code>memory_limit</code> for the thumbnail: about 5 bytes per pixel, i.e. roughly 170 MB for an 8192 × 4096 image.</p>
         ]]></item>
         <item id="image_geo_exif" title="Read geolocation from EXIF of uploaded images?"><![CDATA[
 <h2>Read geolocation from EXIF of uploaded images?</h2>

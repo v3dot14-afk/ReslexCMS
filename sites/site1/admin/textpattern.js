@@ -2375,12 +2375,12 @@ textpattern.Route.add('article.init', function () {
 });
 
 // Uncheck reset on timestamp change.
-textpattern.Route.add('article, file, image', function () {
+textpattern.Route.add('article, file, image, panorama', function () {
     $(document).on('change', '.posted input', function (e) {
         $('#publish_now, #reset_time').prop('checked', false);
     });
 
-    $(document).on('submit', '#delete-file, #delete-image, #delete-article', function() {
+    $(document).on('submit', '#delete-file, #delete-image, #delete-article, #delete-panorama', function() {
         return verify(textpattern.gTxt('confirm_delete_popup'));
     });
 });
@@ -2421,6 +2421,60 @@ textpattern.Route.add('file, image', function () {
             });
         });
     }
+
+    $('form.txp-upload-form.async').txpUploadPreview().txpFileupload({
+        formData: [{
+            name: 'app_mode',
+            value: 'async'
+        }]
+    });
+});
+
+// Panoramas: a single upload opens the editor with the viewer, a replaced
+// file reloads it.
+textpattern.Route.add('panorama', function () {
+    const isList = $('#txp-list-container').length > 0;
+
+    textpattern.Relay.register('uploadStart', function (event) {
+        textpattern.Relay.data.fileid = [];
+    }).register('uploadEnd', function (event) {
+        $(function () {
+            const ids = textpattern.Relay.data.fileid || [];
+
+            if (!isList) {
+                if (ids.length) {
+                    window.location.reload();
+                } else {
+                    textpattern.Console.clear().announce(event.type);
+                }
+
+                return;
+            }
+
+            if (ids.length === 1) {
+                window.location.href = 'index.php?event=panorama&step=panorama_edit&id=' + encodeURIComponent(ids[0]);
+
+                return;
+            }
+
+            const callback = function () {
+                textpattern.Console.clear().announce(event.type);
+            };
+
+            $.merge(textpattern.Relay.data.selected, ids);
+
+            if (ids.length) {
+                textpattern.Relay.callback('updateList', {
+                    data: $('nav.prev-next form').serializeArray(),
+                    list: '#txp-list-container',
+                    event: event.type,
+                    callback: callback
+                });
+            } else {
+                callback();
+            }
+        });
+    });
 
     $('form.txp-upload-form.async').txpUploadPreview().txpFileupload({
         formData: [{

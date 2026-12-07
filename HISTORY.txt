@@ -33,6 +33,20 @@ Initial fork (Dec 2026), based on Textpattern CMS 4.9.3
 * New: tags <txp:image_map /> (OpenStreetMap map with image markers, container
   form = marker popup), <txp:if_image_geo>, <txp:images geo="1|0">,
   <txp:image_info type="latitude|longitude|altitude|osm_url" />.
+* New: 360° panoramas. Panoramas panel (upload of equirectangular JPEG, PNG
+  and WebP files, replace, list with search, categories and bulk actions,
+  editor with initial view, auto-rotate, little planet intro, geolocation and
+  custom fields), txp_panorama table, images/panoramas/ directory, GD
+  thumbnails, initial view from Google Photo Sphere (GPano) XMP, privileges
+  panorama.edit/.edit.own/.delete/.delete.own/.publish, pref
+  panorama_max_upload_size. Panolens.js 0.12.1 and three.js r105 bundled.
+* New: tags <txp:panorama /> (Panolens viewer, lazy start, max 4 WebGL
+  contexts), <txp:panorama_spot /> (hotspots and virtual tours),
+  <txp:panoramas>, <txp:panorama_info />, <txp:panorama_thumbnail />,
+  <txp:if_panorama_geo>, <txp:panorama_map />, <txp:if_first_panorama>,
+  <txp:if_last_panorama>; panorama context for categories and custom fields;
+  tag builder entries for panorama tags and <txp:image_map />.
+* Fixed: missing error_{article,image,file,link}_context strings.
 
 The upstream Textpattern release notes below are kept for reference.
 

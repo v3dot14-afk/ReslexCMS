@@ -873,6 +873,157 @@ function image_format_info($image)
 }
 
 /**
+ * Gets the filesystem path of the panorama directory or a file in it.
+ *
+ * @param   string $file File name
+ * @return  string
+ * @since   ReslexCMS 1.0
+ * @package Panorama
+ */
+
+function panorama_path($file = '')
+{
+    return IMPATH.PANORAMA_DIR.DS.$file;
+}
+
+/**
+ * Makes sure the root node of the panorama category tree exists.
+ *
+ * Sites installed before panoramas were added have no such node; without it
+ * no panorama category can be created.
+ *
+ * @since   ReslexCMS 1.0
+ * @package Panorama
+ */
+
+function panorama_category_root()
+{
+    static $done = false;
+
+    if (!$done) {
+        $done = true;
+
+        if (!safe_count('txp_category', "type = 'panorama' AND name = 'root'")) {
+            rebuild_tree_full('panorama');
+        }
+    }
+}
+
+/**
+ * Gets the URL of a panorama file or its thumbnail.
+ *
+ * @param   int    $id        Panorama ID
+ * @param   string $ext       File extension with the leading dot
+ * @param   bool   $thumbnail TRUE for the thumbnail
+ * @return  string
+ * @since   ReslexCMS 1.0
+ * @package Panorama
+ */
+
+function panorama_url($id, $ext, $thumbnail = false)
+{
+    global $img_dir;
+
+    return ihu.$img_dir.'/'.PANORAMA_DIR.'/'.intval($id).($thumbnail ? 't' : '').$ext;
+}
+
+/**
+ * Gets a published panorama as an array.
+ *
+ * Without $id and $name, returns the current panorama of a
+ * &lt;txp:panoramas&gt; list.
+ *
+ * @param   int|string $id   Panorama ID
+ * @param   string     $name Panorama name
+ * @return  array|bool Panorama data, or FALSE on failure
+ * @since   ReslexCMS 1.0
+ * @package Panorama
+ */
+
+function panoramaFetchInfo($id = '', $name = '')
+{
+    global $thispanorama;
+    static $cache = array('i' => array(), 'n' => array());
+
+    $id = trim((string) $id);
+    $name = trim((string) $name);
+
+    if ($id !== '') {
+        if (!preg_match('/^\d+$/', $id)) {
+            trigger_error(gTxt('unknown_panorama'));
+
+            return false;
+        }
+
+        $id = (int) $id;
+
+        if (array_key_exists($id, $cache['i'])) {
+            return $cache['i'][$id];
+        }
+
+        $where = "id = $id";
+    } elseif ($name !== '') {
+        if (array_key_exists($name, $cache['n'])) {
+            return $cache['n'][$name];
+        }
+
+        $where = "name = '".doSlash($name)."'";
+    } elseif (!empty($thispanorama)) {
+        return $thispanorama;
+    } else {
+        assert_panorama();
+
+        return false;
+    }
+
+    $rs = safe_row("*, ".txp_timestamp(array('date' => 'date')), 'txp_panorama', "$where AND status = ".STATUS_LIVE." LIMIT 1");
+    $out = $rs ? panorama_format_info($rs) : false;
+
+    if ($out) {
+        $cache['i'][(int) $out['id']] = $out;
+        $cache['n'][$out['name']] = $out;
+    } else {
+        trigger_error(gTxt('unknown_panorama'));
+    }
+
+    return $out;
+}
+
+/**
+ * Formats panorama info.
+ *
+ * @param   array $panorama Panorama record
+ * @return  array
+ * @since   ReslexCMS 1.0
+ * @access  private
+ * @package Panorama
+ */
+
+function panorama_format_info($panorama)
+{
+    $panorama = format_date($panorama);
+
+    foreach (array('latitude' => 7, 'longitude' => 7, 'altitude' => 2) as $field => $decimals) {
+        if (isset($panorama[$field]) && is_numeric($panorama[$field])) {
+            $panorama[$field] = \Textpattern\Image\Geo::format($panorama[$field], $decimals);
+        }
+    }
+
+    foreach (array('view_yaw' => 1, 'view_pitch' => 1) as $field => $decimals) {
+        if (isset($panorama[$field]) && is_numeric($panorama[$field])) {
+            $panorama[$field] = \Textpattern\Image\Geo::format($panorama[$field], $decimals);
+        }
+    }
+
+    if (isset($panorama['id'], $panorama['ext'])) {
+        $panorama['url'] = panorama_url($panorama['id'], $panorama['ext']);
+        $panorama['thumbnail_url'] = empty($panorama['thumbnail']) ? '' : panorama_url($panorama['id'], $panorama['ext'], true);
+    }
+
+    return $panorama;
+}
+
+/**
  * Formats link info.
  *
  * @param   array $link The link to format
@@ -5830,6 +5981,17 @@ function assert_comment($throw = true)
 function assert_file($throw = true)
 {
     return assert_context('file', $throw);
+}
+
+/**
+ * Assert panorama context error.
+ *
+ * @since ReslexCMS 1.0
+ */
+
+function assert_panorama($throw = true)
+{
+    return assert_context('panorama', $throw);
 }
 
 /**

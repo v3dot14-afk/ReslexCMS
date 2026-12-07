@@ -143,7 +143,7 @@ Txp::get('\Textpattern\UI\Style')->setSource('textpattern.css').
 Txp::get('\Textpattern\UI\Script')->setSource('vendors/jquery/jquery/jquery.js').
 Txp::get('\Textpattern\UI\Script')->setSource('vendors/jquery/jquery-ui/jquery-ui.js').
 Txp::get('\Textpattern\UI\Script')->setSource('vendors/blueimp/fileupload/jquery.fileupload.js')
-    ->setRoute('file, image').
+    ->setRoute('file, image, panorama').
 Txp::get('\Textpattern\UI\Script')->setSource('vendors/cure53/DOMPurify/purify.js')
     ->setRoute('article').
 Txp::get('\Textpattern\UI\Style')->setSource('vendors/leaflet/leaflet/leaflet.css')
@@ -151,7 +151,21 @@ Txp::get('\Textpattern\UI\Style')->setSource('vendors/leaflet/leaflet/leaflet.cs
 Txp::get('\Textpattern\UI\Script')->setSource('vendors/leaflet/leaflet/leaflet.js')
     ->setRoute('image', 'image_edit, image_insert, image_replace, image_geo_exif, thumbnail_insert, thumbnail_create, thumbnail_delete').
 Txp::get('\Textpattern\UI\Script')->setSource('geomap.js')
-    ->setRoute('image', 'image_edit, image_insert, image_replace, image_geo_exif, thumbnail_insert, thumbnail_create, thumbnail_delete');
+    ->setRoute('image', 'image_edit, image_insert, image_replace, image_geo_exif, thumbnail_insert, thumbnail_create, thumbnail_delete').
+Txp::get('\Textpattern\UI\Style')->setSource('vendors/leaflet/leaflet/leaflet.css')
+    ->setRoute('panorama').
+Txp::get('\Textpattern\UI\Script')->setSource('vendors/leaflet/leaflet/leaflet.js')
+    ->setRoute('panorama').
+Txp::get('\Textpattern\UI\Script')->setSource('geomap.js')
+    ->setRoute('panorama').
+Txp::get('\Textpattern\UI\Style')->setSource('panoview.css')
+    ->setRoute('panorama').
+Txp::get('\Textpattern\UI\Script')->setSource('vendors/panolens/three/three.js')
+    ->setRoute('panorama').
+Txp::get('\Textpattern\UI\Script')->setSource('vendors/panolens/panolens/panolens.js')
+    ->setRoute('panorama').
+Txp::get('\Textpattern\UI\Script')->setSource('panoview.js')
+    ->setRoute('panorama');
 
     $txpOut = 'var textpattern = '.json_encode(
     array(
@@ -261,6 +275,7 @@ function areas()
         gTxt('tab_write')    => 'article',
         gTxt('tab_list')     => 'list',
         gTxt('tab_image')    => 'image',
+        gTxt('tab_panorama') => 'panorama',
         gTxt('tab_file')     => 'file',
         gTxt('tab_link')     => 'link',
         gTxt('tab_organise') => 'category',

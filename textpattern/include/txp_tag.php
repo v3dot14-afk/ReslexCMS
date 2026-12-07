@@ -112,6 +112,7 @@ class BuilderTags
                     'file_download'   => array('file_download_tags', 'file-tags'),
                     'category'        => array('category_tags', 'category-tags'),
                     'section'         => array('section_tags', 'section-tags'),
+                    'panorama'        => array('panorama_tags', 'panorama-tags'),
                 );
                 break;
             case "page":
@@ -122,6 +123,7 @@ class BuilderTags
                     'page_xml'         => array('page_xml_hed', 'xml-tags'),
                     'page_misc'        => array('page_misc_hed', 'misc-tags'),
                     'page_file'        => array('page_file_hed', 'file-tags'),
+                    'page_panorama'    => array('page_panorama_hed', 'panorama-tags'),
                 );
                 break;
         }
@@ -261,6 +263,20 @@ class BuilderTags
                 'file_download',
                 'file_download_link',
             ),
+            'panorama_tags' => array(
+                'panorama',
+                'panorama_spot',
+                'panorama_info',
+                'panorama_thumbnail',
+                'if_panorama_geo',
+                'panorama_map',
+            ),
+            'page_panorama_tags' => array(
+                'panoramas',
+                'panorama',
+                'panorama_map',
+                'image_map',
+            ),
         );
     }
 
@@ -315,8 +331,7 @@ class BuilderTags
                 );
             }
 
-            $this->startblock = $backLink .
-                hed(gTxt('tag_' . $this->tagname), 2) .
+            $docs = preg_match('/^(panorama|panoramas|panorama_\w+|if_panorama_geo|image_map|if_image_geo)$/', $this->tagname) ? '' :
                 href(
                     gTxt('documentation') . sp . span(gTxt('opens_external_link'), array('class' => 'ui-icon ui-icon-extlink')),
                     'https://docs.textpattern.com/tags/' . $this->tagname,
@@ -326,6 +341,11 @@ class BuilderTags
                         'target' => '_blank',
                     )
                 );
+
+            // ReslexCMS tags are documented in docs/ of the repository.
+            $this->startblock = $backLink .
+                hed(gTxt('tag_' . $this->tagname), 2) .
+                $docs;
 
             $this->endform = graf(
                 span(fInput('submit', '', gTxt('build')), array('class' => 'txp-save-button'))
@@ -745,6 +765,7 @@ class BuilderTags
             'image'   => gTxt('image'),
             'file'    => gTxt('file'),
             'link'    => gTxt('link'),
+            'panorama' => gTxt('panorama'),
         );
 
         return ' ' . selectInput('type', $vals, $value, true, '', 'type');
@@ -3367,5 +3388,352 @@ class BuilderTags
     function tag_title()
     {
         return $this->tbNoAtts();
+    }
+
+    /**
+     * Render a HTML &lt;select&gt; list of panoramas.
+     *
+     * @param  string $name  Input name
+     * @param  string $value Currently selected value
+     * @return string HTML
+     * @since  ReslexCMS 1.0
+     */
+
+    private function tbPanoramaPop($name, $value)
+    {
+        $vals = array();
+
+        if (in_array(PFX.'txp_panorama', (array) getThings("SHOW TABLES LIKE '".doSlash(PFX)."txp_panorama'"))) {
+            $rs = safe_rows('id, name, title', 'txp_panorama', '1 = 1 ORDER BY date DESC LIMIT 500');
+
+            foreach ((array) $rs as $row) {
+                $vals[$row['id']] = $row['id'].': '.($row['title'] !== '' ? $row['title'] : $row['name']);
+            }
+        }
+
+        return ' ' . selectInput($name, $vals, $value, true, '', $name);
+    }
+
+    /**
+     * Tag builder &lt;txp:panorama&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_panorama()
+    {
+        $atts = gpsa(array(
+            'id',
+            'width',
+            'height',
+            'yaw',
+            'pitch',
+            'fov',
+            'autorotate',
+            'little_planet',
+            'controls',
+            'mode',
+            'control',
+            'start',
+            'class',
+            'html_id',
+        ));
+
+        extract($atts);
+
+        $out = $this->tagbuildForm(
+            $this->startblock .
+            $this->widgets(array(
+                'id'                     => $this->tbPanoramaPop('id', $id),
+                'width'                  => $this->tbInput('width', $width, INPUT_TINY),
+                'height'                 => $this->tbInput('height', $height, INPUT_TINY),
+                'panorama_yaw'           => $this->tbInput('yaw', $yaw, INPUT_TINY, 'panorama_yaw'),
+                'panorama_pitch'         => $this->tbInput('pitch', $pitch, INPUT_TINY, 'panorama_pitch'),
+                'panorama_fov'           => $this->tbInput('fov', $fov, INPUT_TINY, 'panorama_fov'),
+                'panorama_autorotate'    => $this->tbYesNoPop('autorotate', $autorotate),
+                'panorama_little_planet' => $this->tbYesNoPop('little_planet', $little_planet),
+                'panorama_controls'      => $this->tbInput('controls', $controls, INPUT_REGULAR, 'panorama_controls'),
+                'panorama_mode'          => ' ' . selectInput('mode', array(
+                    'normal'    => gTxt('panorama_mode_normal'),
+                    'cardboard' => 'Cardboard',
+                    'stereo'    => gTxt('panorama_mode_stereo'),
+                ), $mode, true, '', 'panorama_mode'),
+                'panorama_control'       => ' ' . selectInput('control', array(
+                    'orbit' => gTxt('panorama_control_orbit'),
+                    'gyro'  => gTxt('panorama_control_gyro'),
+                ), $control, true, '', 'panorama_control'),
+                'panorama_start_mode'    => ' ' . selectInput('start', array(
+                    'auto'    => gTxt('panorama_start_auto'),
+                    'visible' => gTxt('panorama_start_visible'),
+                    'click'   => gTxt('panorama_start_click'),
+                ), $start, true, '', 'panorama_start_mode'),
+                'class'                  => $this->tbInput('class', $class, INPUT_REGULAR),
+                'html_id'                => $this->tbInput('html_id', $html_id, INPUT_REGULAR),
+            )) .
+            $this->endform
+        ) .
+        $this->build($atts);
+
+        return $out;
+    }
+
+    /**
+     * Tag builder &lt;txp:panorama_spot&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_panorama_spot()
+    {
+        $atts = gpsa(array(
+            'yaw',
+            'pitch',
+            'text',
+            'link',
+            'url',
+            'image',
+            'from',
+        ));
+
+        extract($atts);
+
+        $out = $this->tagbuildForm(
+            $this->startblock .
+            graf(gTxt('panorama_spot_hint'), array('class' => 'information')) .
+            $this->widgets(array(
+                'panorama_yaw'       => $this->tbInput('yaw', $yaw, INPUT_TINY, 'panorama_yaw'),
+                'panorama_pitch'     => $this->tbInput('pitch', $pitch, INPUT_TINY, 'panorama_pitch'),
+                'text'               => $this->tbInput('text', $text, INPUT_REGULAR),
+                'panorama_spot_link' => $this->tbPanoramaPop('link', $link),
+                'url'                => $this->tbInput('url', $url, INPUT_REGULAR),
+                'image'              => $this->tbInput('image', $image, INPUT_REGULAR),
+                'panorama_spot_from' => $this->tbPanoramaPop('from', $from),
+            )) .
+            $this->endform
+        ) .
+        $this->build($atts);
+
+        return $out;
+    }
+
+    /**
+     * Tag builder &lt;txp:panoramas&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_panoramas()
+    {
+        $atts = gpsa(array(
+            'author',
+            'break',
+            'category',
+            'form',
+            'geo',
+            'id',
+            'limit',
+            'offset',
+            'pageby',
+            'sort',
+            'wraptag',
+        ));
+
+        $asc = ' (' . gTxt('ascending') . ')';
+        $desc = ' (' . gTxt('descending') . ')';
+
+        $sorts = array(
+            'date desc'  => gTxt('date') . $desc,
+            'date asc'   => gTxt('date') . $asc,
+            'title asc'  => gTxt('title') . $asc,
+            'title desc' => gTxt('title') . $desc,
+            'rand()'     => gTxt('random'),
+        );
+
+        extract($atts);
+
+        $out = $this->tagbuildForm(
+            $this->startblock .
+            $this->widgets(array(
+                'id'       => $this->tbInput('id', $id),
+                'author'   => $this->tbAuthorPop($author),
+                'category' => $this->tbCategoryPop($category, 'panorama'),
+                'geo_only' => $this->tbYesNoPop('geo', $geo),
+                'sort'     => ' ' . selectInput('sort', $sorts, $sort, true),
+                'limit'    => $this->tbInput('limit', $limit, INPUT_TINY),
+                'offset'   => $this->tbInput('offset', $offset, INPUT_TINY),
+                'pageby'   => $this->tbInput('pageby', $pageby, INPUT_TINY),
+                'wraptag'  => $this->tbInput('wraptag', $wraptag),
+                'break'    => $this->tbInput('break', $break),
+                'form'     => $this->tbFormPop('form', 'misc', $form),
+            )) .
+            $this->endform
+        ) .
+        $this->build($atts);
+
+        return $out;
+    }
+
+    /**
+     * Tag builder &lt;txp:panorama_info&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_panorama_info()
+    {
+        $atts = gpsa(array(
+            'id',
+            'type',
+            'format',
+            'escape',
+            'wraptag',
+            'break',
+            'class',
+        ));
+
+        $types = array();
+
+        foreach (array('title', 'caption', 'name', 'id', 'category', 'category_title', 'author', 'realname', 'date', 'w', 'h', 'size', 'url', 'thumbnail_url', 'latitude', 'longitude', 'altitude', 'osm_url', 'yaw', 'pitch', 'fov') as $t) {
+            $types[$t] = $t;
+        }
+
+        extract($atts);
+
+        $out = $this->tagbuildForm(
+            $this->startblock .
+            $this->widgets(array(
+                'id'          => $this->tbPanoramaPop('id', $id),
+                'type'        => ' ' . selectInput('type', $types, $type, true, '', 'type'),
+                'time_format' => $this->tbInput('format', $format, INPUT_MEDIUM, 'time_format'),
+                'escape'      => $this->tbEscapePop($escape),
+                'wraptag'     => $this->tbInput('wraptag', $wraptag),
+                'break'       => $this->tbInput('break', $break),
+                'class'       => $this->tbInput('class', $class, INPUT_REGULAR),
+            )) .
+            $this->endform
+        ) .
+        $this->build($atts);
+
+        return $out;
+    }
+
+    /**
+     * Tag builder &lt;txp:panorama_thumbnail&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_panorama_thumbnail()
+    {
+        $atts = gpsa(array(
+            'id',
+            'link',
+            'class',
+            'html_id',
+        ));
+
+        extract($atts);
+
+        $out = $this->tagbuildForm(
+            $this->startblock .
+            $this->widgets(array(
+                'id'      => $this->tbPanoramaPop('id', $id),
+                'link'    => $this->tbInput('link', $link, INPUT_REGULAR),
+                'class'   => $this->tbInput('class', $class, INPUT_REGULAR),
+                'html_id' => $this->tbInput('html_id', $html_id, INPUT_REGULAR),
+            )) .
+            $this->endform
+        ) .
+        $this->build($atts);
+
+        return $out;
+    }
+
+    /**
+     * Tag builder &lt;txp:if_panorama_geo&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_if_panorama_geo()
+    {
+        $atts = gpsa(array(
+            'id',
+        ));
+
+        extract($atts);
+
+        $out = $this->tagbuildForm(
+            $this->startblock .
+            $this->widgets(array(
+                'id' => $this->tbPanoramaPop('id', $id),
+            )) .
+            $this->endform
+        ) .
+        $this->build($atts, gTxt('panorama_tag_geo_content'));
+
+        return $out;
+    }
+
+    /**
+     * Tag builder &lt;txp:panorama_map&gt; and &lt;txp:image_map&gt; tags.
+     *
+     * @param  string $table txp_panorama or txp_image
+     * @return string HTML
+     * @since  ReslexCMS 1.0
+     */
+
+    private function tbMap($table)
+    {
+        $atts = gpsa(array(
+            'id',
+            'category',
+            'limit',
+            'zoom',
+            'height',
+            'link',
+            'class',
+        ));
+
+        extract($atts);
+
+        $out = $this->tagbuildForm(
+            $this->startblock .
+            $this->widgets(array(
+                'id'       => $table === 'txp_panorama' ? $this->tbPanoramaPop('id', $id) : $this->tbInput('id', $id),
+                'category' => $this->tbCategoryPop($category, $table === 'txp_panorama' ? 'panorama' : 'image'),
+                'limit'    => $this->tbInput('limit', $limit, INPUT_TINY),
+                'map_zoom' => $this->tbInput('zoom', $zoom, INPUT_TINY, 'map_zoom'),
+                'height'   => $this->tbInput('height', $height, INPUT_TINY),
+                'link'     => $this->tbInput('link', $link, INPUT_REGULAR),
+                'class'    => $this->tbInput('class', $class, INPUT_REGULAR),
+            )) .
+            $this->endform
+        ) .
+        $this->build($atts);
+
+        return $out;
+    }
+
+    /**
+     * Tag builder &lt;txp:panorama_map&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_panorama_map()
+    {
+        return $this->tbMap('txp_panorama');
+    }
+
+    /**
+     * Tag builder &lt;txp:image_map&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_image_map()
+    {
+        return $this->tbMap('txp_image');
     }
 }

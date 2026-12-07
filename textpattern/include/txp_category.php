@@ -41,14 +41,17 @@ if ($event == 'category') {
         'cat_image_create'       => true,
         'cat_file_create'        => true,
         'cat_link_create'        => true,
+        'cat_panorama_create'    => true,
         'cat_article_save'       => true,
         'cat_image_save'         => true,
         'cat_file_save'          => true,
         'cat_link_save'          => true,
+        'cat_panorama_save'      => true,
         'cat_article_edit'       => false,
         'cat_image_edit'         => false,
         'cat_file_edit'          => false,
         'cat_link_edit'          => false,
+        'cat_panorama_edit'      => false,
     );
 
     if ($step && bouncer($step, $available_steps)) {
@@ -87,6 +90,10 @@ function cat_category_list($message = "")
         n . tag(cat_link_list(), 'section', array(
                 'class' => 'txp-layout-4col',
                 'id'    => 'categories_link',
+            )),
+        n . tag(cat_panorama_list(), 'section', array(
+                'class' => 'txp-layout-4col',
+                'id'    => 'categories_panorama',
             )),
         n . '</div>', // End of .txp-layout.
         script_js(<<<EOS
@@ -197,6 +204,48 @@ function cat_link_save()
 }
 
 /**
+ * Renders a list of panorama categories.
+ *
+ * @since ReslexCMS 1.0
+ */
+
+function cat_panorama_list()
+{
+    panorama_category_root();
+
+    return cat_event_category_list('panorama');
+}
+
+/**
+ * Processes a saved editor form and creates a panorama category.
+ */
+
+function cat_panorama_create()
+{
+    panorama_category_root();
+
+    return cat_event_category_create('panorama');
+}
+
+/**
+ * Renders an editor form for panorama categories.
+ */
+
+function cat_panorama_edit()
+{
+    return cat_event_category_edit('panorama');
+}
+
+/**
+ * Saves a panorama category.
+ */
+
+function cat_panorama_save()
+{
+    return cat_event_category_save('panorama', 'txp_panorama');
+}
+
+/**
  * Renders a list of image categories.
  */
 
@@ -276,7 +325,7 @@ function cat_category_multiedit()
     $method = ps('edit_method');
     $things = ps('selected');
 
-    if (is_array($things) and $things and in_array($type, array('article', 'image', 'link', 'file'))) {
+    if (is_array($things) and $things and in_array($type, array('article', 'image', 'link', 'file', 'panorama'))) {
         // Fetch selected items and remove bogus (false) entries to prevent SQL syntax errors.
         $things = array_map('assert_int', $things);
         $things = array_filter($things);
@@ -425,6 +474,7 @@ function cat_event_category_list($event)
                 case 'link':
                 case 'image':
                 case 'file':
+                case 'panorama':
                     $rs2 = safe_rows_start("category, COUNT(*) AS num", 'txp_' . $event, "1 = 1 GROUP BY category");
                     break;
             }
@@ -454,6 +504,7 @@ function cat_event_category_list($event)
                 case 'link':
                 case 'image':
                 case 'file':
+                case 'panorama':
                     $url = array(
                             'event'         => $event,
                             'search_method' => 'category',

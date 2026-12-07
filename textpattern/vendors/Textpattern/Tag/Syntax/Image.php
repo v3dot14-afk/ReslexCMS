@@ -45,7 +45,7 @@ class Image
      * @var bool
      */
 
-    protected static $assetsDone = false;
+    public static $assetsDone = false;
 
     public static function thumbnail($atts)
     {

@@ -1149,7 +1149,7 @@ function validContext($context)
     static $valid = null;
 
     if (empty($valid)) {
-        foreach (array('article', 'image', 'file', 'link') as $type) {
+        foreach (array('article', 'image', 'file', 'link', 'panorama') as $type) {
             $valid[gTxt($type . '_context')] = $type;
             $valid[$type] = $type;
         }

@@ -51,6 +51,7 @@ class ContentType
         'image'   => array('id' => 2, 'table' => 'txp_image',   'column' => 'id', 'label' => 'image'),
         'file'    => array('id' => 3, 'table' => 'txp_file',    'column' => 'id', 'label' => 'file'),
         'link'    => array('id' => 4, 'table' => 'txp_link',    'column' => 'id', 'label' => 'link'),
+        'panorama' => array('id' => 5, 'table' => 'txp_panorama', 'column' => 'id', 'label' => 'panorama'),
     );
 
     /**

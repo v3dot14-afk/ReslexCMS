@@ -213,6 +213,7 @@ function setup_db($cfg = array())
     rebuild_tree_full('link');
     rebuild_tree_full('image');
     rebuild_tree_full('file');
+    rebuild_tree_full('panorama');
 }
 
 /**

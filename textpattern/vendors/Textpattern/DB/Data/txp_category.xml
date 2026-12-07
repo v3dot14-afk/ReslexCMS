@@ -29,5 +29,12 @@
             <title>root</title>
             <description></description>
         </item>
+        <item>
+            <name>root</name>
+            <type>panorama</type>
+            <parent></parent>
+            <title>root</title>
+            <description></description>
+        </item>
     </category>
 </resources>

@@ -479,6 +479,212 @@ function image_data($file, $meta = array(), $id = 0, $uploaded = true)
 }
 
 /**
+ * Renders the geolocation fields of an edit form (images, panoramas).
+ *
+ * Inputs get the IDs {prefix}_latitude, {prefix}_longitude and
+ * {prefix}_altitude; the wrapper is #{prefix}-geo-fields.
+ *
+ * @param  string $prefix   Content type: 'image' or 'panorama'
+ * @param  array  $rs       Content record with the geolocation columns
+ * @param  bool   $can_edit Whether the user may change the record
+ * @return string HTML
+ * @since  ReslexCMS 1.0
+ */
+
+function geo_edit_fields($prefix, $rs, $can_edit)
+{
+    $Geo = '\Textpattern\Image\Geo';
+    $values = array(
+        'latitude'  => $rs['latitude'] === null ? '' : $Geo::format($rs['latitude']),
+        'longitude' => $rs['longitude'] === null ? '' : $Geo::format($rs['longitude']),
+        'altitude'  => $rs['altitude'] === null ? '' : $Geo::format($rs['altitude'], $Geo::ALT_PRECISION),
+    );
+    $labels = array(
+        'latitude'  => 'geo_latitude',
+        'longitude' => 'geo_longitude',
+        'altitude'  => 'geo_altitude',
+    );
+    $out = array();
+
+    foreach ($values as $field => $value) {
+        $out[] = inputLabel(
+            $prefix.'_'.$field,
+            Txp::get('\Textpattern\UI\Input', $field, 'text', $value)->setAtts(array(
+                'id'           => $prefix.'_'.$field,
+                'size'         => INPUT_SMALL,
+                'maxlength'    => 32,
+                'inputmode'    => 'decimal',
+                'autocomplete' => 'off',
+                'readonly'     => !$can_edit,
+            )),
+            $labels[$field], '', array('class' => 'txp-form-field edit-'.$prefix.'-geo-coords edit-'.$prefix.'-'.$field)
+        );
+    }
+
+    $sources = array(
+        IMAGE_GEO_NONE   => 'geo_source_none',
+        IMAGE_GEO_EXIF   => 'geo_source_exif',
+        IMAGE_GEO_MANUAL => 'geo_source_manual',
+    );
+    $source = (int) $rs['geo_source'];
+    $hasGeo = $values['latitude'] !== '' && $values['longitude'] !== '';
+    $info = gTxt(isset($sources[$source]) && ($hasGeo || $source == IMAGE_GEO_NONE) ? $sources[$source] : 'geo_source_none');
+
+    if ($hasGeo) {
+        $info .= ' &#183; '.href(gTxt('geo_open_osm'), $Geo::osmUrl($rs['latitude'], $rs['longitude']), array(
+            'rel'    => 'noopener noreferrer',
+            'target' => '_blank',
+        ));
+    }
+
+    $out[] = inputLabel(
+        $prefix.'_geo_source',
+        tag($info, 'span', array('id' => $prefix.'_geo_source')),
+        'geo_source', '', array('class' => 'txp-form-field edit-'.$prefix.'-geo-source')
+    );
+
+    return n.tag(
+        hed(gTxt('geolocation'), 3).
+        n.implode(n, $out),
+        'div', array('id' => $prefix.'-geo-fields', 'class' => 'txp-geo-fields')
+    );
+}
+
+/**
+ * Renders the map that shows and edits the position (images, panoramas).
+ *
+ * The map is #{prefix}-geo-map; the "read from file" form posts the
+ * {prefix}_geo_exif step of the {prefix} event.
+ *
+ * @param  string $prefix   Content type: 'image' or 'panorama'
+ * @param  array  $rs       Content record (id, ext and geolocation columns)
+ * @param  bool   $can_edit Whether the user may change the record
+ * @param  array  $state    List state (page, sort, dir, crit, search_method)
+ * @param  string $hint     Language string of the hint under the map
+ * @return string HTML
+ * @since  ReslexCMS 1.0
+ */
+
+function geo_edit_map($prefix, $rs, $can_edit, $state = array(), $hint = 'geo_map_hint')
+{
+    $map = '<div'.join_atts(array(
+        'id'                => $prefix.'-geo-map',
+        'class'             => 'txp-geomap',
+        'data-geomap'       => '1',
+        'data-tiles'        => get_pref('map_tile_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+        'data-attribution'  => get_pref('map_attribution', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'),
+        'data-zoom'         => 15,
+        'data-lat-input'    => $prefix.'_latitude',
+        'data-lon-input'    => $prefix.'_longitude',
+        'data-alt-input'    => $prefix.'_altitude',
+        'data-editable'     => $can_edit ? '1' : '0',
+        'role'              => 'region',
+        'aria-label'        => gTxt('geo_map'),
+    )).'></div>';
+
+    $actions = '';
+
+    if ($can_edit) {
+        $exif = in_array($rs['ext'], array('.jpg', '.png', '.webp'))
+            ? form(
+                eInput($prefix).
+                sInput($prefix.'_geo_exif').
+                hInput('id', $rs['id']).
+                hInput('sort', isset($state['sort']) ? $state['sort'] : '').
+                hInput('dir', isset($state['dir']) ? $state['dir'] : '').
+                hInput('page', isset($state['page']) ? $state['page'] : '').
+                hInput('search_method', isset($state['search_method']) ? $state['search_method'] : '').
+                hInput('crit', isset($state['crit']) ? $state['crit'] : '').
+                fInput('submit', '', gTxt('geo_read_exif')),
+                '', '', 'post', $prefix.'-geo-exif', '', $prefix.'-geo-exif-form'
+            )
+            : '';
+
+        $actions = graf(gTxt($hint), array('class' => 'txp-geomap-hint')).
+            tag(
+                tag(gTxt('geo_clear'), 'button', array(
+                    'type'              => 'button',
+                    'class'             => 'txp-button',
+                    'data-geomap-clear' => $prefix.'-geo-map',
+                )).
+                $exif,
+                'div', array('class' => 'txp-geomap-actions')
+            );
+    }
+
+    return n.tag(
+        hed(gTxt('geo_map'), 3).
+        n.$map.
+        $actions,
+        'section', array('class' => 'txp-geomap-region')
+    );
+}
+
+/**
+ * Reads the posted geolocation fields (images, panoramas).
+ *
+ * The source becomes "manual" only when the values differ from those shown
+ * in the form, so saving other details keeps an EXIF position as is.
+ *
+ * @param  string      $table   Content table: txp_image or txp_panorama
+ * @param  int         $id      Record ID
+ * @param  bool        $invalid Set to TRUE when the posted values are invalid
+ * @return string|null SQL SET fragment, or NULL to leave the position unchanged
+ * @since  ReslexCMS 1.0
+ */
+
+function geo_posted($table, $id, &$invalid = false)
+{
+    $Geo = '\Textpattern\Image\Geo';
+    $invalid = false;
+
+    if (!isset($_POST['latitude']) && !isset($_POST['longitude'])) {
+        return null;
+    }
+
+    $lat = (string) ps('latitude');
+    $lon = (string) ps('longitude');
+    $alt = (string) ps('altitude');
+
+    $pos = $Geo::normalize($lat, $lon, $alt);
+
+    if ($pos === false) {
+        $invalid = true;
+
+        return null;
+    }
+
+    $current = safe_row('latitude, longitude, altitude, geo_source', $table, "id = ".intval($id));
+
+    if (!$current) {
+        return null;
+    }
+
+    $old = array(
+        $current['latitude'] === null ? '' : $Geo::format($current['latitude']),
+        $current['longitude'] === null ? '' : $Geo::format($current['longitude']),
+        $current['altitude'] === null ? '' : $Geo::format($current['altitude'], $Geo::ALT_PRECISION),
+    );
+    $new = $pos === null
+        ? array('', '', '')
+        : array(
+            $Geo::format($pos['lat']),
+            $Geo::format($pos['lon']),
+            $pos['alt'] === null ? '' : $Geo::format($pos['alt'], $Geo::ALT_PRECISION),
+        );
+
+    if ($new === $old) {
+        return null;
+    }
+
+    if ($pos === null) {
+        return $Geo::sqlSet(null).', geo_source = '.IMAGE_GEO_NONE;
+    }
+
+    return $Geo::sqlSet($pos).', geo_source = '.IMAGE_GEO_MANUAL;
+}
+
+/**
  * Error handler for admin-side pages.
  *
  * @param   int    $errno

@@ -27,6 +27,13 @@
         "html": "text_input",
         "position": "60"
     },
+    "panorama_max_upload_size": {
+        "val": "104857600",
+        "type": "0",
+        "event": "admin",
+        "html": "text_input",
+        "position": "62"
+    },
     "image_geo_exif": {
         "val": "1",
         "type": "0",

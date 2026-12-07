@@ -72,7 +72,7 @@ Meta Store из ветки 5.0 (код 5.0 не переносился):
 - Панель **Содержимое → Пользовательские поля** (`?event=meta`, права
   `meta`: Publisher и Managing Editor): создание, изменение, удаление полей.
 - Количество полей не ограничено; поле привязывается к одному или нескольким
-  типам содержимого: статьи, изображения, файлы, ссылки.
+  типам содержимого: статьи, изображения, файлы, ссылки, панорамы.
 - 13 типов: строка, многострочный текст, число, флажок, да/нет, вкл./выкл.,
   дата, дата и время, время, выпадающий список, переключатели, набор флажков,
   список с множественным выбором. Для списков — варианты `значение|Подпись`.
@@ -82,11 +82,12 @@ Meta Store из ветки 5.0 (код 5.0 не переносился):
   они переводятся вместе с интерфейсом.
 - Значения хранятся в типизированных таблицах `txp_meta_value_{varchar, text,
   number, date, datetime, time}`; описание полей — `txp_meta`,
-  `txp_meta_fieldsets`, `txp_meta_options` (всего 26 таблиц).
+  `txp_meta_fieldsets`, `txp_meta_options` (всего в ядре 27 таблиц вместе с
+  `txp_panorama`).
 - Теги: `<txp:custom_field name="price" />`, `<txp:if_custom_field
-  name="price" value="10">`; для изображений, файлов и ссылок — атрибут
-  `type="image|file|link"` внутри `<txp:images>`, `<txp:file_download_list>`,
-  `<txp:linklist>`. Поля статей работают как фильтры и в `sort`:
+  name="price" value="10">`; для изображений, файлов, ссылок и панорам —
+  атрибут `type="image|file|link|panorama"` внутри `<txp:images>`,
+  `<txp:file_download_list>`, `<txp:linklist>`, `<txp:panoramas>`. Поля статей работают как фильтры и в `sort`:
   `<txp:article_custom colour="blue" sort="price desc" />`.
 - Поля с текстовым фильтром по умолчанию выводятся без экранирования (уже
   HTML), остальные — экранируются.
@@ -146,6 +147,76 @@ Meta Store из ветки 5.0 (код 5.0 не переносился):
 - Приватность: координаты публикуются только там, где шаблон выводит эти
   теги, но сам исходный файл не изменяется — если в нём есть EXIF GPS, он
   доступен любому, кто скачает оригинал.
+
+### Панорамы 360° (Panolens.js)
+
+- Панель **Содержимое → Панорамы** (`?event=panorama`): загрузка одной или
+  нескольких эквидистантных панорам 360° (JPEG, PNG, WebP; соотношение 2:1,
+  иначе предупреждение), замена файла, список с поиском, сортировкой,
+  категориями и групповыми действиями (категория, автор, статус, пересоздать
+  миниатюры, очистить координаты, удалить).
+- Хранение: таблица `txp_panorama` (создаётся при установке, а на уже
+  установленных сайтах — при первом открытии панели), файлы
+  `images/panoramas/{id}.{ext}` и миниатюры `{id}t.{ext}` шириной 640 px
+  (GD, с проверкой `memory_limit`; для изображений больше 120 Мпикс
+  миниатюра не создаётся). Настройка «Максимальный размер загружаемой панорамы» —
+  100 МБ по умолчанию, но не больше лимитов PHP.
+- Новые панорамы получают статус «Отложенная»; публикует пользователь с правом
+  `panorama.publish` (все роли, кроме Freelancer и Designer). Права как у
+  изображений: `panorama.edit`/`.edit.own`, `panorama.delete`/`.delete.own`.
+- Редактор: заголовок, имя для тегов, категория, описание, дата, статус,
+  пользовательские поля, геолокация (EXIF при загрузке, карта Leaflet — общие
+  с изображениями помощники) и **начальный вид**: поворот (yaw), наклон
+  (pitch), угол обзора, автовращение, вступление «маленькая планета».
+  Предпросмотр в Panolens: кнопка «Взять текущий вид» переносит направление
+  камеры в поля, «Показать этот вид» — наоборот; Ctrl+щелчок по панораме
+  выдаёт готовый тег `<txp:panorama_spot yaw="…" pitch="…" />`.
+- Если в файле есть XMP Google Photo Sphere (GPano), начальный вид берётся из
+  `InitialViewHeadingDegrees − PoseHeadingDegrees` и
+  `InitialViewPitchDegrees`.
+- Panolens.js 0.12.1 и three.js r105 лежат локально в `vendors/panolens/`
+  (MIT, CDN не используется; `npm run copy:panolens`). Видео- и
+  кубические панорамы не поддерживаются.
+- Углы в тегах: yaw 0 — центр изображения, положительные значения — вправо;
+  pitch 0 — горизонт, +90 — вверх.
+- Теги для сайта:
+  - `<txp:panorama id="1" />` (или `name`, или текущая панорама внутри
+    `<txp:panoramas>`) — просмотрщик. Атрибуты: `width`, `height` (`480px`),
+    `yaw`, `pitch`, `fov`, `min_fov` (30), `max_fov` (120), `autorotate`,
+    `autorotate_speed`, `autorotate_delay`, `little_planet`, `controls`
+    (`fullscreen, setting, video`), `control_bar`, `autohide_controls`,
+    `autohide_spots`, `reticle`, `dwell_time`, `indicator`, `mode`
+    (`normal`/`cardboard`/`stereo`), `control` (`orbit`/`gyro`),
+    `horizontal`, `reverse_drag`, `start` (`visible` — при появлении на
+    экране, `auto`, `click` — по кнопке `start_label`), `poster` (миниатюра
+    до запуска), `assets`, `class`, `html_id`. Одновременно активно не
+    больше 4 просмотрщиков (лимит WebGL-контекстов браузера).
+  - `<txp:panorama_spot />` внутри `<txp:panorama>…</txp:panorama>` —
+    хотспот: `yaw`, `pitch`, `text`, `url`, `image` (URL или ID изображения),
+    `scale`, `animated`, `link` — ID или имя другой панорамы (переход,
+    виртуальный тур), `from` — на какой панораме тура находится хотспот:
+
+    ```
+    <txp:panorama name="hall" start="click">
+        <txp:panorama_spot yaw="35" pitch="-5" text="В сад" link="garden" />
+        <txp:panorama_spot yaw="-150" text="Назад" link="hall" from="garden" />
+    </txp:panorama>
+    ```
+  - `<txp:panoramas>` — список опубликованных панорам: `id`, `name`,
+    `category`, `author`, `realname`, `geo`, `month`, `time`, `exclude`,
+    `sort`, `limit`, `offset`, `pageby`, `form`, `break`, `wraptag`;
+    `<txp:if_first_panorama>`, `<txp:if_last_panorama>`.
+  - `<txp:panorama_info type="title, caption, latitude, osm_url, yaw…" />`,
+    `<txp:panorama_thumbnail link="file" />`,
+    `<txp:if_panorama_geo>…<txp:else />…</txp:if_panorama_geo>`.
+  - `<txp:panorama_map />` — карта OSM с панорамами (как `<txp:image_map>`:
+    без атрибутов выбора внутри `<txp:panoramas>` — текущая панорама; парная
+    форма задаёт подсказку маркера; `link="/pano/{id}"` или `link="file"`).
+- Контекст `panorama` поддерживают `custom_field type="panorama"`, категории
+  (`category_list type="panorama"`) и построитель тегов (группы «Теги панорам»
+  и «Панорамы»). Конфигурация просмотрщика передаётся через `data-panorama`
+  (JSON), встроенного JavaScript нет; URL `javascript:` в хотспотах
+  отбрасываются, текст хотспотов не интерпретируется как HTML.
 
 ### Прочее
 
