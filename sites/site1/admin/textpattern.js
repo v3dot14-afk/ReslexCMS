@@ -2484,6 +2484,218 @@ textpattern.Route.add('panorama', function () {
     });
 });
 
+// Tickets: insert a canned response into the reply.
+textpattern.Route.add('ticket', function () {
+    const $data = $('.support-canned-data'),
+        data = $data.data('canned') || {},
+        fill = function (text) {
+            return String(text)
+                .replace(/\{name\}/g, String($data.attr('data-name') || ''))
+                .replace(/\{number\}/g, String($data.attr('data-number') || ''));
+        };
+
+    $(document).on('change', '#ticket_canned', function () {
+        const id = $(this).val(),
+            $message = $('#ticket_message');
+
+        if (!id || !data[id] || !$message.length) {
+            return;
+        }
+
+        const current = $message.val();
+        $message.val(current ? current.replace(/\s+$/, '') + '\n\n' + fill(data[id]) : fill(data[id])).trigger('focus');
+        $(this).val('');
+    });
+});
+
+// Chat: live updates of the conversation list and of the open chat.
+textpattern.Route.add('chat', function () {
+    const $root = $('#support-chat-admin');
+
+    if (!$root.length) {
+        return;
+    }
+
+    const state = {
+        id: parseInt($root.data('id'), 10) || 0,
+        since: parseInt($root.data('since'), 10) || 0,
+        closed: String($root.data('closed')) === '1',
+        delay: Math.max(2, parseInt($root.data('poll'), 10) || 4) * 1000,
+        unread: 0,
+        busy: false,
+        timer: null
+    };
+
+    const title = document.title,
+        $log = $('#support-chat-log'),
+        $list = $('#support-chat-list'),
+        $form = $('#support-chat-form');
+
+    const scrollLog = function () {
+        if ($log.length) {
+            $log.scrollTop($log.prop('scrollHeight'));
+        }
+    };
+
+    const renderMessage = function (msg) {
+        const $li = $('<li class="support-chat-msg"></li>')
+            .addClass('support-chat-msg-' + String(msg.from).replace(/[^a-z]/g, ''))
+            .attr('data-id', msg.id);
+
+        if (msg.from !== 'system') {
+            $li.append($('<span class="support-chat-author"></span>').text(msg.name), ' ');
+        }
+
+        // The message HTML is escaped on the server.
+        $li.append($('<time></time>').text(msg.time), $('<div class="support-chat-text"></div>').html(msg.html));
+
+        return $li;
+    };
+
+    const renderList = function (rows) {
+        let unread = 0;
+
+        $list.empty();
+
+        $.each(rows, function (i, row) {
+            const $a = $('<a></a>').attr('href', '?event=chat&id=' + encodeURIComponent(row.id));
+
+            $a.append($('<strong></strong>').text(row.name), ' ',
+                $('<span class="support-status"></span>').addClass('support-chat-status-' + parseInt(row.status, 10)).text(row.label));
+
+            if (row.unread > 0 && row.id !== state.id) {
+                unread += row.unread;
+                $a.append(' ', $('<span class="support-count support-count-new"></span>').text(row.unread));
+            }
+
+            $a.append('<br>', $('<span class="support-chat-last"></span>').text(row.last), '<br>',
+                $('<span class="support-muted"></span>').text(row.time));
+
+            if (row.id === state.id) {
+                $a.attr('aria-current', 'true');
+            }
+
+            $('<li class="support-chat-item"></li>').toggleClass('active', row.id === state.id)
+                .attr('data-id', row.id).append($a).appendTo($list);
+        });
+
+        if (!rows.length) {
+            $list.append($('<li class="support-muted"></li>').text(textpattern.gTxt('chat_none')));
+        }
+
+        state.unread = unread;
+        document.title = (unread ? '(' + unread + ') ' : '') + title;
+    };
+
+    const poll = function () {
+        if (state.busy) {
+            return;
+        }
+
+        state.busy = true;
+
+        $.ajax({
+            url: 'index.php',
+            data: {event: 'chat', step: 'chat_poll', id: state.id, since: state.since},
+            dataType: 'json',
+            cache: false
+        }).done(function (data) {
+            if (!data || !data.ok) {
+                return;
+            }
+
+            renderList(data.list || []);
+
+            if (data.chat && data.chat.id === state.id) {
+                let added = false;
+
+                $.each(data.chat.messages || [], function (i, msg) {
+                    if (msg.id > state.since && !$log.find('[data-id="' + msg.id + '"]').length) {
+                        $log.append(renderMessage(msg));
+                        added = true;
+                    }
+
+                    state.since = Math.max(state.since, msg.id);
+                });
+
+                $('#support-chat-status').attr('class', 'support-status support-chat-status-' + parseInt(data.chat.status, 10)).text(data.chat.label);
+
+                if (added) {
+                    scrollLog();
+                }
+
+                if (data.chat.closed && !state.closed) {
+                    state.closed = true;
+                    $form.find('textarea, input[type=submit]').prop('disabled', true);
+                }
+            }
+        }).always(function () {
+            state.busy = false;
+            schedule();
+        });
+    };
+
+    const schedule = function (delay) {
+        clearTimeout(state.timer);
+        state.timer = setTimeout(poll, delay === undefined ? (document.hidden ? state.delay * 3 : state.delay) : delay);
+    };
+
+    $form.on('submit', function (e) {
+        const $text = $form.find('textarea'),
+            message = $.trim($text.val());
+
+        e.preventDefault();
+
+        if (!message || state.closed) {
+            return;
+        }
+
+        $form.find('input[type=submit]').prop('disabled', true);
+
+        $.ajax({
+            url: 'index.php',
+            method: 'POST',
+            dataType: 'json',
+            data: {
+                event: 'chat',
+                step: 'chat_send',
+                id: state.id,
+                message: message,
+                format: 'json',
+                _txp_token: textpattern._txp_token
+            }
+        }).done(function (data) {
+            if (data && data.ok) {
+                $text.val('');
+            } else {
+                textpattern.Console.addMessage([(data && data.error) || textpattern.gTxt('chat_error'), 1]).announce();
+            }
+        }).fail(function () {
+            textpattern.Console.addMessage([textpattern.gTxt('chat_error'), 1]).announce();
+        }).always(function () {
+            $form.find('input[type=submit]').prop('disabled', false);
+            $text.trigger('focus');
+            schedule(0);
+        });
+    });
+
+    $form.find('textarea').on('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey) {
+            e.preventDefault();
+            $form.trigger('submit');
+        }
+    });
+
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) {
+            schedule(0);
+        }
+    });
+
+    scrollLog();
+    schedule();
+});
+
 // Check file extensions match.
 textpattern.Route.add('file.file_edit', function () {
     const checkExtMatch = function(oldname, newname) {

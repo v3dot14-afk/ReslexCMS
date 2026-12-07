@@ -1028,6 +1028,62 @@ If a form template needs processing (if it contains ReslexCMS tags), you must se
 <p><a rel="external" target="_blank" href="https://textpattern.com/textile-sandbox">Textile <span class="ui-icon ui-icon-extlink">(opens an external link in a new window)</span></a> is a utility intended to simplify the conversion of plain text to HTML. When enabled, Textile will process the body text of articles and return structurally sound HTML.</p>
 <p>Textile also offers a powerful but easy-to-learn set of commands with which to format text, define structures such as lists, headers and blockquotes, and insert links and images.</p>
         ]]></item>
+        <item id="support_overview" title="Support"><![CDATA[
+<h2>Support</h2>
+<p>Settings of the support desk: self-registration of visitors, personal accounts, tickets and the live chat. Departments and canned responses are managed on the <em>Support › Departments</em> panel; tickets, chats and members on the panels of the <em>Support</em> menu.</p><p>The personal account is output with the <code>&lt;txp:member_account /&gt;</code> tag. Buttons: <code>&lt;txp:member_bar /&gt;</code>, <code>&lt;txp:register_button /&gt;</code>, <code>&lt;txp:login_button /&gt;</code>, <code>&lt;txp:ticket_button /&gt;</code>, <code>&lt;txp:chat_button /&gt;</code>.</p>
+        ]]></item>
+        <item id="member_registration" title="Allow visitors to register"><![CDATA[
+<h2>Allow visitors to register</h2>
+<p>Visitors can create an account on the site. Members get a personal account with their tickets, the chat and the profile. Members have no access to the admin side.</p>
+        ]]></item>
+        <item id="member_verify_email" title="Confirm email address on registration"><![CDATA[
+<h2>Confirm email address on registration</h2>
+<p>New members receive a link to confirm the email address (valid for 24 hours). Until then they cannot log in. Requires working mail settings.</p>
+        ]]></item>
+        <item id="member_approval" title="New members need approval"><![CDATA[
+<h2>New members need approval</h2>
+<p>New accounts wait until a publisher or a managing editor activates them on the <em>Members</em> panel. The notification address receives an email about each new member.</p>
+        ]]></item>
+        <item id="member_min_password" title="Minimum password length for members"><![CDATA[
+<h2>Minimum password length for members</h2>
+<p>At least 6 characters. Passwords equal to the email address and very common passwords are refused.</p>
+        ]]></item>
+        <item id="member_terms_url" title="Terms of use URL"><![CDATA[
+<h2>Terms of use URL</h2>
+<p>When set, the registration form shows an agreement checkbox with a link to this page.</p>
+        ]]></item>
+        <item id="support_account_section" title="Section of the personal account"><![CDATA[
+<h2>Section of the personal account</h2>
+<p>All links of the support system (account, tickets, chat, email links) lead to this section. Its page must contain the <code>&lt;txp:member_account /&gt;</code> tag.</p>
+        ]]></item>
+        <item id="support_guest_tickets" title="Allow tickets from guests"><![CDATA[
+<h2>Allow tickets from guests</h2>
+<p>Visitors without an account can create tickets. They follow the ticket with a secret link sent by email. When a guest registers later and confirms the address, the tickets are attached to the account.</p>
+        ]]></item>
+        <item id="support_notify_email" title="Notification email"><![CDATA[
+<h2>Notification email</h2>
+<p>Addresses (comma separated) for notifications about new tickets, customer replies, offline chat messages and members waiting for approval. Departments can have their own addresses. When empty, the publishers are notified.</p>
+        ]]></item>
+        <item id="support_chat" title="Enable live chat"><![CDATA[
+<h2>Enable live chat</h2>
+<p>Shows the chat buttons and widgets on the site. Operators answer on the <em>Support › Chat</em> panel; while the panel is open the operator counts as online.</p>
+        ]]></item>
+        <item id="support_guest_chat" title="Allow guests to chat"><![CDATA[
+<h2>Allow guests to chat</h2>
+<p>When off, only logged in members can use the chat.</p>
+        ]]></item>
+        <item id="support_chat_offline" title="Offline chat messages become tickets"><![CDATA[
+<h2>Offline chat messages become tickets</h2>
+<p>While no operator is online, the chat offers to leave a message. The message is saved as a ticket and the visitor gets the link.</p>
+        ]]></item>
+        <item id="support_chat_poll" title="Chat refresh interval"><![CDATA[
+<h2>Chat refresh interval</h2>
+<p>How often (in seconds, 2–60) the browsers ask the server for new chat messages. Smaller values feel faster but put more load on the server.</p>
+        ]]></item>
+        <item id="support_date_format" title="Date format on the support pages"><![CDATA[
+<h2>Date format on the support pages</h2>
+<p>Format of the dates in the personal account and the tickets, in <code>strftime</code> notation, e.g. <code>%Y-%m-%d %H:%M</code> or <code>%d.%m.%Y %H:%M</code>.</p>
+        ]]></item>
     </group>
 
     <group id="section" title="Sections panel">

@@ -139,7 +139,7 @@
         "position": "130"
     },
     "default_event": {
-        "val": "article",
+        "val": "dashboard",
         "type": "0",
         "event": "admin",
         "html": "default_event",
@@ -700,5 +700,96 @@
         "event": "advanced_options",
         "html": "text_input",
         "position": "350"
+    },
+    "member_registration": {
+        "val": "1",
+        "type": "0",
+        "event": "support",
+        "html": "yesnoradio",
+        "position": "10"
+    },
+    "member_verify_email": {
+        "val": "1",
+        "type": "0",
+        "event": "support",
+        "html": "yesnoradio",
+        "position": "20"
+    },
+    "member_approval": {
+        "val": "0",
+        "type": "0",
+        "event": "support",
+        "html": "yesnoradio",
+        "position": "30"
+    },
+    "member_min_password": {
+        "val": "8",
+        "type": "0",
+        "event": "support",
+        "html": "number",
+        "position": "40"
+    },
+    "member_terms_url": {
+        "val": "",
+        "type": "0",
+        "event": "support",
+        "html": "text_input",
+        "position": "50"
+    },
+    "support_account_section": {
+        "val": "account",
+        "type": "0",
+        "event": "support",
+        "html": "support_sections",
+        "position": "60"
+    },
+    "support_guest_tickets": {
+        "val": "1",
+        "type": "0",
+        "event": "support",
+        "html": "yesnoradio",
+        "position": "70"
+    },
+    "support_notify_email": {
+        "val": "",
+        "type": "0",
+        "event": "support",
+        "html": "text_input",
+        "position": "80"
+    },
+    "support_chat": {
+        "val": "1",
+        "type": "0",
+        "event": "support",
+        "html": "yesnoradio",
+        "position": "90"
+    },
+    "support_guest_chat": {
+        "val": "1",
+        "type": "0",
+        "event": "support",
+        "html": "yesnoradio",
+        "position": "100"
+    },
+    "support_chat_offline": {
+        "val": "1",
+        "type": "0",
+        "event": "support",
+        "html": "yesnoradio",
+        "position": "110"
+    },
+    "support_chat_poll": {
+        "val": "4",
+        "type": "0",
+        "event": "support",
+        "html": "number",
+        "position": "120"
+    },
+    "support_date_format": {
+        "val": "%Y-%m-%d %H:%M",
+        "type": "0",
+        "event": "support",
+        "html": "text_input",
+        "position": "130"
     }
 }

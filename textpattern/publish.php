@@ -195,7 +195,8 @@ callback_event('pretext_end', '', 1);
 
 // Send 304 Not Modified if appropriate.
 
-if (empty($pretext['feed'])) {
+// Pages of logged in members are personal: never answer 304 for them.
+if (empty($pretext['feed']) && !\Textpattern\Support\Member::hasCookie() && !isset($_POST['support_action'])) {
     handle_lastmod();
 }
 
@@ -247,6 +248,9 @@ if ($status == '200' && !empty($feed) && in_array($feed, array('atom', 'rss'), t
 
     exit;
 }
+
+// Members, tickets and chat: form actions, email links, the chat endpoint.
+\Textpattern\Support\Front::dispatch();
 
 if (gps('parentid')) {
     if (ps('submit')) {

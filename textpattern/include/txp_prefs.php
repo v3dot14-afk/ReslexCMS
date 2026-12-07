@@ -186,7 +186,7 @@ function prefs_list($message = '')
 
     echo n . '<form class="prefs-form" id="prefs_form" method="post" action="index.php">';
 
-    $core_events = array('site', 'admin', 'publish', 'feeds', 'mail', 'comments');
+    $core_events = array('site', 'admin', 'publish', 'feeds', 'mail', 'comments', 'support');
     $joined_core = join(',', quote_list($core_events));
     $level = has_privs();
 
@@ -918,6 +918,26 @@ function default_event($name, $val)
     return n . '<select class="default-events" id="default_event" name="' . $name . '">' .
         join('', $out) .
         n . '</select>';
+}
+
+/**
+ * Renders a HTML &lt;select&gt; list of sections for the member account page.
+ *
+ * @param  string $name HTML name and id of the input control
+ * @param  string $val  Initial (or current) selected item
+ * @return string HTML
+ * @since  ReslexCMS 1.0
+ */
+
+function support_sections($name, $val)
+{
+    $vals = safe_column('name', 'txp_section', "name != 'default' ORDER BY title, name");
+
+    if ($val !== '' && !isset($vals[$val])) {
+        $vals[$val] = $val;
+    }
+
+    return selectInput($name, $vals, $val, false, '', $name);
 }
 
 /**

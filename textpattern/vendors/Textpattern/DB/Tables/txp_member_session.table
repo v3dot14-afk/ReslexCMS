@@ -1,0 +1,14 @@
+id            INT              NOT NULL AUTO_INCREMENT,
+member_id     INT              NOT NULL DEFAULT '0',
+selector      CHAR(24)         NOT NULL DEFAULT '',
+token_hash    CHAR(64)         NOT NULL DEFAULT '',
+created       DATETIME         NOT NULL,
+expires       DATETIME         NOT NULL,
+last_seen     DATETIME         NOT NULL,
+ip            VARCHAR(45)      NOT NULL DEFAULT '',
+user_agent    VARCHAR(255)     NOT NULL DEFAULT '',
+
+PRIMARY KEY         (id),
+UNIQUE selector_idx (selector),
+INDEX member_idx    (member_id),
+INDEX expires_idx   (expires)

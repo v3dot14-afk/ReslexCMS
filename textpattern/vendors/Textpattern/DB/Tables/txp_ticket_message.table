@@ -1,0 +1,12 @@
+id            INT              NOT NULL AUTO_INCREMENT,
+ticket_id     INT              NOT NULL DEFAULT '0',
+author_type   VARCHAR(8)       NOT NULL DEFAULT '',
+author        VARCHAR(64)      NOT NULL DEFAULT '',
+author_name   VARCHAR(255)     NOT NULL DEFAULT '',
+body          MEDIUMTEXT       NOT NULL,
+internal      TINYINT          NOT NULL DEFAULT '0',
+created       DATETIME         NOT NULL,
+ip            VARCHAR(45)      NOT NULL DEFAULT '',
+
+PRIMARY KEY      (id),
+INDEX ticket_idx (ticket_id, id)

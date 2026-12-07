@@ -47,6 +47,34 @@ Initial fork (Dec 2026), based on Textpattern CMS 4.9.3
   <txp:if_last_panorama>; panorama context for categories and custom fields;
   tag builder entries for panorama tags and <txp:image_map />.
 * Fixed: missing error_{article,image,file,link}_context strings.
+* New: support desk. Dashboard panel (new default admin start page) with
+  ticket, chat, member, article and site widgets. Support menu: Tickets,
+  Chat, Members, Departments and canned responses.
+* New: site members (separate from admin users): registration with email
+  confirmation and optional approval, log in, password reset, profile,
+  account deletion; password_hash(), HMAC-signed session cookies, rate
+  limits (txp_rate_limit), CSRF tokens and honeypot on all public forms.
+* New: tickets (departments, priorities, statuses, assignment, internal
+  notes, canned responses with {name}/{number}, email notifications, guest
+  tickets with secret links) and live chat (polling, operator presence,
+  offline messages become tickets).
+* New: tables txp_member, txp_member_session, txp_ticket,
+  txp_ticket_message, txp_ticket_dept, txp_ticket_canned, txp_chat,
+  txp_chat_message, txp_rate_limit (created on install or on first use);
+  13 prefs in the new Support group; privileges ticket, chat, member,
+  support, dashboard.
+* New: tags <txp:member_account />, <txp:member_bar />,
+  <txp:register_button />, <txp:login_button />, <txp:account_button />,
+  <txp:ticket_button />, <txp:member_logout />, <txp:member_register_form />,
+  <txp:member_login_form />, <txp:member_reset_form />,
+  <txp:member_resend_form />, <txp:member_profile_form />,
+  <txp:ticket_form />, <txp:ticket_list />, <txp:ticket_view />,
+  <txp:ticket_lookup_form />, <txp:chat_button />, <txp:chat_widget />,
+  <txp:member_info />, <txp:if_member>, <txp:if_support_online>,
+  <txp:support_messages />; tag builder entries; section_list exclude
+  attribute. Theme four-point-nine: account section and page, member bar and
+  chat button.
+* Fixed: Ctrl+click tag output was missing in the panorama editor.
 
 The upstream Textpattern release notes below are kept for reference.
 

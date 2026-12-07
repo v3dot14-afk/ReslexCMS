@@ -12,5 +12,16 @@
             <searchable>1</searchable>
             <title>Articles</title>
         </item>
+        <item>
+            <name>account</name>
+            <page>account</page>
+            <css>default</css>
+            <permlink_mode></permlink_mode>
+            <description></description>
+            <in_rss>0</in_rss>
+            <on_frontpage>0</on_frontpage>
+            <searchable>0</searchable>
+            <title>Account</title>
+        </item>
     </section>
 </resources>

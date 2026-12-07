@@ -113,6 +113,7 @@ class BuilderTags
                     'category'        => array('category_tags', 'category-tags'),
                     'section'         => array('section_tags', 'section-tags'),
                     'panorama'        => array('panorama_tags', 'panorama-tags'),
+                    'support'         => array('support_tags', 'support-tags'),
                 );
                 break;
             case "page":
@@ -124,6 +125,7 @@ class BuilderTags
                     'page_misc'        => array('page_misc_hed', 'misc-tags'),
                     'page_file'        => array('page_file_hed', 'file-tags'),
                     'page_panorama'    => array('page_panorama_hed', 'panorama-tags'),
+                    'page_support'     => array('page_support_hed', 'support-tags'),
                 );
                 break;
         }
@@ -277,6 +279,43 @@ class BuilderTags
                 'panorama_map',
                 'image_map',
             ),
+            'support_tags' => array(
+                'chat_button',
+                'register_button',
+                'login_button',
+                'account_button',
+                'ticket_button',
+                'member_bar',
+                'member_logout',
+                'if_member',
+                'if_support_online',
+                'member_info',
+                'support_messages',
+            ),
+            'page_support_tags' => array(
+                'member_account',
+                'chat_button',
+                'chat_widget',
+                'member_bar',
+                'register_button',
+                'login_button',
+                'account_button',
+                'ticket_button',
+                'member_logout',
+                'if_member',
+                'if_support_online',
+                'member_info',
+                'member_register_form',
+                'member_login_form',
+                'member_reset_form',
+                'member_resend_form',
+                'member_profile_form',
+                'ticket_form',
+                'ticket_list',
+                'ticket_view',
+                'ticket_lookup_form',
+                'support_messages',
+            ),
         );
     }
 
@@ -331,7 +370,7 @@ class BuilderTags
                 );
             }
 
-            $docs = preg_match('/^(panorama|panoramas|panorama_\w+|if_panorama_geo|image_map|if_image_geo)$/', $this->tagname) ? '' :
+            $docs = preg_match('/^(panorama|panoramas|panorama_\w+|if_panorama_geo|image_map|if_image_geo|chat_\w+|member_\w+|ticket_\w+|\w+_button|if_member|if_support_online|support_messages)$/', $this->tagname) ? '' :
                 href(
                     gTxt('documentation') . sp . span(gTxt('opens_external_link'), array('class' => 'ui-icon ui-icon-extlink')),
                     'https://docs.textpattern.com/tags/' . $this->tagname,
@@ -3735,5 +3774,336 @@ class BuilderTags
     function tag_image_map()
     {
         return $this->tbMap('txp_image');
+    }
+
+    /**
+     * Renders a tag builder form for a support tag.
+     *
+     * Field types: text, yesno, or an array of options for a select list.
+     *
+     * @param  array  $fields Attribute => array(label, type)
+     * @param  string $thing  Container content
+     * @param  string $hint   Optional hint string name
+     * @return string HTML
+     * @since  ReslexCMS 1.0
+     */
+
+    private function tbSupport($fields, $thing = '', $hint = '')
+    {
+        $atts = gpsa(array_keys($fields));
+        $widgets = array();
+
+        foreach ($fields as $name => $def) {
+            list($label, $type) = $def;
+
+            if (is_array($type)) {
+                $widgets[$label] = ' ' . selectInput($name, $type, $atts[$name], true, '', 'support_tb_' . $name);
+            } elseif ($type === 'yesno') {
+                $widgets[$label] = $this->tbYesNoPop($name, $atts[$name]);
+            } else {
+                $widgets[$label] = $this->tbInput($name, $atts[$name], INPUT_REGULAR, 'support_tb_' . $name);
+            }
+        }
+
+        return $this->tagbuildForm(
+            $this->startblock .
+            graf(gTxt($hint ? $hint : 'tag_hint_' . $this->tagname), array('class' => 'information')) .
+            $this->widgets($widgets) .
+            $this->endform
+        ) .
+        $this->build($atts, $thing);
+    }
+
+    /**
+     * Common attributes of the support buttons.
+     *
+     * @return array
+     */
+
+    private function tbSupportButton()
+    {
+        return array(
+            'label' => array('label', 'text'),
+            'class' => array('class', 'text'),
+        );
+    }
+
+    /**
+     * Tag builder &lt;txp:chat_button&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_chat_button()
+    {
+        return $this->tbSupport($this->tbSupportButton() + array(
+            'position' => array('support_tb_position', array('right' => gTxt('support_tb_right'), 'left' => gTxt('support_tb_left'))),
+        ));
+    }
+
+    /**
+     * Tag builder &lt;txp:chat_widget&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_chat_widget()
+    {
+        return $this->tbSupport(array('class' => array('class', 'text')));
+    }
+
+    /**
+     * Tag builder &lt;txp:register_button&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_register_button()
+    {
+        return $this->tbSupport($this->tbSupportButton());
+    }
+
+    /**
+     * Tag builder &lt;txp:login_button&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_login_button()
+    {
+        return $this->tbSupport($this->tbSupportButton());
+    }
+
+    /**
+     * Tag builder &lt;txp:account_button&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_account_button()
+    {
+        return $this->tbSupport($this->tbSupportButton());
+    }
+
+    /**
+     * Tag builder &lt;txp:ticket_button&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_ticket_button()
+    {
+        return $this->tbSupport($this->tbSupportButton());
+    }
+
+    /**
+     * Tag builder &lt;txp:member_bar&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_member_bar()
+    {
+        return $this->tbSupport(array('class' => array('class', 'text')));
+    }
+
+    /**
+     * Tag builder &lt;txp:member_logout&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_member_logout()
+    {
+        return $this->tbSupport($this->tbSupportButton() + array(
+            'return' => array('support_tb_return', 'text'),
+        ));
+    }
+
+    /**
+     * Tag builder &lt;txp:if_member&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_if_member()
+    {
+        return $this->tbSupport(array(), '<txp:member_info /> <txp:else /> <txp:login_button />');
+    }
+
+    /**
+     * Tag builder &lt;txp:if_support_online&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_if_support_online()
+    {
+        return $this->tbSupport(array(), '<txp:chat_button /> <txp:else /> <txp:ticket_button />');
+    }
+
+    /**
+     * Tag builder &lt;txp:member_info&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_member_info()
+    {
+        $types = array();
+
+        foreach (array('name', 'email', 'phone', 'created', 'last_login', 'tickets', 'open_tickets') as $type) {
+            $types[$type] = gTxt('support_tb_info_' . $type);
+        }
+
+        return $this->tbSupport(array(
+            'type'    => array('type', $types),
+            'default' => array('default', 'text'),
+        ));
+    }
+
+    /**
+     * Tag builder &lt;txp:support_messages&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_support_messages()
+    {
+        return $this->tbSupport(array());
+    }
+
+    /**
+     * Tag builder &lt;txp:member_account&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_member_account()
+    {
+        return $this->tbSupport(array('class' => array('class', 'text')));
+    }
+
+    /**
+     * Tag builder &lt;txp:member_register_form&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_member_register_form()
+    {
+        return $this->tbSupport(array(
+            'phone' => array('support_tb_phone', 'yesno'),
+            'class' => array('class', 'text'),
+        ));
+    }
+
+    /**
+     * Tag builder &lt;txp:member_login_form&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_member_login_form()
+    {
+        return $this->tbSupport(array(
+            'return' => array('support_tb_return', 'text'),
+            'class'  => array('class', 'text'),
+        ));
+    }
+
+    /**
+     * Tag builder &lt;txp:member_reset_form&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_member_reset_form()
+    {
+        return $this->tbSupport(array('class' => array('class', 'text')));
+    }
+
+    /**
+     * Tag builder &lt;txp:member_resend_form&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_member_resend_form()
+    {
+        return $this->tbSupport(array('class' => array('class', 'text')));
+    }
+
+    /**
+     * Tag builder &lt;txp:member_profile_form&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_member_profile_form()
+    {
+        return $this->tbSupport(array(
+            'delete' => array('support_tb_delete', 'yesno'),
+            'class'  => array('class', 'text'),
+        ));
+    }
+
+    /**
+     * Tag builder &lt;txp:ticket_form&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_ticket_form()
+    {
+        $depts = array();
+
+        if (\Textpattern\Support\Schema::ready()) {
+            foreach (safe_rows('id, name', 'txp_ticket_dept', '1 ORDER BY ordinal, name') as $row) {
+                $depts[$row['id']] = $row['name'];
+            }
+        }
+
+        return $this->tbSupport(array(
+            'department' => array('support_tb_department', $depts),
+            'class'      => array('class', 'text'),
+        ));
+    }
+
+    /**
+     * Tag builder &lt;txp:ticket_list&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_ticket_list()
+    {
+        return $this->tbSupport(array(
+            'status' => array('status', array('all' => gTxt('support_tb_all'), 'open' => gTxt('support_tb_open'), 'closed' => gTxt('support_tb_closed'))),
+            'limit'  => array('limit', 'text'),
+            'class'  => array('class', 'text'),
+        ));
+    }
+
+    /**
+     * Tag builder &lt;txp:ticket_view&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_ticket_view()
+    {
+        return $this->tbSupport(array('class' => array('class', 'text')));
+    }
+
+    /**
+     * Tag builder &lt;txp:ticket_lookup_form&gt; tag.
+     *
+     * @since ReslexCMS 1.0
+     */
+
+    function tag_ticket_lookup_form()
+    {
+        return $this->tbSupport(array('class' => array('class', 'text')));
     }
 }

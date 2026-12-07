@@ -1049,7 +1049,7 @@ function panorama_viewer_region($rs, $can_edit)
         n.$viewer.
         n.tag(implode(n, $actions).$rethumb, 'div', array('class' => 'txp-panorama-actions')).
         graf(gTxt('panorama_spot_hint'), array('class' => 'txp-panorama-hint')).
-        n.tag('', 'code', array('id' => 'panorama-spot-output', 'class' => 'txp-panorama-output', 'aria-live' => 'polite')).
+        n.'<code'.join_atts(array('id' => 'panorama-spot-output', 'class' => 'txp-panorama-output', 'aria-live' => 'polite')).'></code>'.
         inputLabel(
             'panorama_tag',
             Txp::get('\Textpattern\UI\Input', 'panorama_tag', 'text', $tag)->setAtts(array(

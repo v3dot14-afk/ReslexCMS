@@ -269,6 +269,7 @@ function areas()
     $adminString = has_privs('admin.list') ? gTxt('tab_site_admin') : gTxt('tab_site_account');
 
     $areas['start'] = array(
+        gTxt('tab_dashboard') => 'dashboard',
     );
 
     $areas['content'] = array(
@@ -280,6 +281,13 @@ function areas()
         gTxt('tab_link')     => 'link',
         gTxt('tab_organise') => 'category',
         gTxt('tab_meta')     => 'meta',
+    );
+
+    $areas['helpdesk'] = array(
+        gTxt('tab_ticket')        => 'ticket',
+        gTxt('tab_chat')          => 'chat',
+        gTxt('tab_member')        => 'member',
+        gTxt('tab_support_setup') => 'support',
     );
 
     $areas['presentation'] = array(
