@@ -10,11 +10,14 @@ Icon?
 ehthumbs.db
 Thumbs.db
 /images/*
-/images/!.gitignore
+!/images/.htaccess
+!/images/thumb/
+/images/thumb/*
+!/images/thumb/.gitignore
 /files/*
-/files/!.htaccess
+!/files/.htaccess
 /themes/*
-/themes/!.htaccess
+!/themes/.htaccess
 *~
 
 # Development files  #

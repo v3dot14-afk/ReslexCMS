@@ -5,4 +5,5 @@
 /config.php
 /setup/.default.json
 /tmp/*
-/tmp/!.gitignore
+!/tmp/index.html
+!/tmp/index.php
