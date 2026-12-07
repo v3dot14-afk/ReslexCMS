@@ -976,7 +976,7 @@ function panorama_edit($message = '', $id = '')
 function panorama_viewer_region($rs, $can_edit)
 {
     $id = (int) $rs['id'];
-    $src = panorama_url($id, $rs['ext']).'?'.$rs['uDate'];
+    $src = panorama_viewer_url(panorama_url($id, $rs['ext'])).'?'.$rs['uDate'];
     $config = array(
         'id'            => $id,
         'src'           => $src,

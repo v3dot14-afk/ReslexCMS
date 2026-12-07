@@ -487,8 +487,15 @@
         });
 
         main.addEventListener('error', function () {
+            // The image could not be loaded: show the poster again instead
+            // of an empty (black) viewer.
             el.classList.remove('panorama-loading');
             el.classList.add('panorama-error');
+
+            if (poster) {
+                container.style.display = 'none';
+                poster.hidden = false;
+            }
         });
 
         main.addEventListener('enter-fade-start', function () {

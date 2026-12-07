@@ -137,7 +137,7 @@ class Panorama
     protected static function stop($p)
     {
         return array(
-            'src'           => $p['url'],
+            'src'           => panorama_viewer_url($p['url']),
             'title'         => (string) $p['title'],
             'little_planet' => (bool) $p['little_planet'],
             'view'          => array(
@@ -287,7 +287,7 @@ class Panorama
 
         $config = array(
             'id'            => (int) $p['id'],
-            'src'           => $p['url'],
+            'src'           => panorama_viewer_url($p['url']),
             'title'         => (string) $p['title'],
             'little_planet' => (bool) ($little_planet === '' ? $p['little_planet'] : $little_planet),
             'view'          => array(

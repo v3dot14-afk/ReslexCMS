@@ -1070,7 +1070,7 @@ If a form template needs processing (if it contains ReslexCMS tags), you must se
         ]]></item>
         <item id="support_guest_chat" title="Allow guests to chat"><![CDATA[
 <h2>Allow guests to chat</h2>
-<p>When off, only logged in members can use the chat.</p>
+<p>When off (the default), only logged in members can use the chat; guests see a prompt to log in or register. The offline chat form follows this setting too.</p>
         ]]></item>
         <item id="support_chat_offline" title="Offline chat messages become tickets"><![CDATA[
 <h2>Offline chat messages become tickets</h2>

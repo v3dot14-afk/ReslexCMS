@@ -1,5 +1,24 @@
 ReslexCMS Release Notes
 
+Unreleased
+
+* Fixed: panoramas showed a black rectangle instead of the image. Panolens
+  0.12.1 reads process.env (a Node.js object) in its image loader; in a
+  browser this threw before the image request was sent. The bundled
+  panolens.js is patched; scripts/patch-panolens.cjs re-applies the patch
+  after `npm run copy:panolens`. If the image still cannot be loaded, the
+  viewer shows the poster again instead of a black area.
+* Changed: the panorama viewer requests same-site images by a root-relative
+  URL (no cross-origin request when the site is opened under another host
+  name, e.g. an IDN/.рф domain in Punycode).
+* Fixed: with a database table prefix, Support > Chat listed no chats (the
+  dashboard counted them) and the departments list failed: subqueries
+  referred to the prefixed table name instead of its alias.
+* Changed: the chat is for registered members by default, like tickets: new
+  pref default "Allow guests to chat" = No; existing sites are switched to No
+  once (support schema 3). Guests see a prompt with log in and register
+  links; the offline chat form follows the same rule.
+
 ReslexCMS 0.1.0 (2026-12-06), first public pre-release,
 based on Textpattern CMS 4.9.3
 

@@ -90,12 +90,14 @@ function chat_is_away()
 
 function chat_rows()
 {
+    // safe_rows() selects FROM the prefixed table AS txp_chat: refer to the
+    // outer row by that name, not by safe_pfx('txp_chat').
     $m = safe_pfx('txp_chat_message');
 
     return safe_rows(
         Chat::$columns.",
-        (SELECT COUNT(*) FROM $m WHERE $m.chat_id = ".safe_pfx('txp_chat').".id AND $m.id > staff_seen AND $m.author_type = 'visitor') AS unread,
-        (SELECT body FROM $m WHERE $m.chat_id = ".safe_pfx('txp_chat').".id AND $m.author_type != 'system' ORDER BY $m.id DESC LIMIT 1) AS last_body",
+        (SELECT COUNT(*) FROM $m WHERE $m.chat_id = txp_chat.id AND $m.id > staff_seen AND $m.author_type = 'visitor') AS unread,
+        (SELECT body FROM $m WHERE $m.chat_id = txp_chat.id AND $m.author_type != 'system' ORDER BY $m.id DESC LIMIT 1) AS last_body",
         'txp_chat',
         "status != ".Chat::CLOSED." OR updated > NOW() - INTERVAL 7 DAY ORDER BY status = ".Chat::CLOSED.", status, updated DESC LIMIT 60"
     );

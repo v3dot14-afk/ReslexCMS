@@ -87,7 +87,7 @@ function support_list($message = '')
     $rows = '';
     $dept = array('id' => 0, 'name' => '', 'email' => '', 'description' => '', 'is_public' => 1, 'ordinal' => 0);
 
-    foreach (safe_rows("*, (SELECT COUNT(*) FROM $t WHERE $t.dept_id = ".safe_pfx('txp_ticket_dept').".id) AS tickets", 'txp_ticket_dept', '1 ORDER BY ordinal, name') as $row) {
+    foreach (safe_rows("*, (SELECT COUNT(*) FROM $t WHERE $t.dept_id = txp_ticket_dept.id) AS tickets", 'txp_ticket_dept', '1 ORDER BY ordinal, name') as $row) {
         if ((int) $row['id'] === $editDept) {
             $dept = $row;
         }

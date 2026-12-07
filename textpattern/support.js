@@ -355,6 +355,13 @@
             a.href = this.cfg.login;
             foot.appendChild(a);
 
+            if (this.cfg.register) {
+                var r = el('a', 'support-button support-button-secondary', this.t('chat_register'));
+                r.href = this.cfg.register;
+                foot.appendChild(document.createTextNode(' '));
+                foot.appendChild(r);
+            }
+
             return;
         }
 

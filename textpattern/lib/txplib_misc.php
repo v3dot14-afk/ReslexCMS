@@ -928,6 +928,36 @@ function panorama_url($id, $ext, $thumbnail = false)
 }
 
 /**
+ * Gets the address the panorama viewer loads an image from.
+ *
+ * Panolens loads images with XMLHttpRequest, which, unlike an img element,
+ * follows the same-origin policy: an absolute address built from the site
+ * URL fails when the page is opened under another form of the host name
+ * (www or not, http or https, a hosting alias). When the images are served
+ * from the site itself and the page is on the same host, a root-relative
+ * address is used.
+ *
+ * @param   string $url Absolute URL from panorama_url()
+ * @return  string
+ * @since   ReslexCMS 0.1.1
+ * @package Panorama
+ */
+
+function panorama_viewer_url($url)
+{
+    if (ihu !== hu || strpos($url, hu) !== 0) {
+        return $url;
+    }
+
+    // In the admin panel, the page may be on another host (multisite admin URL).
+    if (txpinterface === 'admin' && defined('ahu') && parse_url(ahu, PHP_URL_HOST) !== parse_url(hu, PHP_URL_HOST)) {
+        return $url;
+    }
+
+    return rhu.substr($url, strlen(hu));
+}
+
+/**
  * Gets a published panorama as an array.
  *
  * Without $id and $name, returns the current panorama of a

@@ -39,7 +39,7 @@ class Schema
      * Version of the support tables. Raise it when a table changes.
      */
 
-    const VERSION = '2';
+    const VERSION = '3';
 
     /**
      * Tables of the support system.
@@ -94,10 +94,27 @@ class Schema
 
         if ($ready) {
             self::seed();
+            self::migrate((int) get_pref('support_schema', 0));
             set_pref('support_schema', self::VERSION, 'support', PREF_HIDDEN, 'text_input', 0);
         }
 
         return $ready;
+    }
+
+    /**
+     * Updates data of an older support schema.
+     *
+     * @param int $from Previous schema version, 0 for a new install
+     */
+
+    protected static function migrate($from)
+    {
+        // 3: the chat is for registered members by default. Sites installed
+        // before got guest chat on; switch it off once (it can be turned on
+        // again in Preferences).
+        if ($from > 0 && $from < 3) {
+            safe_update('txp_prefs', "val = '0'", "name = 'support_guest_chat' AND user_name = ''");
+        }
     }
 
     /**

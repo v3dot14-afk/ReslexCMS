@@ -9,3 +9,4 @@
 /composer.json export-ignore
 /package.json export-ignore
 /phpcs.xml export-ignore
+/scripts export-ignore

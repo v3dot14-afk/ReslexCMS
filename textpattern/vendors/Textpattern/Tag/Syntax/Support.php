@@ -1124,16 +1124,17 @@ class Support
             'mode'     => $mode,
             'online'   => Chat::online(),
             'allowed'  => Chat::allowed(),
-            'offline'  => (bool) get_pref('support_chat_offline', 1) && ($member || get_pref('support_guest_tickets', 1)),
+            'offline'  => (bool) get_pref('support_chat_offline', 1) && Chat::allowed() && ($member || get_pref('support_guest_tickets', 1)),
             'member'   => $member ? $member['name'] : '',
             'login'    => Front::url(array('view' => 'login')),
+            'register' => get_pref('member_registration', 1) ? Front::url(array('view' => 'register')) : '',
             'labels'   => array(),
         ) + $extra;
 
         foreach (array(
             'chat_title', 'chat_online', 'chat_offline', 'chat_open', 'chat_close_panel', 'chat_intro', 'chat_offline_intro',
             'chat_name', 'chat_email', 'chat_email_optional', 'chat_message', 'chat_send', 'chat_start', 'chat_end', 'chat_new',
-            'chat_closed_notice', 'chat_login_required', 'chat_login', 'chat_offline_sent', 'chat_offline_open', 'chat_error',
+            'chat_closed_notice', 'chat_login_required', 'chat_login', 'chat_register', 'chat_offline_sent', 'chat_offline_open', 'chat_error',
             'chat_you', 'chat_leave_message',
         ) as $key) {
             $config['labels'][$key] = gTxt($key, array(), '');
@@ -1201,7 +1202,8 @@ class Support
         }
 
         if (!Chat::allowed()) {
-            return '<p class="support-message">'.gTxt('chat_login_required').' '.self::link(Front::url(array('view' => 'login')), gTxt('chat_login')).'</p>';
+            return '<p class="support-message">'.gTxt('chat_login_required').' '.self::link(Front::url(array('view' => 'login')), gTxt('chat_login')).
+                (get_pref('member_registration', 1) ? ' · '.self::link(Front::url(array('view' => 'register')), gTxt('chat_register')) : '').'</p>';
         }
 
         $member = Member::current();

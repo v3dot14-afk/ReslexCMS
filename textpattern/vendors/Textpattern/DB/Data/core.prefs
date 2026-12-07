@@ -800,7 +800,7 @@
         "position": "90"
     },
     "support_guest_chat": {
-        "val": "1",
+        "val": "0",
         "type": "0",
         "event": "support",
         "html": "yesnoradio",

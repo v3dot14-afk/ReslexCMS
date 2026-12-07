@@ -126,14 +126,15 @@ class Chat
     }
 
     /**
-     * Whether the visitor may chat: members always, guests when allowed.
+     * Whether the visitor may chat: members always, guests only when allowed
+     * (off by default).
      *
      * @return bool
      */
 
     public static function allowed()
     {
-        return self::enabled() && (Member::id() || get_pref('support_guest_chat', 1));
+        return self::enabled() && (Member::id() || get_pref('support_guest_chat', 0));
     }
 
     /**

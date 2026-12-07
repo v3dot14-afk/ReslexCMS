@@ -748,7 +748,7 @@ class Front
     protected static function chatPost($values, $page = '')
     {
         if (!Chat::allowed()) {
-            return array('error' => Chat::enabled() ? 'member_login_required' : 'chat_disabled');
+            return array('error' => Chat::enabled() ? 'chat_login_required' : 'chat_disabled');
         }
 
         if ($values['message'] === '') {
@@ -877,7 +877,7 @@ class Front
             'online'  => Chat::online(),
             'allowed' => Chat::allowed(),
             'member'  => $member ? $member['name'] : '',
-            'offline' => (bool) get_pref('support_chat_offline', 1),
+            'offline' => (bool) get_pref('support_chat_offline', 1) && Chat::allowed(),
             'chat'    => $chat ? array(
                 'id'       => (int) $chat['id'],
                 'status'   => (int) $chat['status'],
@@ -900,8 +900,9 @@ class Front
     {
         $member = Member::current();
 
-        if (!$member && !get_pref('support_guest_tickets', 1)) {
-            self::json(array('ok' => false, 'error' => gTxt('member_login_required')), 403);
+        // The offline form is part of the chat: it follows the chat access.
+        if (!Chat::allowed() || (!$member && !get_pref('support_guest_tickets', 1))) {
+            self::json(array('ok' => false, 'error' => gTxt('chat_login_required')), 403);
         }
 
         if (!Guard::throttle('ticket', $member ? 'm'.$member['id'] : Guard::ip(), $member ? 20 : 5, 3600)) {
