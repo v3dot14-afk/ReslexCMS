@@ -1,0 +1,62 @@
+# Builds the release archives and attaches them to the GitHub release.
+#
+# Runs when a release is published, or by hand for an existing tag.
+# Archives come from `git archive`, so files marked export-ignore in
+# .gitattributes (the .github directory, composer.json, phpcs.xml...) are
+# left out, and symlinks (sites/) are kept.
+
+name: Release archives
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, for example v0.1.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  archives:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+
+      - name: Check the version
+        run: |
+          version="${TAG#v}"
+          grep -q "^\$thisversion = '${version}';" textpattern/lib/constants.php \
+            || { echo "textpattern/lib/constants.php does not say ${version}"; exit 1; }
+
+      - name: Build archives
+        run: |
+          name="reslexcms-${TAG#v}"
+          mkdir -p dist
+          git archive --format=tar --prefix="${name}/" "${TAG}" | gzip -9n > "dist/${name}.tar.gz"
+          git archive --format=zip -9 --prefix="${name}/" -o "dist/${name}.zip" "${TAG}"
+          cd dist
+          sha256sum "${name}.tar.gz" "${name}.zip" > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Check the archive
+        run: |
+          name="reslexcms-${TAG#v}"
+          list=$(tar tzf "dist/${name}.tar.gz")
+          for f in index.php files/.htaccess images/.htaccess themes/.htaccess \
+                   textpattern/index.php textpattern/setup/index.php textpattern/checksums.txt; do
+            grep -qx "${name}/${f}" <<< "${list}" || { echo "missing ${f}"; exit 1; }
+          done
+          ! grep -q "^${name}/.github/" <<< "${list}"
+
+      - name: Attach to the release
+        run: gh release upload "${TAG}" dist/* --clobber --repo "${GITHUB_REPOSITORY}"

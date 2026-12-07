@@ -10,6 +10,9 @@ based on Textpattern CMS 4.9.3
   themes/.htaccess, images/thumb/ and textpattern/tmp/index.* were missing
   from the repository because of broken .gitignore negations inherited from
   Textpattern; release archives now contain them.
+* New: GitHub Actions workflow (.github/workflows/release.yml) builds the
+  .zip/.tar.gz release archives with SHA256SUMS and attaches them to the
+  published release.
 
 * Removed: plugin system (Plugins panel, txp_plugin table, plugin loading,
   register_tab()/register_page_extension(), <txp:if_plugin>, plugin prefs,
