@@ -85,6 +85,30 @@
     font-size: 1.5em;
 }
 
+/*
+ * Settings menu of the control bar (gear button). Panolens paints it light
+ * (#fafafa) without a text colour, so it inherited the white of .panorama:
+ * white text on white. Panolens sets the background inline on hover.
+ */
+.panorama .panorama-menu {
+    color: #1a1a1a;
+    font-family: inherit !important;
+    text-align: start;
+    line-height: 1.4;
+}
+
+.panorama .panorama-menu a,
+.panorama .panorama-menu a:hover,
+.panorama .panorama-menu a:focus {
+    color: #1a1a1a;
+    text-decoration: none;
+}
+
+.panorama .panorama-menu a:focus-visible {
+    outline: 2px solid #0057b8;
+    outline-offset: -2px;
+}
+
 @keyframes panorama-spin {
     to {
         transform: rotate(360deg);

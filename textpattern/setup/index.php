@@ -424,7 +424,7 @@ function step_getTxpLogin()
     check_config_txp(2);
 
     // Default admin-theme selector.
-    $core_themes = array('classic', 'hive', 'hiveneutral');
+    $core_themes = array('classic', 'gazette', 'hive', 'hiveneutral');
 
     $vals = \Textpattern\Admin\Theme::names(1);
 
@@ -436,7 +436,7 @@ function step_getTxpLogin()
 
     $theme_chooser = selectInput(
         'theme', $vals,
-        (empty($cfg['site']['admin_theme']) ? 'hive' : $cfg['site']['admin_theme']),
+        (empty($cfg['site']['admin_theme']) ? 'gazette' : $cfg['site']['admin_theme']),
         '', '', 'setup_admin_theme'
     );
 

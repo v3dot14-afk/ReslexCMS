@@ -337,6 +337,67 @@
      * Creates a panorama (or a little planet) from an image loader.
      */
 
+    /**
+     * Settings menu of the control bar: Panolens gives it a light background
+     * but no text colour (it inherited white from .panorama) and English
+     * texts. Adds a class for the stylesheet and translates the items.
+     */
+
+    var MENU_TEXTS = {
+        'Control': 'control',
+        'Mode': 'mode',
+        'Mouse': 'mouse',
+        'Touch': 'touch',
+        'Sensor': 'sensor',
+        'Normal': 'normal',
+        'Cardboard': 'cardboard',
+        'Stereoscopic': 'stereo'
+    };
+
+    function styleMenu(viewer, labels)
+    {
+        var widget = viewer && viewer.widget,
+            main = widget && widget.mainMenu,
+            menus = [];
+
+        if (!main || !main.querySelectorAll) {
+            return;
+        }
+
+        labels = labels && typeof labels === 'object' ? labels : {};
+        menus.push(main);
+
+        [].forEach.call(main.children, function (item) {
+            item.subMenu && menus.push(item.subMenu);
+        });
+
+        function translate(node)
+        {
+            var key = MENU_TEXTS[node.nodeValue.trim()];
+
+            if (key && typeof labels[key] === 'string' && labels[key] !== '') {
+                node.nodeValue = labels[key];
+            }
+        }
+
+        menus.forEach(function (menu) {
+            menu.classList.add('panorama-menu');
+            menu.setAttribute('role', 'menu');
+
+            [].forEach.call(menu.querySelectorAll('a'), function (item) {
+                item.setAttribute('role', 'menuitem');
+
+                [].forEach.call(item.childNodes, function (node) {
+                    if (node.nodeType === 3) {
+                        translate(node);
+                    } else if (node === item.selection && node.firstChild) {
+                        translate(node.firstChild);
+                    }
+                });
+            });
+        });
+    }
+
     function makePanorama(P, loader, planet)
     {
         var pano = planet ? new P.ImageLittlePlanet(loader.img) : new P.ImagePanorama(loader.img),
@@ -711,6 +772,8 @@
 
             return null;
         }
+
+        styleMenu(viewer, cfg.labels);
 
         // Panolens replaces a zero delay by 5 s.
         if (cfg.viewer.autoRotateActivationDuration !== undefined && viewer.options) {

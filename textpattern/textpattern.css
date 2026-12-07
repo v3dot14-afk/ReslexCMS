@@ -155,3 +155,35 @@
     }
 }
 */
+/* ReslexCMS: highlighted code fields (codeedit.js + PrismJS): pages, forms,
+   styles, tag builder output. The textarea keeps the focus and the caret; its
+   text is transparent above a coloured copy with the same metrics. */
+.txp-code-editor{--txp-code-digits:2;display:flex;align-items:stretch;width:100%;max-width:100%;position:relative}
+.txp-code-area{position:relative;flex:1 1 auto;min-width:0}
+.txp-code-highlight{position:absolute;inset:0;z-index:0;box-sizing:border-box;margin:0;overflow:hidden;white-space:pre;overflow-wrap:normal;word-break:normal;text-align:left;direction:ltr;pointer-events:none;-webkit-hyphens:none;hyphens:none}
+.txp-code-highlight code{display:inline-block;min-width:100%;box-sizing:border-box;margin:0;padding:0 3em 0 0;border:0;border-radius:0;background:none;color:inherit;font:inherit;line-height:inherit;letter-spacing:inherit;tab-size:inherit;white-space:pre}
+textarea.txp-code-input{position:relative;z-index:1;display:block;width:100%;white-space:pre;overflow:auto;overflow-wrap:normal;word-break:normal;background:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent;border-start-start-radius:0;border-end-start-radius:0}
+textarea.txp-code-input::selection{background:hsl(210 100% 50% / .28);color:transparent;-webkit-text-fill-color:transparent}
+textarea.txp-code-input::placeholder{color:var(--txp-form-placeholder);-webkit-text-fill-color:var(--txp-form-placeholder)}
+.txp-code-plain textarea.txp-code-input{color:inherit!important;-webkit-text-fill-color:currentColor}
+.txp-code-plain .txp-code-highlight code{visibility:hidden}
+.txp-code-lines{flex:none;position:relative;overflow:hidden;box-sizing:border-box;width:calc(var(--txp-code-digits) * 1ch + 1.4em);min-width:3.2ch;padding:0;border:1px solid var(--txp-border);border-inline-end:0;border-start-start-radius:.33rem;border-end-start-radius:.33rem;background:var(--txp-secondary-back);color:var(--txp-demoted-text);text-align:right;white-space:pre;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
+.txp-code-lines-in{position:absolute;top:0;right:.55em;left:.35em;will-change:transform}
+.txp-code-highlight .token.comment,.txp-code-highlight .token.prolog,.txp-code-highlight .token.doctype,.txp-code-highlight .token.cdata,.txp-code-colour .token.comment{color:var(--txp-prism-token-1)}
+.txp-code-highlight .token.punctuation,.txp-code-colour .token.punctuation{color:var(--txp-prism-token-1)}
+.txp-code-highlight .token.property,.txp-code-highlight .token.tag,.txp-code-highlight .token.symbol,.txp-code-colour .token.tag{color:var(--txp-prism-token-2)}
+.txp-code-highlight .token.attr-name,.txp-code-highlight .token.selector,.txp-code-highlight .token.string,.txp-code-highlight .token.char,.txp-code-highlight .token.builtin,.txp-code-colour .token.attr-name{color:var(--txp-prism-token-3)}
+.txp-code-highlight .token.number,.txp-code-highlight .token.boolean,.txp-code-highlight .token.constant,.txp-code-highlight .token.entity,.txp-code-highlight .token.operator,.txp-code-highlight .token.url{color:var(--txp-prism-token-4)}
+.txp-code-highlight .token.atrule,.txp-code-highlight .token.attr-value,.txp-code-highlight .token.keyword,.txp-code-colour .token.attr-value{color:var(--txp-prism-token-5)}
+.txp-code-highlight .token.function{color:var(--txp-prism-token-6)}
+.txp-code-highlight .token.important,.txp-code-highlight .token.variable,.txp-code-highlight .token.regex{color:var(--txp-prism-token-7)}
+.txp-code-highlight .token.txp>.token.tag,.txp-code-highlight .token.txp>.token.tag>.token.punctuation,.txp-code-colour .token.txp>.token.tag,.txp-code-colour .token.txp>.token.tag>.token.punctuation{color:var(--txp-prism-token-8)}
+.txp-code-highlight .token.txp .token.attr-value,.txp-code-colour .token.txp .token.attr-value{color:var(--txp-prism-token-5)}
+/* No bold or italic: the caret of the transparent textarea must stay over its letter. */
+.txp-code-highlight .token{font-weight:inherit!important;font-style:inherit!important}
+.txp-code-wrap .txp-code-lines{display:none}
+.txp-code-wrap .txp-code-highlight,.txp-code-wrap textarea.txp-code-input{white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-gutter:stable}
+.txp-code-wrap .txp-code-highlight code{display:inline;min-width:0;padding:0;white-space:inherit}
+.txp-code-wrap textarea.txp-code-input{border-start-start-radius:.33rem;border-end-start-radius:.33rem}
+#txp-tagbuilder-output{font-family:Menlo,Consolas,Monaco,'DejaVu Sans Mono',monospace}
+@media (max-width:47em){.txp-code-lines{display:none}textarea.txp-code-input{border-start-start-radius:.33rem;border-end-start-radius:.33rem}}

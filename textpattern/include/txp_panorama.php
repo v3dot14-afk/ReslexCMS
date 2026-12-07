@@ -1000,6 +1000,7 @@ function panorama_viewer_region($rs, $can_edit)
             'autoRotate'     => (bool) $rs['autorotate'],
             'controlButtons' => array('fullscreen', 'setting'),
         ),
+        'labels'        => \Textpattern\Tag\Syntax\Panorama::menuLabels(),
     );
 
     $poster = $rs['thumbnail']

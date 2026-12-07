@@ -150,6 +150,27 @@ class Panorama
     }
 
     /**
+     * Translated texts of the viewer settings menu (Panolens shows English).
+     *
+     * @return array key => text
+     */
+
+    public static function menuLabels()
+    {
+        $labels = array();
+
+        foreach (array('control', 'mode', 'mouse', 'touch', 'sensor', 'normal', 'cardboard', 'stereo') as $key) {
+            $text = gTxt('panorama_menu_'.$key);
+
+            if ($text !== '' && $text !== 'panorama_menu_'.$key) {
+                $labels[$key] = $text;
+            }
+        }
+
+        return $labels;
+    }
+
+    /**
      * Viewer assets (CSS and scripts), output once per page.
      *
      * @return string HTML
@@ -319,6 +340,7 @@ class Panorama
             'min_fov'       => $minFov,
             'max_fov'       => self::number($max_fov, 120, $minFov, 150),
             'start'         => $start,
+            'labels'        => self::menuLabels(),
         );
 
         if ($cfgSpots) {

@@ -1,0 +1,8 @@
+{
+  "title": "Gazette",
+  "txp-type": "textpattern-admin-theme",
+  "version": "0.2.1",
+  "description": "ReslexCMS admin theme in the style of the Rellex Gazette front-end theme (newspaper: paper, ink and red), based on Hive.",
+  "author": "ReslexCMS",
+  "author_uri": "https://github.com/v3dot14-afk/ReslexCMS"
+}

@@ -2,6 +2,19 @@ ReslexCMS Release Notes
 
 ReslexCMS 0.2.1 (unreleased)
 
+* New: admin-side theme "Gazette" (textpattern/admin-themes/gazette) in the
+  style of the Rellex Gazette site: paper, ink and red, serif headlines,
+  small capitals, double rules. It extends Hive and only restyles it. New
+  installations use it by default; existing sites can choose it in
+  Admin > Preferences. Instead of a dark mode the header has a B/W switch
+  shared with the site (localStorage key rellex_bw).
+* New: syntax highlighting with line numbers for the code fields of Pages,
+  Forms and Styles, the tag builder output and the panorama spot tag
+  (Prism: HTML, CSS, JavaScript, Textpattern tags). The field stays a plain
+  textarea under a highlighted layer (textpattern/codeedit.js).
+* Fixed: the Panolens settings (gear) menu in a panorama viewer showed white
+  text on a white background; the text is dark now and the menu is
+  translated (panorama_menu_* strings).
 * Fixed: <txp:panorama start="click"> started only when the small button
   itself was clicked; a click anywhere on the poster now starts the viewer
   (pointer cursor while idle). A viewer released because of the WebGL limit

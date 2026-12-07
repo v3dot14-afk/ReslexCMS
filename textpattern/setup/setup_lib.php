@@ -70,7 +70,7 @@ function setup_db($cfg = array())
 
     $siteurl = preg_replace('%^https?://%', '', $siteurl);
     $siteurl = str_replace(' ', '%20', $siteurl);
-    $theme_name = empty($cfg['site']['admin_theme']) ? 'hive' : $cfg['site']['admin_theme'];
+    $theme_name = empty($cfg['site']['admin_theme']) ? 'gazette' : $cfg['site']['admin_theme'];
 
     $Skin = Txp::get('Textpattern\Skin\Skin');
 
