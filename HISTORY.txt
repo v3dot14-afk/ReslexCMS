@@ -1,6 +1,10 @@
 ReslexCMS Release Notes
 
-Unreleased
+ReslexCMS 0.1.1 (2026-12-06), bug-fix pre-release
+
+Upgrade from 0.1.0: replace the files (keep textpattern/config.php, files/,
+images/ and themes/), do not run setup. The version and the support
+settings are updated on the first request.
 
 * Fixed: panoramas showed a black rectangle instead of the image. Panolens
   0.12.1 reads process.env (a Node.js object) in its image loader; in a
