@@ -3474,6 +3474,7 @@ class BuilderTags
             'mode',
             'control',
             'start',
+            'start_label',
             'class',
             'html_id',
         ));
@@ -3506,6 +3507,7 @@ class BuilderTags
                     'visible' => gTxt('panorama_start_visible'),
                     'click'   => gTxt('panorama_start_click'),
                 ), $start, true, '', 'panorama_start_mode'),
+                'panorama_start_label'   => $this->tbInput('start_label', $start_label, INPUT_REGULAR, 'panorama_start_label'),
                 'class'                  => $this->tbInput('class', $class, INPUT_REGULAR),
                 'html_id'                => $this->tbInput('html_id', $html_id, INPUT_REGULAR),
             )) .

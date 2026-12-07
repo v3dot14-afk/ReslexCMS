@@ -1,5 +1,32 @@
 ReslexCMS Release Notes
 
+ReslexCMS 0.2.1 (unreleased)
+
+* Fixed: <txp:panorama start="click"> started only when the small button
+  itself was clicked; a click anywhere on the poster now starts the viewer
+  (pointer cursor while idle). A viewer released because of the WebGL limit
+  (4 active viewers) or by stop() shows the button again and restarts on
+  click. New attribute start_label (also in the tag builder) sets the button
+  text; data-start-label is always present.
+* Fixed: little_planet and auto-rotation contradicted each other. Panolens
+  shows a little planet as a permanent projection: auto-rotation had no
+  effect on it, the initial yaw/pitch/fov were ignored and the visitor never
+  reached the normal view. little_planet is now an intro, as documented: the
+  planet is shown for a moment and unfolds within about 2.7 s into the start
+  view (yaw, pitch, fov); then the panorama is shown and auto-rotation starts
+  (after autorotate_delay). Any pointer, wheel or key input skips the intro.
+  The image is downloaded once for the planet and the panorama.
+* Fixed: autorotate_speed="0" and autorotate_delay="0" were replaced by the
+  Panolens defaults (speed 2, delay 5 s); speed 0 now turns auto-rotation off
+  and delay 0 starts it at once.
+* Fixed: several little planets on one page shared one shader state (zoom,
+  orientation), so one viewer changed another. Tour panoramas are never shown
+  as a little planet.
+* Changed: the editor preview plays the intro too; once the preview is
+  turned (or "Show this view" is pressed) its auto-rotation stops so the
+  chosen view stays put. "Use current view" pressed during the intro takes
+  the saved values.
+
 ReslexCMS 0.2.0 (2026-12-07), pre-release
 
 Upgrade from 0.1.x: replace the files (keep textpattern/config.php, files/,

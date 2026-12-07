@@ -521,7 +521,7 @@
     <li><strong>Pitch</strong> – vertical angle from −90 (down) to 90 (up); 0 is the horizon.</li>
     <li><strong>Field of view</strong> – zoom in degrees, 10–150; smaller values zoom in.</li>
 </ul>
-<p>Turn the preview to the desired view and press <strong>Use current view</strong>, then save. If the file contains Google Photo Sphere (GPano) XMP data, the initial view is taken from it on upload. <strong>Auto-rotate</strong> slowly turns an idle panorama; <strong>Little planet intro</strong> starts with a “tiny planet” projection that unfolds into the normal view.</p>
+<p>Turn the preview to the desired view and press <strong>Use current view</strong>, then save. If the file contains Google Photo Sphere (GPano) XMP data, the initial view is taken from it on upload. <strong>Auto-rotate</strong> slowly turns an idle panorama; <strong>Little planet intro</strong> starts with a “tiny planet” projection that unfolds within 2–3 seconds into the normal view with the initial yaw, pitch and field of view; auto-rotation starts after the intro. Any touch, scroll or key press skips the intro. The intro also plays in the preview; once you turn the preview, its auto-rotation stops so the view stays put.</p>
 <p>Ctrl+click (⌘+click on Mac) a point of the preview to get a <code>&lt;txp:panorama_spot /&gt;</code> tag with its coordinates.</p>
         ]]></item>
         <item id="replace_panorama" title="Replace panorama"><![CDATA[

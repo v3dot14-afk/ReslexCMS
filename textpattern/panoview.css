@@ -36,6 +36,11 @@
     display: none;
 }
 
+/* Not started (start="click") or released: the whole poster starts it. */
+.panorama-idle {
+    cursor: pointer;
+}
+
 .panorama-start {
     position: absolute;
     top: 50%;

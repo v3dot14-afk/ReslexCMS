@@ -139,7 +139,8 @@ class Panorama
         return array(
             'src'           => panorama_viewer_url($p['url']),
             'title'         => (string) $p['title'],
-            'little_planet' => (bool) $p['little_planet'],
+            // No little planet intro on tour transitions: only the first
+            // panorama of the viewer plays it.
             'view'          => array(
                 'yaw'   => (float) $p['view_yaw'],
                 'pitch' => (float) $p['view_pitch'],
@@ -282,6 +283,9 @@ class Panorama
         $control = in_array($control, array('orbit', 'gyro'), true) ? $control : 'orbit';
         $start = in_array($start, array('auto', 'visible', 'click'), true) ? $start : 'visible';
         $minFov = self::number($min_fov, 30, 10, 150);
+        $rotateSpeed = self::number($autorotate_speed, 2, -100, 100);
+        // A zero speed means no rotation (Panolens would use its default).
+        $autoRotate = (bool) ($autorotate === '' ? $p['autorotate'] : $autorotate) && $rotateSpeed != 0;
 
         $config = array(
             'id'            => (int) $p['id'],
@@ -306,8 +310,8 @@ class Panorama
                 'autoReticleSelect'            => (bool) $reticle_autoselect,
                 'viewIndicator'                => (bool) $indicator,
                 'indicatorSize'                => (int) self::number($indicator_size, 30, 10, 200),
-                'autoRotate'                   => (bool) ($autorotate === '' ? $p['autorotate'] : $autorotate),
-                'autoRotateSpeed'              => self::number($autorotate_speed, 2, -100, 100),
+                'autoRotate'                   => $autoRotate,
+                'autoRotateSpeed'              => $rotateSpeed,
                 'autoRotateActivationDuration' => (int) self::number($autorotate_delay, 5000, 0, 600000),
             ),
             'mode'          => $mode,
@@ -343,7 +347,8 @@ class Panorama
             'role'             => 'region',
             'aria-label'       => $title,
             'data-panorama'    => json_encode($config, TEXTPATTERN_JSON),
-            'data-start-label' => $start === 'click' ? $label : '',
+            // Also used to restart a viewer released over the WebGL limit.
+            'data-start-label' => $label,
         )).'>'.$posterHtml.'</div>';
 
         return ($assets ? self::viewerAssets() : '').$out;

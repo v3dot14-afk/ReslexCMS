@@ -30,7 +30,7 @@
  *
  *   {
  *     "id": 1, "src": "/images/panoramas/1.jpg", "title": "...",
- *     "little_planet": false,
+ *     "little_planet": false,   (true: little planet intro, see playIntro())
  *     "view":   {"yaw": 0, "pitch": 0, "fov": 60},
  *     "viewer": {Panolens.Viewer options, see VIEWER_OPTIONS},
  *     "mode":   "normal" | "cardboard" | "stereo",
@@ -39,7 +39,7 @@
  *     "start":  "auto" | "visible" | "click",
  *     "spots":  [{"yaw", "pitch", "text", "link", "url", "image", "scale",
  *                 "from", "animated"}, ...],
- *     "tour":   {"<id>": {"src", "title", "little_planet", "view"}, ...}
+ *     "tour":   {"<id>": {"src", "title", "view"}, ...}
  *   }
  *
  * Angles are degrees. yaw 0 is the centre of the equirectangular image,
@@ -59,6 +59,10 @@
     var DEG = Math.PI / 180,
         SPOT_RADIUS = 4500,
         ACTIVE_MAX = 4,
+        // Little planet intro: the planet is shown for INTRO_HOLD ms, then
+        // unfolds into the start view for INTRO_UNFOLD ms.
+        INTRO_HOLD = 900,
+        INTRO_UNFOLD = 1800,
         active = [],
         observer = null,
         MODES = {normal: 'NORMAL', cardboard: 'CARDBOARD', stereo: 'STEREO'},
@@ -254,6 +258,12 @@
             }
         });
 
+        // Panolens replaces 0 by its default speed: a zero speed means no rotation.
+        if (options.autoRotateSpeed === 0) {
+            options.autoRotate = false;
+            delete options.autoRotateSpeed;
+        }
+
         if (options.cameraFov === undefined && cfg.view.fov !== undefined) {
             options.cameraFov = number(cfg.view.fov, 60, 10, 150);
         }
@@ -275,24 +285,23 @@
     }
 
     /**
-     * Creates a panorama whose image is loaded by an img element.
+     * Loads a panorama image with an img element.
      *
      * Panolens' own loader (XMLHttpRequest + blob URL) is bypassed: it needs
      * CORS headers for any other host name form, and the loader of Panolens
      * 0.12.1 breaks in browsers (process.env) when an unpatched or cached
-     * copy of panolens.js is served. As with Panolens, the image is only
-     * requested when the panorama is entered.
+     * copy of panolens.js is served. The image is requested only when a
+     * panorama that uses it is entered; the little planet intro and the
+     * panorama share one request.
      */
 
-    function makePanorama(P, item)
+    function imageLoader(src)
     {
         var img = new window.Image(),
-            pano = item.little_planet ? new P.ImageLittlePlanet(img) : new P.ImagePanorama(img),
-            load = pano.load,
-            pending = [];
+            waiting = [];
 
         try {
-            if (new window.URL(item.src, window.location.href).origin !== window.location.origin) {
+            if (new window.URL(src, window.location.href).origin !== window.location.origin) {
                 img.crossOrigin = 'anonymous';
             }
         } catch (e) {
@@ -301,26 +310,184 @@
 
         img.decoding = 'async';
         img.addEventListener('load', function () {
-            pending.splice(0).forEach(function (self) {
-                load.call(self, img);
+            waiting.splice(0).forEach(function (w) {
+                w[0]();
             });
         });
         img.addEventListener('error', function () {
-            pending.splice(0).forEach(function (self) {
-                self.onError();
+            waiting.splice(0).forEach(function (w) {
+                w[1]();
             });
         });
 
-        pano.load = function () {
-            if (img.complete && img.naturalWidth) {
-                load.call(this, img);
-            } else {
-                pending.indexOf(this) === -1 && pending.push(this);
-                img.src || (img.src = item.src);
+        return {
+            img: img,
+            request: function (ok, fail) {
+                if (img.complete && img.src) {
+                    img.naturalWidth ? ok() : fail();
+                } else {
+                    waiting.push([ok, fail]);
+                    img.src || (img.src = src);
+                }
             }
+        };
+    }
+
+    /**
+     * Creates a panorama (or a little planet) from an image loader.
+     */
+
+    function makePanorama(P, loader, planet)
+    {
+        var pano = planet ? new P.ImageLittlePlanet(loader.img) : new P.ImagePanorama(loader.img),
+            load = pano.load,
+            busy = false;
+
+        // Panolens shares one uniforms object between all little planets
+        // (a shallow copy of the shader): every planet on the page would show
+        // the last loaded image.
+        if (planet && window.THREE.UniformsUtils) {
+            pano.material.uniforms = window.THREE.UniformsUtils.clone(pano.material.uniforms);
+        }
+
+        pano.load = function () {
+            var self = this;
+
+            if (busy) {
+                return;
+            }
+
+            busy = true;
+            loader.request(function () {
+                busy = false;
+                load.call(self, loader.img);
+            }, function () {
+                busy = false;
+                self.onError();
+            });
         };
 
         return pano;
+    }
+
+    /**
+     * Orients the little planet: the point of the sphere at yaw/pitch is shown
+     * at the centre, "up" of the screen points to the sky (or, looking
+     * straight down, to the yaw direction). Unlike Panolens' own planet
+     * (a mirror image) the result has the same handedness as the panorama,
+     * so the intro ends exactly in the panorama view.
+     */
+
+    function orientPlanet(planet, yaw, pitch, zoom)
+    {
+        var y = yaw * DEG,
+            p = pitch * DEG,
+            t = [Math.cos(p) * Math.cos(y), Math.cos(p) * Math.sin(y), Math.sin(p)],
+            u = [-Math.sin(p) * Math.cos(y), -Math.sin(p) * Math.sin(y), Math.cos(p)],
+            // r = u × t (screen x).
+            r = [u[1] * t[2] - u[2] * t[1], u[2] * t[0] - u[0] * t[2], u[0] * t[1] - u[1] * t[0]],
+            uniforms = planet.material.uniforms;
+
+        uniforms.transform.value.set(
+            r[0], u[0], -t[0], 0,
+            r[1], u[1], -t[1], 0,
+            r[2], u[2], -t[2], 0,
+            0, 0, 0, 1
+        );
+        uniforms.zoom.value = zoom;
+    }
+
+    function ease(k)
+    {
+        return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    }
+
+    /**
+     * Little planet intro: the panorama starts as a "tiny planet" that turns
+     * and unfolds into the start view (yaw, pitch, fov), then the regular
+     * panorama takes over. Auto-rotation starts after the intro; any user
+     * input skips the rest of the intro.
+     */
+
+    function playIntro(el)
+    {
+        var state = el._reslexPano;
+
+        if (!state || !state.planet || state.intro) {
+            return;
+        }
+
+        var planet = state.planet,
+            view = state.config.view,
+            yaw = number(view.yaw, 0, -180, 180),
+            pitch = number(view.pitch, 0, -90, 90),
+            fov = number(view.fov, 60, 10, 150),
+            half = planet.size * planet.ratio,
+            zoomStart = planet.material.uniforms.zoom.value || planet.size,
+            zoomEnd = half * Math.tan(fov * DEG / 4),
+            total = INTRO_HOLD + INTRO_UNFOLD,
+            begin = null,
+            intro = {frame: null};
+
+        function frame(now)
+        {
+            if (state.intro !== intro) {
+                return;
+            }
+
+            begin === null && (begin = now);
+
+            var elapsed = now - begin,
+                k = ease(Math.max(0, Math.min(1, (elapsed - INTRO_HOLD) / INTRO_UNFOLD))),
+                spin = 1 - Math.min(1, elapsed / total);
+
+            orientPlanet(
+                planet,
+                yaw - 120 * spin * spin,
+                -90 + (pitch + 90) * k,
+                zoomStart * Math.pow(zoomEnd / zoomStart, k)
+            );
+
+            if (elapsed >= total) {
+                finishIntro(el);
+            } else {
+                intro.frame = window.requestAnimationFrame(frame);
+            }
+        }
+
+        function skip()
+        {
+            finishIntro(el);
+        }
+
+        intro.skip = skip;
+        state.intro = intro;
+        orientPlanet(planet, yaw - 120, -90, zoomStart);
+
+        ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(function (type) {
+            state.container.addEventListener(type, skip, {passive: true});
+        });
+
+        intro.frame = window.requestAnimationFrame(frame);
+    }
+
+    function finishIntro(el)
+    {
+        var state = el && el._reslexPano,
+            intro = state && state.intro;
+
+        if (!intro) {
+            return;
+        }
+
+        state.intro = false;
+        intro.frame && window.cancelAnimationFrame(intro.frame);
+
+        ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(function (type) {
+            state.container.removeEventListener(type, intro.skip, {passive: true});
+        });
+
+        state.viewer.setPanorama(state.main);
     }
 
     function vector(yaw, pitch)
@@ -337,10 +504,6 @@
     function applyView(viewer, item, duration)
     {
         var view = item.view || {};
-
-        if (item.little_planet) {
-            return;
-        }
 
         if (view.fov !== undefined && viewer.setCameraFov) {
             viewer.setCameraFov(number(view.fov, 60, 10, 150));
@@ -421,6 +584,15 @@
         var viewer = state.viewer,
             output = el.getAttribute('data-output');
 
+        // The preview shows the auto-rotation, but once the editor turns the
+        // panorama to choose the start view, it must stay where it was put.
+        ['pointerdown', 'touchstart', 'wheel'].forEach(function (type) {
+            state.container.addEventListener(type, function () {
+                state.adminStill = true;
+                viewer.disableAutoRate && viewer.disableAutoRate();
+            }, {passive: true});
+        });
+
         viewer.addEventListener('position-output', function (e) {
             var point = e && e.position ? fromLocal(e.position.x, e.position.y, e.position.z) : null,
                 box = output ? document.getElementById(output) : null;
@@ -462,8 +634,17 @@
             return;
         }
 
+        var intro = !!state.intro;
+
+        intro && finishIntro(el);
+
         if (set) {
-            var view = currentView(state.viewer);
+            // Right after a skipped intro the camera is not turned yet.
+            var view = intro ? {
+                yaw: round(number(state.config.view.yaw, 0, -180, 180)),
+                pitch: round(number(state.config.view.pitch, 0, -90, 90)),
+                fov: round(number(state.config.view.fov, 60, 10, 150), 0)
+            } : currentView(state.viewer);
 
             if (view) {
                 setInput(el.getAttribute('data-yaw-input'), view.yaw);
@@ -476,6 +657,8 @@
                 pitch: number(getInput(el.getAttribute('data-pitch-input')), 0, -90, 90),
                 fov: number(getInput(el.getAttribute('data-fov-input')), 60, 10, 150)
             };
+            state.adminStill = true;
+            state.viewer.disableAutoRate && state.viewer.disableAutoRate();
             applyView(state.viewer, state.config, 600);
         }
     }
@@ -502,19 +685,24 @@
         var container = document.createElement('div'),
             poster = el.querySelector('.panorama-poster'),
             button = el.querySelector('.panorama-start'),
+            loader = imageLoader(cfg.src),
             panos = {},
             viewer,
-            main;
+            main,
+            planet = null,
+            autoRotate = false;
 
         container.className = 'panorama-viewer';
         el.appendChild(container);
         poster && (poster.hidden = true);
         button && (button.hidden = true);
+        el.classList.remove('panorama-idle');
         el.classList.add('panorama-loading');
 
         try {
             viewer = new P.Viewer(viewerOptions(cfg, container));
-            main = makePanorama(P, cfg);
+            main = makePanorama(P, loader, false);
+            planet = cfg.little_planet ? makePanorama(P, loader, true) : null;
         } catch (err) {
             container.parentNode && container.parentNode.removeChild(container);
             poster && (poster.hidden = false);
@@ -522,6 +710,18 @@
             el.classList.add('panorama-error');
 
             return null;
+        }
+
+        // Panolens replaces a zero delay by 5 s.
+        if (cfg.viewer.autoRotateActivationDuration !== undefined && viewer.options) {
+            viewer.options.autoRotateActivationDuration = Math.max(1, Math.round(number(cfg.viewer.autoRotateActivationDuration, 5000, 0, 600000)));
+        }
+
+        // During the intro the camera must not turn: auto-rotation starts when
+        // the panorama itself is entered.
+        if (planet && viewer.options && viewer.options.autoRotate) {
+            autoRotate = true;
+            viewer.disableAutoRate();
         }
 
         panos[String(cfg.id)] = main;
@@ -544,16 +744,29 @@
             }
         }
 
-        main.addEventListener('load', function () {
+        (planet || main).addEventListener('load', function () {
             el.classList.remove('panorama-loading');
         });
 
-        main.addEventListener('error', function () {
-            fail('image load error');
+        [main, planet].forEach(function (pano) {
+            pano && pano.addEventListener('error', function () {
+                fail('image load error');
+            });
         });
+
+        if (planet) {
+            planet.addEventListener('load', function () {
+                playIntro(el);
+            });
+        }
 
         main.addEventListener('enter-fade-start', function () {
             applyView(viewer, cfg, 0);
+
+            if (autoRotate) {
+                autoRotate = false;
+                el._reslexPano && el._reslexPano.adminStill || viewer.enableAutoRate();
+            }
         });
 
         Object.keys(cfg.tour).forEach(function (id) {
@@ -564,7 +777,7 @@
             }
 
             item.src = safeUrl(item.src);
-            panos[id] = makePanorama(P, item);
+            panos[id] = makePanorama(P, imageLoader(item.src), false);
             panos[id].addEventListener('enter-fade-start', function () {
                 applyView(viewer, item, 0);
             });
@@ -587,7 +800,9 @@
         }
 
         try {
-            // The first panorama added becomes the current one.
+            // The first panorama added becomes the current one: the little
+            // planet of the intro, if any, then the panorama and the tour.
+            planet && viewer.add(planet);
             viewer.add(main);
 
             Object.keys(panos).forEach(function (id) {
@@ -610,7 +825,7 @@
             viewer.enableControl(P.CONTROLS.DEVICEORIENTATION);
         }
 
-        el._reslexPano = {viewer: viewer, panoramas: panos, container: container, config: cfg};
+        el._reslexPano = {viewer: viewer, panoramas: panos, main: main, planet: planet, intro: false, container: container, config: cfg};
         active.push(el);
 
         // Browsers limit the number of WebGL contexts: release the oldest.
@@ -637,6 +852,11 @@
             return;
         }
 
+        if (state.intro) {
+            state.intro.frame && window.cancelAnimationFrame(state.intro.frame);
+            state.intro = false;
+        }
+
         try {
             state.viewer.destroy();
 
@@ -654,13 +874,18 @@
         var i = active.indexOf(el);
         i !== -1 && active.splice(i, 1);
 
-        var poster = el.querySelector('.panorama-poster'),
-            button = el.querySelector('.panorama-start');
+        var poster = el.querySelector('.panorama-poster');
 
         poster && (poster.hidden = false);
-        button && (button.hidden = false);
         el.classList.remove('panorama-loading');
+
+        // Released to stay within the WebGL context limit: offer a restart.
+        startButton(el).hidden = false;
     }
+
+    /**
+     * Shows the start button and makes the whole poster area clickable.
+     */
 
     function startButton(el)
     {
@@ -674,10 +899,24 @@
             el.appendChild(button);
         }
 
-        button.addEventListener('click', function (e) {
-            e.preventDefault();
-            start(el);
-        });
+        el.classList.add('panorama-idle');
+
+        if (!el._reslexPanoClick) {
+            el._reslexPanoClick = true;
+
+            // A click anywhere on the poster starts the viewer, not only on the
+            // button; clicks inside a running viewer are left to Panolens.
+            el.addEventListener('click', function (e) {
+                if (el._reslexPano || (e.target && e.target.closest && e.target.closest('.panorama-viewer'))) {
+                    return;
+                }
+
+                e.preventDefault();
+                start(el);
+            });
+        }
+
+        return button;
     }
 
     /**
