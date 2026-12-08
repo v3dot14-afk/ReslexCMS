@@ -23,8 +23,8 @@ ReslexCMS 0.2.1 (unreleased)
   (CVE-2024-45801, CVE-2024-47875, CVE-2024-48910); the build now uses the
   project's DOMPurify 3.5.1.
 * Fixed: the multisite admin (sites/site1/admin) lacked codeedit.js and
-  mdedit.js (404, no highlighting/editor); txp-multisite-sync.sh copies all
-  admin assets now.
+  mdedit.js (404, no highlighting/editor); they are symlinks to
+  textpattern/ now, like the other admin assets.
 * Changed: the Rellex theme uses a 24-hour Russian date format
   (%d %B %Y, %H:%M) instead of "%b %d, %I:%M %p"; error pages get a title
   ("Запрашиваемая страница не найдена · Реликс") and show "ошибка 404"
