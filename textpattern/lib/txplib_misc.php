@@ -1267,7 +1267,9 @@ function serverSet($thing)
 /**
  * Gets the client's IP address.
  *
- * Supports proxies and uses 'X_FORWARDED_FOR' HTTP header if deemed necessary.
+ * The X-Forwarded-For header is only used when the request comes from a
+ * trusted proxy (see is_trusted_proxy()), and then only the addresses added
+ * by trusted proxies are believed: the client cannot forge its address.
  *
  * @return  string
  * @package Network
@@ -1280,14 +1282,125 @@ function serverSet($thing)
 
 function remote_addr()
 {
-    $ip = serverSet('REMOTE_ADDR');
+    $ip = trim((string) serverSet('REMOTE_ADDR'));
+    $forwarded = (string) serverSet('HTTP_X_FORWARDED_FOR');
 
-    if (($ip == '127.0.0.1' || $ip == '::1' || $ip == '::ffff:127.0.0.1' || $ip == serverSet('SERVER_ADDR')) && serverSet('HTTP_X_FORWARDED_FOR')) {
-        $ips = explode(', ', serverSet('HTTP_X_FORWARDED_FOR'));
-        $ip = $ips[0];
+    if ($forwarded === '' || !is_trusted_proxy($ip)) {
+        return $ip;
+    }
+
+    // Each proxy appends the address it received the request from, so the
+    // list is read from the right. Everything left of the first untrusted
+    // address was written by the client and can be forged.
+    foreach (array_reverse(explode(',', $forwarded)) as $hop) {
+        $hop = trim($hop);
+
+        if (filter_var($hop, FILTER_VALIDATE_IP) === false) {
+            break;
+        }
+
+        $ip = $hop;
+
+        if (!is_trusted_proxy($hop)) {
+            break;
+        }
     }
 
     return $ip;
+}
+
+/**
+ * Tells whether an IP address belongs to a trusted reverse proxy.
+ *
+ * The local machine (loopback and SERVER_ADDR) is always trusted. More
+ * proxies, such as a CDN, are listed in the TXP_TRUSTED_PROXIES constant in
+ * config.php: comma-separated addresses or CIDR ranges.
+ *
+ * @param   string $ip The IP address
+ * @return  bool
+ * @package Network
+ * @since   ReslexCMS 0.2.1
+ */
+
+function is_trusted_proxy($ip)
+{
+    $ip = (string) $ip;
+
+    if ($ip === '' || filter_var($ip, FILTER_VALIDATE_IP) === false) {
+        return false;
+    }
+
+    $ranges = array('127.0.0.0/8', '::1/128', '::ffff:127.0.0.0/104');
+
+    if ($server = (string) serverSet('SERVER_ADDR')) {
+        $ranges[] = $server;
+    }
+
+    if (defined('TXP_TRUSTED_PROXIES')) {
+        $ranges = array_merge($ranges, do_list_unique((string) constant('TXP_TRUSTED_PROXIES')));
+    }
+
+    foreach ($ranges as $range) {
+        if (ip_in_range($ip, $range)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * Tells whether an IP address is in a range.
+ *
+ * @param   string $ip    The IP address (IPv4 or IPv6)
+ * @param   string $range A single address or a CIDR range, e.g. '10.0.0.0/8'
+ * @return  bool
+ * @package Network
+ * @since   ReslexCMS 0.2.1
+ */
+
+function ip_in_range($ip, $range)
+{
+    $range = trim((string) $range);
+    $bits = null;
+
+    if (strpos($range, '/') !== false) {
+        list($range, $bits) = explode('/', $range, 2);
+
+        if (!preg_match('/^\d{1,3}$/', $bits)) {
+            return false;
+        }
+
+        $bits = (int) $bits;
+    }
+
+    $ip = @inet_pton((string) $ip);
+    $net = @inet_pton($range);
+
+    if ($ip === false || $net === false || strlen($ip) !== strlen($net)) {
+        return false;
+    }
+
+    $max = strlen($ip) * 8;
+    $bits = $bits === null ? $max : $bits;
+
+    if ($bits > $max) {
+        return false;
+    }
+
+    $bytes = $bits >> 3;
+
+    if (substr($ip, 0, $bytes) !== substr($net, 0, $bytes)) {
+        return false;
+    }
+
+    if ($rest = $bits % 8) {
+        $mask = (0xff << (8 - $rest)) & 0xff;
+
+        return (ord($ip[$bytes]) & $mask) === (ord($net[$bytes]) & $mask);
+    }
+
+    return true;
 }
 
 /**
@@ -2365,7 +2478,9 @@ function txpMail($to_address, $subject, $body, $reply_to = null, $from = null)
 
     // Hard-coded fallback if $from email or publisher_email is invalid
     if (!is_valid_email($sender['email'])) {
-        $sender['email'] = "no-reply@" . get_pref("siteurl");
+        // Only the host of siteurl: no port, no path, no leading "www.".
+        $host = strtolower((string) parse_url('http://' . preg_replace('#^https?://#i', '', (string) get_pref('siteurl')), PHP_URL_HOST));
+        $sender['email'] = 'no-reply@' . preg_replace('/^www\./', '', $host);
     }
 
     if ($sender) {

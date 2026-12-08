@@ -486,6 +486,13 @@ Meta Store из ветки 5.0 (код 5.0 не переносился):
 - Зависимости: PHPMailer 7.4.1 (закрывает 8 advisories 6.12.0), DOMPurify 3.5.1,
   Textile 4.1.13 (релиз вместо dev-снимка), Leaflet 1.9.4 (BSD-2-Clause,
   проверен по SRI npm). Мёртвый код удалён.
+- Почта (0.2.1): журнал SMTP только в режиме debug и без текстов писем,
+  `textpattern/tmp/` закрыт, `X-Forwarded-For` принимается только от
+  доверенных прокси (`TXP_TRUSTED_PROXIES`), SMTP без шифрования — только
+  для localhost (или `SMTP_INSECURE`), пароль SMTP не выводится в
+  настройках, имена со ссылками отклоняются, лимит писем на адрес. На nginx
+  закройте каталог временных файлов: `location ^~ /textpattern/tmp/ { deny all; }`.
+  Подробно — в [AUDIT.md](AUDIT.md).
 
 ## Установка
 

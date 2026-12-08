@@ -223,8 +223,8 @@ class Ticket
     {
         $errors = array();
 
-        if ($data['name'] === '') {
-            $errors['name'] = 'member_name_required';
+        if ($error = Guard::nameError($data['name'])) {
+            $errors['name'] = $error;
         }
 
         if ($data['email'] === '' || strlen($data['email']) > 254 || !is_valid_email($data['email'])) {
@@ -493,6 +493,12 @@ class Ticket
                 '{link}'    => Notify::adminUrl('ticket', array('step' => 'ticket_view', 'id' => $ticket['id'])),
             ))
         );
+
+        // A guest can type any address: at most three confirmations an hour
+        // reach the same mailbox, so the form cannot be used to flood it.
+        if (!$ticket['member_id'] && !Guard::throttle('ticket_confirm', $ticket['email'], 3, 3600)) {
+            return;
+        }
 
         Notify::send($ticket['email'],
             Notify::txt('ticket_mail_new_subject', array('{number}' => $ticket['number'], '{subject}' => $ticket['subject'], '{site}' => $sitename)),

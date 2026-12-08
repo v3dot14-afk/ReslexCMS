@@ -128,6 +128,16 @@ function prefs_save()
         $post['siteurl'] = preg_replace('#^https?://#', '', rtrim($post['siteurl'], '/ '));
     }
 
+    // The SMTP password field is always empty: keep the stored password
+    // unless a new one is typed. Clearing the user name clears it too.
+    if (isset($post['smtp_pass']) && $post['smtp_pass'] === '') {
+        if (isset($post['smtp_user']) && trim($post['smtp_user']) === '') {
+            $post['smtp_pass'] = '';
+        } else {
+            unset($post['smtp_pass']);
+        }
+    }
+
     $theme_name = get_pref('theme_name');
 
     while ($a = nextRow($prefnames)) {
@@ -654,7 +664,14 @@ function smtp_handler($name, $val, $constraints = array())
             $ui = text_input($name, $val, $constraints);
             break;
         case 'smtp_pass':
-            $ui = Txp::get('\Textpattern\UI\Input', $name, 'password', $val)->setAtt('id', $name);
+            // The stored password is never sent to the browser. An empty
+            // field keeps it, see prefs_save().
+            $ui = Txp::get('\Textpattern\UI\Input', $name, 'password', '')
+                ->setAtts(array('id' => $name, 'autocomplete' => 'new-password'));
+
+            if ((string) $val !== '' || !$enabled) {
+                $ui->setAtt('placeholder', gTxt('smtp_pass_saved'));
+            }
             break;
         case 'smtp_port':
             // @todo: remove this and read constraints from prefs table.
@@ -668,6 +685,13 @@ function smtp_handler($name, $val, $constraints = array())
                 'none'                         => gTxt('none'),
             );
             $ui = Txp::get('\Textpattern\UI\Select', $name, $vals, $val)->setAtt('id', $name);
+
+            $sectype = defined('SMTP_SECTYPE') ? constant('SMTP_SECTYPE') : $val;
+            $host = defined('SMTP_HOST') ? constant('SMTP_HOST') : get_pref('smtp_host');
+
+            if ($sectype === 'none' && !\Textpattern\Mail\Adapter\SMTPMail::isInsecureAllowed($host)) {
+                $warning = graf(gTxt('smtp_sectype_none_warning'), array('class' => 'alert-block warning'));
+            }
     }
 
     if ($enabled === false) {
@@ -682,7 +706,7 @@ function smtp_handler($name, $val, $constraints = array())
         }
     }
 
-    return $ui;
+    return isset($warning) ? $ui.$warning : $ui;
 }
 
 /**

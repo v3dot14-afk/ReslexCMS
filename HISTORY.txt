@@ -2,6 +2,30 @@ ReslexCMS Release Notes
 
 ReslexCMS 0.2.1 (unreleased)
 
+* Security: the SMTP transcript (textpattern/tmp/txp_smtp.log) was written
+  in the default "testing" mode, contained whole messages (password reset,
+  email confirmation and ticket access links) and could be downloaded. It is
+  now written only in "debug" mode, without message headers and bodies, to
+  txp_smtp.log.php with an exit guard, rotated at 512 KB; the old file is
+  deleted. textpattern/tmp/ gets a deny-all .htaccess.
+* Security: remote_addr() trusted the first, client-supplied
+  X-Forwarded-For value behind a local proxy, so IP rate limits could be
+  bypassed. The header is now read from the right and only addresses added
+  by trusted proxies are believed; extra proxies (CDN) go in the new
+  TXP_TRUSTED_PROXIES constant (addresses or CIDR ranges).
+* Security: SMTP security method "none" no longer disables STARTTLS and
+  certificate checks for remote servers: plain text only for localhost or
+  with the new SMTP_INSECURE constant; STARTTLS is required when a user name
+  is set. The Preferences panel warns about it.
+* Security: the SMTP password is no longer printed into the Preferences
+  page; an empty field keeps it, clearing the user name removes it.
+* Security: visitor names with links, domains, "@" or markup characters are
+  refused (registration, profile, guest tickets and chats), so the forms
+  cannot be used to mail phishing links; invisible and bidi override
+  characters are stripped from form input. Guest ticket confirmations and
+  ticket access links: at most 3 an hour per address.
+* Fixed: the fallback sender address was no-reply@ + the full siteurl
+  (invalid when the site is in a subdirectory); now only the host is used.
 * New: Markdown text filter (USE_MARKDOWN = 3, Parsedown 1.8.0 with the
   three "?array" parameter types removed for PHP 5.6). Textpattern tags in
   Markdown are kept intact; restricted mode (comments) escapes HTML. New

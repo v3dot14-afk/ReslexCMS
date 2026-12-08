@@ -145,6 +145,36 @@ $txpcfg['client_flags'] = 0;
 
 // define('PROTOCOL', 'https://');
 
+/*
+ * Optional, advanced: reverse proxies or a CDN in front of the site.
+ * The X-Forwarded-For header is believed only when the request comes from a
+ * trusted proxy. The local machine (127.0.0.1, ::1, SERVER_ADDR) is always
+ * trusted; list other proxies here, comma-separated, as addresses or CIDR
+ * ranges. Without this, visitors behind a remote proxy all share its address
+ * and the rate limits of the login and contact forms apply to all of them.
+ */
+
+// define('TXP_TRUSTED_PROXIES', '10.0.0.0/8, 173.245.48.0/20, 2400:cb00::/32');
+
+/*
+ * Optional, advanced: SMTP settings that override the Preferences panel,
+ * so the password is not stored in the database.
+ */
+
+// define('SMTP_HOST', 'smtp.example.com');
+// define('SMTP_PORT', 587);
+// define('SMTP_USER', 'mailer@example.com');
+// define('SMTP_PASS', 'secret');
+// define('SMTP_SECTYPE', 'tls'); // 'ssl', 'tls' or 'none'
+
+/*
+ * Optional, advanced: allow an unencrypted SMTP connection to a remote server
+ * without certificate checks (security method "none"). Only for a trusted
+ * network: the password and messages travel as plain text.
+ */
+
+// define('SMTP_INSECURE', true);
+
 /**
  * Optional: Multi-Site setup:
  * Set HTTP address of Textpattern admin URL.

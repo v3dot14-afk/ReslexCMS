@@ -699,7 +699,12 @@ class Front
             return self::fail('ticket_lookup', array('form' => 'support_too_many'), $values);
         }
 
-        Ticket::sendAccessLink($values['email'], $values['ticket']);
+        // The reply is the same either way, so the limit per address does
+        // not reveal whether a ticket exists.
+        if (Guard::throttle('lookup_mail', $values['email'], 3, 3600)) {
+            Ticket::sendAccessLink($values['email'], $values['ticket']);
+        }
+
         self::redirect(self::url(array('view' => 'lookup')), array('ticket_lookup_sent'));
     }
 
@@ -769,8 +774,8 @@ class Front
         }
 
         if (!$member) {
-            if ($values['name'] === '') {
-                return array('error' => 'member_name_required', 'field' => 'name');
+            if ($error = Guard::nameError($values['name'])) {
+                return array('error' => $error, 'field' => 'name');
             }
 
             if ($values['email'] !== '' && !is_valid_email($values['email'])) {

@@ -948,11 +948,13 @@ If a form template needs processing (if it contains ReslexCMS tags), you must se
 <h2>SMTP host</h2>
 <p>To improve message deliverability and take advantage of routing email via an external service (such as SendGrid, AWS SES, Mailchimp, Mailgun, etc), specify the SMTP server here. Consult your SMTP provider to obtain this value.</p>
 <p>This value may be provided by defining an <code>SMTP_HOST</code> constant in <code>config.php</code>, in which case the value is greyed out in the Preferences panel.</p>
+<p>The unencrypted "none" option is only used as is for a server on the same machine (<code>localhost</code>). For a remote server STARTTLS with certificate checks is used, and it is required when a user name is set. The old behaviour (no encryption, no certificate checks) can be restored with the <code>SMTP_INSECURE</code> constant in <code>config.php</code>.</p>
         ]]></item>
         <item id="smtp_pass" title="SMTP password"><![CDATA[
 <h2>SMTP password</h2>
 <p>If your SMTP connection requires a password for the specified user name, provide it here. Consult the provider's documentation for details.</p>
 <p>Note: Although the password will not be displayed here, it <em>will</em> be stored in plaintext in the database prefs table. If you wish to increase security, you may define an <code>SMTP_PASS</code> constant in your <code>config.php</code> instead.</p>
+<p>The saved password is never sent to the browser, so the field is always empty. Leave it empty to keep the password; clear the user name to remove it.</p>
         ]]></item>
         <item id="smtp_port" title="SMTP port"><![CDATA[
 <h2>SMTP port</h2>

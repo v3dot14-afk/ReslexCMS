@@ -8,3 +8,4 @@
 /tmp/*
 !/tmp/index.html
 !/tmp/index.php
+!/tmp/.htaccess

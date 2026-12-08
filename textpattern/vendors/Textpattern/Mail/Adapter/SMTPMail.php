@@ -54,6 +54,37 @@ class SMTPMail implements \Textpattern\Mail\AdapterInterface
     protected $mailer;
 
     /**
+     * Name of the SMTP transcript file in the temporary directory.
+     *
+     * The .php extension and the exit header keep the file unreadable over
+     * HTTP even when the temporary directory is inside the web root.
+     */
+
+    const LOG_FILE = 'txp_smtp.log.php';
+
+    /**
+     * Transcript size, in bytes, after which the log is rotated.
+     */
+
+    const LOG_MAX_SIZE = 524288;
+
+    /**
+     * TRUE while the message body is being sent (after the 354 reply).
+     *
+     * @var bool
+     */
+
+    protected $inData = false;
+
+    /**
+     * TRUE once the body placeholder has been written to the log.
+     *
+     * @var bool
+     */
+
+    protected $bodyHidden = false;
+
+    /**
      * Constructor.
      */
 
@@ -96,30 +127,34 @@ class SMTPMail implements \Textpattern\Mail\AdapterInterface
             $this->mailer->isSMTP();
         }
 
-        // Not a good idea, but allow it.
-        if ($sectype === 'none') {
-            $this->mailer->SMTPAutoTLS = false;
-            $this->mailer->SMTPOptions = array(
-                'ssl' => array(
-                    'verify_peer'       => false,
-                    'verify_peer_name'  => false,
-                    'allow_self_signed' => true,
-                )
-            );
-        }
-
         $this->mailer->SMTPAuth = !empty($this->mailer->Username);
-        $this->mailer->Debugoutput = function($str, $level) {
-            file_put_contents(get_pref('tempdir').'/txp_smtp.log', gmdate('Y-m-d H:i:s'). "\t$level\t$str\n", FILE_APPEND | LOCK_EX);
-        };
 
-        $prod_status = get_pref('production_status');
-
-        if ($prod_status === 'debug') {
-            $this->mailer->SMTPDebug = 3;
-        } elseif ($prod_status === 'testing') {
-            $this->mailer->SMTPDebug = 2;
+        // No encryption selected. Plain text is only acceptable on the same
+        // machine or when explicitly allowed with SMTP_INSECURE in config.php;
+        // otherwise STARTTLS is used whenever the server offers it, with
+        // certificate checks, and is required before a password is sent.
+        if ($sectype === 'none') {
+            if (self::isInsecureAllowed($this->mailer->Host)) {
+                $this->mailer->SMTPAutoTLS = false;
+                $this->mailer->SMTPOptions = array(
+                    'ssl' => array(
+                        'verify_peer'       => false,
+                        'verify_peer_name'  => false,
+                        'allow_self_signed' => true,
+                    )
+                );
+            } elseif ($this->mailer->SMTPAuth) {
+                $this->mailer->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+            } else {
+                $this->mailer->SMTPAutoTLS = true;
+            }
         }
+
+        // The SMTP transcript is only written in debug mode and never
+        // contains message bodies (they carry password reset links).
+        $this->mailer->Debugoutput = array($this, 'debugLog');
+        $this->mailer->SMTPDebug = get_pref('production_status') === 'debug' ? 3 : 0;
+        self::removeLegacyLog();
 
         if (IS_WIN) {
             if ($this->mailer->Host) {
@@ -344,6 +379,93 @@ class SMTPMail implements \Textpattern\Mail\AdapterInterface
         }
 
         return $this;
+    }
+
+    /**
+     * Tells whether an unencrypted SMTP connection is acceptable.
+     *
+     * TRUE for a mail server on the same machine or when SMTP_INSECURE is
+     * defined in config.php.
+     *
+     * @param  string $host SMTP host
+     * @return bool
+     */
+
+    public static function isInsecureAllowed($host)
+    {
+        if (defined('SMTP_INSECURE') && constant('SMTP_INSECURE')) {
+            return true;
+        }
+
+        $host = strtolower(trim((string) $host));
+        $host = preg_replace('#^[a-z]+://#', '', $host);
+        $host = preg_replace('#:\d+$#', '', $host);
+        $host = trim($host, '[]');
+
+        return $host === 'localhost' || $host === '::1' || strpos($host, '127.') === 0;
+    }
+
+    /**
+     * Writes a line of the SMTP transcript, hiding the message body.
+     *
+     * Used as PHPMailer's Debugoutput callback.
+     *
+     * @param string $str   Debug message
+     * @param int    $level Debug level
+     */
+
+    public function debugLog($str, $level)
+    {
+        $str = rtrim((string) $str);
+
+        if (strpos($str, 'SERVER -> CLIENT:') === 0) {
+            $this->inData = (bool) preg_match('/^SERVER -> CLIENT: 354\b/', $str);
+            $this->bodyHidden = false;
+        } elseif ($this->inData && strpos($str, 'CLIENT -> SERVER:') === 0) {
+            if ($this->bodyHidden) {
+                return;
+            }
+
+            $this->bodyHidden = true;
+            $str = 'CLIENT -> SERVER: [message headers and body hidden]';
+        }
+
+        $dir = rtrim((string) get_pref('tempdir'), '/\\');
+
+        if ($dir === '' || !is_dir($dir) || !is_writable($dir)) {
+            return;
+        }
+
+        $file = $dir.DS.self::LOG_FILE;
+
+        clearstatcache(true, $file);
+
+        if (is_file($file) && filesize($file) > self::LOG_MAX_SIZE) {
+            @rename($file, $dir.DS.'txp_smtp.log.1.php');
+        }
+
+        if (!is_file($file)) {
+            @file_put_contents($file, "<?php exit; ?>\n", LOCK_EX);
+        }
+
+        $str = str_replace(array("\r", "\n"), ' ', $str);
+        @file_put_contents($file, gmdate('Y-m-d H:i:s')."\t".intval($level)."\t".$str."\n", FILE_APPEND | LOCK_EX);
+    }
+
+    /**
+     * Deletes the transcript left by older versions.
+     *
+     * It was a plain text file that could be downloaded and held full
+     * messages, password reset links included.
+     */
+
+    protected static function removeLegacyLog()
+    {
+        $dir = rtrim((string) get_pref('tempdir'), '/\\');
+
+        if ($dir !== '' && is_file($dir.DS.'txp_smtp.log')) {
+            @unlink($dir.DS.'txp_smtp.log');
+        }
     }
 
     /**

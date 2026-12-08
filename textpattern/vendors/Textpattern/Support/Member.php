@@ -260,8 +260,8 @@ class Member
     {
         $errors = array();
 
-        if (!isset($data['name']) || $data['name'] === '') {
-            $errors['name'] = 'member_name_required';
+        if ($error = Guard::nameError(isset($data['name']) ? $data['name'] : '')) {
+            $errors['name'] = $error;
         }
 
         if (isset($data['email']) && ($data['email'] === '' || strlen($data['email']) > 254 || !is_valid_email($data['email']))) {

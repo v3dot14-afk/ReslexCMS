@@ -57,6 +57,22 @@ class Guard
     const HONEYPOT = 'support_website';
 
     /**
+     * Invisible characters removed from single-line values: zero-width
+     * spaces, direction marks and bidi overrides (used to disguise links and
+     * file names), the byte order mark and the soft hyphen.
+     */
+
+    const INVISIBLE = '/[\x{00AD}\x{200B}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2060}\x{2066}-\x{2069}\x{FEFF}]+/u';
+
+    /**
+     * Links, email addresses and markup in a name: a URL scheme, "www.",
+     * the characters < > @ / \ or a domain with a common TLD (example.com,
+     * t.me, bit.ly, сайт.рф).
+     */
+
+    const NAME_LINK = '~[<>@/\\\\]|:\s*//|www\s*\.|[\p{L}\p{N}]\s*\.\s*(?:com|net|org|info|biz|ru|su|ua|by|kz|uz|io|me|ly|to|cc|co|tk|ml|ga|cf|gq|xyz|top|site|online|shop|store|pro|club|app|dev|link|click|live|website|space|fun|icu|рф|рус|сайт|онлайн|орг|ком)(?![\p{L}\p{N}])~iu';
+
+    /**
      * CSRF cookie value of this request.
      *
      * @var string|null
@@ -327,8 +343,35 @@ class Guard
     {
         $value = is_string($value) && mb_check_encoding($value, 'UTF-8') ? $value : '';
         $value = trim((string) preg_replace('/[\x00-\x1f\x7f]+/u', ' ', $value));
+        $value = trim((string) preg_replace(self::INVISIBLE, '', $value));
 
         return mb_substr($value, 0, $max, 'UTF-8');
+    }
+
+    /**
+     * Checks a person's name typed by a visitor.
+     *
+     * Names end up in emails sent to addresses that are not verified yet
+     * ("Hello, {name}"), so links, email addresses and markup characters are
+     * refused: the form must not be usable to mail phishing links.
+     *
+     * @param  string $name Cleaned name, see line()
+     * @return string Error string name, '' when the name is fine
+     */
+
+    public static function nameError($name)
+    {
+        $name = (string) $name;
+
+        if ($name === '') {
+            return 'member_name_required';
+        }
+
+        if (preg_match(self::NAME_LINK, $name)) {
+            return 'member_name_invalid';
+        }
+
+        return '';
     }
 
     /**
@@ -344,6 +387,7 @@ class Guard
         $value = is_string($value) && mb_check_encoding($value, 'UTF-8') ? $value : '';
         $value = str_replace(array("\r\n", "\r"), "\n", $value);
         $value = preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+/u', '', $value);
+        $value = preg_replace('/[\x{202A}-\x{202E}\x{2066}-\x{2069}]+/u', '', (string) $value);
 
         return trim(mb_substr((string) $value, 0, $max, 'UTF-8'));
     }
