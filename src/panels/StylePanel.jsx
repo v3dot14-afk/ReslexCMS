@@ -1,0 +1,196 @@
+// Style panel — visual CSS editing with responsive breakpoints and hover state.
+import React, { useState } from 'react';
+import { useStore, updateNode, setUi } from '../store.js';
+import { findNode, BREAKPOINTS, pathTo } from '../model.js';
+import { STYLE_GROUPS, GOOGLE_FONTS } from '../data/styleData.js';
+
+function activePageOf(st) {
+  return st.project?.pages.find((p) => p.id === st.project.activePageId) || st.project?.pages[0] || null;
+}
+
+export default function StylePanel() {
+  const st = useStore();
+  const page = activePageOf(st);
+  const node = page && st.ui.selectedId ? findNode(page.root, st.ui.selectedId) : null;
+  const bp = st.ui.styleBp;
+  const pseudo = st.ui.stylePseudo;
+
+  if (!node || (node.text && !node.tag)) {
+    return (
+      <div className="panel">
+        <div className="panel-scroll">
+          <div className="opt-none">
+            <i className="bi bi-palette"></i>
+            <div className="fw-semibold">No element selected</div>
+            <div className="text-secondary small">Select an element to edit its styles visually. Everything you change lands in styles.css.</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const styles = node.styles || { base: {}, hover: {}, sm: {}, md: {}, lg: {}, xl: {}, xxl: {} };
+  const current = pseudo === 'hover' ? (styles.hover || {}) : (styles[bp] || {});
+
+  const setProp = (prop, value) => {
+    updateNode(node.id, (n) => {
+      n.styles = n.styles || { base: {}, hover: {}, sm: {}, md: {}, lg: {}, xl: {}, xxl: {} };
+      const bucket = pseudo === 'hover' ? (n.styles.hover = n.styles.hover || {}) : (n.styles[bp] = n.styles[bp] || {});
+      if (value === '' || value == null) delete bucket[prop];
+      else bucket[prop] = value;
+    }, { label: `Style ${prop}`, coalesce: `style-${node.id}-${bp}-${pseudo}-${prop}` });
+  };
+
+  const clearAll = () => {
+    updateNode(node.id, (n) => {
+      if (pseudo === 'hover') n.styles.hover = {};
+      else n.styles[bp] = {};
+    }, { label: 'Clear styles' });
+  };
+
+  const inherited = bp !== 'base';
+
+  return (
+    <div className="panel panel-style">
+      <div className="style-toolbar">
+        <div className="bp-tabs" role="tablist">
+          {BREAKPOINTS.map((b) => (
+            <button
+              key={b.key}
+              className={bp === b.key ? 'is-active' : ''}
+              title={b.key === 'base' ? 'All viewports' : `min-width: ${b.min}px`}
+              onClick={() => setUi({ styleBp: b.key })}
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
+        <div className="pseudo-tabs">
+          <button className={pseudo === 'base' ? 'is-active' : ''} onClick={() => setUi({ stylePseudo: 'base' })}>Base</button>
+          <button className={pseudo === 'hover' ? 'is-active' : ''} onClick={() => setUi({ stylePseudo: 'hover' })}>:hover</button>
+        </div>
+      </div>
+
+      <div className="style-current">
+        <code>{node.tag}{node.attrs?.id ? '#' + node.attrs.id : ''}{node.class ? '.' + node.class.trim().split(/\s+/)[0] : ''}</code>
+        <span className="style-bp-chip">{pseudo === 'hover' ? ':hover' : bp === 'base' ? 'all sizes' : `≥ ${BREAKPOINTS.find((b) => b.key === bp).min}px`}</span>
+        {inherited && <span className="style-inherit-note">editing {bp} override</span>}
+        <button className="style-clear-btn" onClick={clearAll} title="Clear styles at this breakpoint">Clear</button>
+      </div>
+
+      <div className="panel-scroll">
+        {STYLE_GROUPS.map((g) => (
+          <StyleGroup
+            key={g.key}
+            group={g}
+            values={current}
+            inheritedValues={bp !== 'base' ? (styles.base || {}) : null}
+            onSet={setProp}
+          />
+        ))}
+        <div className="style-footer-note small text-secondary">
+          Styles are written to <code>styles.css</code> automatically and export with your site.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StyleGroup({ group, values, inheritedValues, onSet }) {
+  const [open, setOpen] = useState(group.key === 'typography' || group.key === 'spacing');
+  return (
+    <div className="opt-section">
+      <button className="opt-section-head" onClick={() => setOpen(!open)}>
+        <i className={`bi bi-chevron-right twisty ${open ? 'open' : ''}`}></i>
+        <i className={`bi ${group.icon}`}></i>
+        {group.name}
+        {countSet(group, values) > 0 && <span className="style-count">{countSet(group, values)}</span>}
+      </button>
+      {open && (
+        <div className="opt-section-body">
+          {group.props.map((p) => (
+            <PropRow
+              key={p.key}
+              prop={p}
+              value={values[p.key] ?? ''}
+              placeholder={inheritedValues ? inheritedValues[p.key] ?? '' : ''}
+              onChange={(v) => onSet(p.key, v)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function countSet(group, values) {
+  return group.props.filter((p) => values[p.key] != null && values[p.key] !== '').length;
+}
+
+function PropRow({ prop, value, placeholder, onChange }) {
+  if (prop.type === 'multi') {
+    return <MultiProp prop={prop} value={value} onChange={onChange} />;
+  }
+  return (
+    <div className="style-row">
+      <span className="style-name" title={prop.key}>{prop.label}</span>
+      <div className="style-input-wrap">
+        {prop.type === 'select' ? (
+          <select className="form-select form-select-sm" value={value} onChange={(e) => onChange(e.target.value)}>
+            <option value="">{placeholder || '—'}</option>
+            {prop.options.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+        ) : prop.type === 'color' ? (
+          <div className="color-input">
+            <input type="color" className="color-swatch"
+              value={toHex(value)}
+              onChange={(e) => onChange(e.target.value)} />
+            <input className="form-control form-control-sm" value={value} placeholder={placeholder || '#000000'}
+              onChange={(e) => onChange(e.target.value)} />
+            {value && <button className="style-x" onClick={() => onChange('')}><i className="bi bi-x"></i></button>}
+          </div>
+        ) : (
+          <div className="style-text-wrap">
+            <input
+              className="form-control form-control-sm"
+              value={value}
+              placeholder={placeholder || prop.placeholder || ''}
+              onChange={(e) => onChange(e.target.value)}
+            />
+            {value && <button className="style-x" onClick={() => onChange('')}><i className="bi bi-x"></i></button>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const SPACING_PROPS = ['margin', 'padding'];
+
+function MultiProp({ prop, value, onChange }) {
+  // value like "16px 20px" — we edit side inputs using shorthand-ish fields:
+  // top right bottom left as individual custom props is complex; instead edit shorthand directly
+  return (
+    <div className="style-row">
+      <span className="style-name">{prop.label}</span>
+      <div className="style-input-wrap">
+        <input
+          className="form-control form-control-sm"
+          value={value}
+          placeholder="e.g. 16px 24px  or  16px 24px 32px 40px"
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {value && <button className="style-x" onClick={() => onChange('')}><i className="bi bi-x"></i></button>}
+      </div>
+    </div>
+  );
+}
+
+function toHex(v) {
+  if (!v) return '#ffffff';
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) return v;
+  if (/^#[0-9a-fA-F]{3}$/.test(v)) {
+    return '#' + v.slice(1).split('').map((c) => c + c).join('');
+  }
+  return '#ffffff';
+}

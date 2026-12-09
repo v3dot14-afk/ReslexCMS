@@ -1,0 +1,41 @@
+{
+  "name": "reslex-studio",
+  "version": "1.0.0",
+  "description": "Reslex Studio — online visual Bootstrap website builder (Bootstrap Studio analog)",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "test": "vite-node scripts/smoke.mjs",
+    "test:browser": "node scripts/browser-check.mjs",
+    "test:export": "node scripts/export-test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/v3dot14-afk/ReslexCMS.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/v3dot14-afk/ReslexCMS/issues"
+  },
+  "homepage": "https://github.com/v3dot14-afk/ReslexCMS#readme",
+  "dependencies": {
+    "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.2",
+    "bootswatch": "^5.3.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.0.1",
+    "puppeteer-core": "^26.0.0",
+    "vite": "^8.4.2",
+    "vite-node": "^6.0.0"
+  },
+  "type": "module"
+}
