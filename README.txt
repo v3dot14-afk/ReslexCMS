@@ -1,4 +1,4 @@
-ReslexCMS 0.2.0 (based on Textpattern CMS 4.9.3)
+ReslexCMS 0.2.1 (based on Textpattern CMS 4.9.3)
 
 Released under the GNU General Public License.
 See LICENSE.txt for terms and conditions.
@@ -13,8 +13,9 @@ See textpattern/lib/LICENSE-BSD-3.txt for terms and conditions.
 == About ==
 
 ReslexCMS is a content management system based on Textpattern CMS 4.9.3.
-It is free and open source. 0.2.0 is a pre-release with the new
-front-end theme; 0.1.0 was the first public pre-release.
+It is free and open source. 0.2.1 is a pre-release with the Markdown /
+visual editor, the Gazette admin theme and mail security fixes; 0.1.0 was
+the first public pre-release.
 
 Differences from Textpattern 4.9.3:
 

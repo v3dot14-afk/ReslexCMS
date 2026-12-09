@@ -52,7 +52,7 @@ jobs:
         run: |
           name="reslexcms-${TAG#v}"
           list=$(tar tzf "dist/${name}.tar.gz")
-          for f in index.php files/.htaccess images/.htaccess themes/.htaccess \
+          for f in index.php files/.htaccess images/.htaccess themes/.htaccess textpattern/tmp/.htaccess \
                    textpattern/index.php textpattern/setup/index.php textpattern/checksums.txt; do
             grep -qx "${name}/${f}" <<< "${list}" || { echo "missing ${f}"; exit 1; }
           done

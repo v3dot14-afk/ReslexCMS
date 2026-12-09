@@ -1,6 +1,15 @@
 ReslexCMS Release Notes
 
-ReslexCMS 0.2.1 (unreleased)
+ReslexCMS 0.2.1 (2026-12-09), pre-release
+
+Upgrade from 0.2.0: replace the files (keep textpattern/config.php, files/,
+images/ and themes/), do not run setup. Then open Admin > Languages and
+update English and Russian: the new interface strings are not loaded
+automatically. On nginx, deny access to /textpattern/tmp/ (the bundled
+.htaccess only works on Apache). Behind a CDN or another remote proxy, list
+its addresses in TXP_TRUSTED_PROXIES (see config-dist.php). If mail is sent
+through a remote SMTP server with security method "none" and a user name,
+it now requires STARTTLS: choose SSL/TLS, or define SMTP_INSECURE.
 
 * Security: the SMTP transcript (textpattern/tmp/txp_smtp.log) was written
   in the default "testing" mode, contained whole messages (password reset,
