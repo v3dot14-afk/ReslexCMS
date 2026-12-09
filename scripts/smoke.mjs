@@ -428,6 +428,54 @@ async function main() {
   await new Promise((r) => setTimeout(r, 30));
   ok(document.querySelector('.right-body .panel') && (document.querySelector('.panel-style') || document.body.textContent.includes('No element selected')), 'style panel renders');
 
+  /* ---------------------------------------------------------- templates */
+  const { TEMPLATES: ALL_TEMPLATES, templateByKey } = await import('../src/data/templates.js');
+  const { THEMES: ALL_THEMES, GOOGLE_FONTS: ALL_FONTS } = await import('../src/data/styleData.js');
+  const fontSet = new Set(ALL_FONTS);
+  const themeSet = new Set(ALL_THEMES.map((t) => t.key));
+
+  ok(ALL_TEMPLATES.length >= 50, `at least 50 starter templates (got ${ALL_TEMPLATES.length})`);
+  ok(new Set(ALL_TEMPLATES.map((t) => t.category)).size >= 10,
+    `at least 10 categories (got ${new Set(ALL_TEMPLATES.map((t) => t.category)).size})`);
+
+  const tkeys = new Set(); let dupKey = '';
+  const tnames = new Set(); let dupName = '';
+  for (const t of ALL_TEMPLATES) {
+    if (tkeys.has(t.key)) dupKey = t.key;
+    if (tnames.has(t.name)) dupName = t.name;
+    tkeys.add(t.key); tnames.add(t.name);
+  }
+  ok(!dupKey, `template keys unique${dupKey ? ' (dup: ' + dupKey + ')' : ''}`);
+  ok(!dupName, `template names unique${dupName ? ' (dup: ' + dupName + ')' : ''}`);
+
+  for (const legacy of ['blank', 'landing', 'portfolio', 'store', 'blog-cms']) {
+    ok(!!templateByKey(legacy), `legacy template preserved: ${legacy}`);
+  }
+
+  let tPages = 0, badPages = [], badHandlers = [], badUrls = [],
+    badThemes = [], badFonts = [], badSlugs = [], badTitles = [];
+  for (const t of ALL_TEMPLATES) {
+    if (!themeSet.has(t.theme)) badThemes.push(`${t.key}:${t.theme}`);
+    if (t.font && !fontSet.has(t.font)) badFonts.push(`${t.key}:${t.font}`);
+    for (const p of t.pages) {
+      tPages++;
+      if (!p.slug || !/^[a-z0-9-]+(\.html)?$/.test(p.slug)) badSlugs.push(`${t.key}:${p.slug}`);
+      if (!p.title) badTitles.push(t.key);
+      try { model.parseHtml(p.html, new Set()); } catch (e) { badPages.push(`${t.key}/${p.slug}: ${e.message}`); }
+      if (/\son[a-z]+\s*=/.test(p.html)) badHandlers.push(`${t.key}/${p.slug}`);
+      if (/javascript:/i.test(p.html)) badUrls.push(`${t.key}/${p.slug}`);
+      if (/data:text\/html/i.test(p.html)) badUrls.push(`${t.key}/${p.slug} data-html`);
+    }
+  }
+  ok(badPages.length === 0, `all template pages parse${badPages.length ? ' — ' + badPages.slice(0, 3).join(' | ') : ''}`);
+  ok(badHandlers.length === 0, `no inline event handlers in templates${badHandlers.length ? ' — ' + badHandlers.slice(0, 3).join(', ') : ' (clean)'}`);
+  ok(badUrls.length === 0, `no javascript:/data-html URLs in templates${badUrls.length ? ' — ' + badUrls.slice(0, 3).join(', ') : ' (clean)'}`);
+  ok(badThemes.length === 0, `all template themes valid${badThemes.length ? ' — ' + badThemes.slice(0, 3).join(', ') : ''}`);
+  ok(badFonts.length === 0, `all template fonts valid${badFonts.length ? ' — ' + badFonts.slice(0, 3).join(', ') : ''}`);
+  ok(badSlugs.length === 0, `all template slugs valid${badSlugs.length ? ' — ' + badSlugs.slice(0, 3).join(', ') : ''}`);
+  ok(badTitles.length === 0, `all templates have titles${badTitles.length ? ' — ' + badTitles.slice(0, 3).join(', ') : ''}`);
+  ok(tPages >= ALL_TEMPLATES.length, `every template has pages (${tPages} pages total)`);
+
   console.log(`\n=== ${passed} passed, ${failed} failed ===`);
   process.exit(failed ? 1 : 0);
 }

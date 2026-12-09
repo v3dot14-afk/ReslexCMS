@@ -18,7 +18,14 @@ async function main() {
   });
   const page = await browser.newPage();
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
+    if (m.type() === 'error') {
+      // External resources (e.g. fonts.googleapis.com) are unreachable in the
+      // sandbox by design — only count failures of our own origin as errors.
+      const url = (m.location && m.location().url) || '';
+      if (url && !url.startsWith('http://localhost:5173') && !url.startsWith('http://127.0.0.1')) return;
+      if (/Failed to load resource/.test(m.text()) && /https?:\/\//.test(m.text()) && !/localhost/.test(url)) return;
+      errors.push(m.text() + (url ? ' @ ' + url : ''));
+    }
     if (m.type() === 'warning') warnings.push(m.text());
   });
   page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));

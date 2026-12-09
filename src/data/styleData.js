@@ -271,6 +271,7 @@ export const GOOGLE_FONTS = [
   'Karla', 'Mulish', 'Josefin Sans', 'Quicksand', 'Comfortaa', 'Cabin',
   'JetBrains Mono', 'Fira Code', 'Source Code Pro', 'IBM Plex Mono', 'Space Mono',
   'Roboto Mono', 'DM Mono', 'Ubuntu Mono', 'Inconsolata', 'Courier Prime',
+  'Cormorant', 'Caveat', 'Exo 2', 'Bodoni Moda',
 ];
 
 export function fontLinkHref(families) {
