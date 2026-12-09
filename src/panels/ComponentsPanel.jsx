@@ -1,8 +1,8 @@
 // Left-top panel: Components / Blocks library with search, favorites, drag & drop.
-import React, { useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useStore, setUi, toast, openContextMenu, updateLibrary } from '../store.js';
 import { ALL_COMPONENTS, COMPONENT_GROUPS, componentByKey } from '../data/components.js';
-import { BLOCKS, BLOCK_GROUPS, blockByKey } from '../data/blocks.js';
+import { BLOCKS, BLOCK_GROUPS } from '../data/blocks.js';
 import { componentContextMenu, insertByKey } from '../ui/context.js';
 
 const DRAG_TYPE = 'application/x-reslex-builder';

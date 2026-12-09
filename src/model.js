@@ -3,6 +3,8 @@
 // responsive inline styles (rendered into generated CSS) and children.
 // Text is modelled as leaf nodes so it can be interleaved with elements.
 
+import { mdToHtml } from './markdown.js';
+
 export const VOID_TAGS = new Set([
   'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
   'link', 'meta', 'param', 'source', 'track', 'wbr',
@@ -304,12 +306,18 @@ export function escapeAttr(s) {
   return escapeHtml(s).replace(/'/g, '&#39;');
 }
 
+// attribute names must never break out of the attribute position
+// (blocks quotes, spaces, <, >, /, = — the injection characters)
+const ATTR_NAME_SAFE = /^[^\s"'<>/=]+$/;
+const BIND_KEY_SAFE = /^[a-zA-Z0-9_-]+$/;
+
 function serializeAttrs(node, { domId, forExport }) {
   const parts = [];
   const id = domId || node.id;
   if (id) parts.push(`id="${escapeAttr(id)}"`);
   if (node.class && node.class.trim()) parts.push(`class="${escapeAttr(node.class.trim())}"`);
   for (const [name, value] of Object.entries(node.attrs || {})) {
+    if (!ATTR_NAME_SAFE.test(name)) continue;
     if (value === true) parts.push(name);
     else if (value === false || value == null || value === '') continue;
     else parts.push(`${name}="${escapeAttr(value)}"`);
@@ -318,7 +326,7 @@ function serializeAttrs(node, { domId, forExport }) {
   if (node.loop) parts.push(`data-bss-loop="${escapeAttr(node.loop.collection)}"`);
   if (node.bind) {
     for (const [k, v] of Object.entries(node.bind)) {
-      if (v) parts.push(`data-bss-bind-${k}="${escapeAttr(v)}"`);
+      if (v && BIND_KEY_SAFE.test(k)) parts.push(`data-bss-bind-${k}="${escapeAttr(v)}"`);
     }
   }
   return parts.length ? ' ' + parts.join(' ') : '';
@@ -333,14 +341,6 @@ function hasAnyStyle(node) {
   const s = node.styles || {};
   for (const k of Object.keys(s)) {
     if (s[k] && Object.keys(s[k]).length) return true;
-  }
-  return false;
-}
-
-function isInlineFlow(node) {
-  if (isText(node)) return true;
-  if (INLINE_TAGS.has(node.tag)) {
-    return !node.children || node.children.every((c) => isText(c) || INLINE_TAGS.has(c.tag));
   }
   return false;
 }

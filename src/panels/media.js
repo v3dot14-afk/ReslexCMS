@@ -1,6 +1,6 @@
 // Image media helpers: add to library (compressed data URLs) and insert into pages.
-import { uid, textNode, walk, isText } from '../model.js';
-import { commit, select, getState, toast, insertNodes } from '../store.js';
+import { uid, walk } from '../model.js';
+import { commit, getState, insertNodes } from '../store.js';
 import { parseHtml } from '../model.js';
 
 const MAX_DIM = 1600;

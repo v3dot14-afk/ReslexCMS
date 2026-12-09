@@ -1,11 +1,10 @@
 // Design panel — pages, stylesheets, scripts, images and CMS collections.
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import {
-  useStore, commit, setActivePage, toast, openDialog, setUi, getState,
+  useStore, commit, setActivePage, toast, openDialog, setUi,
 } from '../store.js';
-import { uid } from '../model.js';
 import { makePage } from '../store.js';
-import { removeImage, addImageByUrl, addImageFile, registerImage, insertImageNode } from './media.js';
+import { removeImage, addImageFile, registerImage, insertImageNode } from './media.js';
 import { fileContextMenu, pageContextMenu } from '../ui/context.js';
 
 export default function DesignPanel() {

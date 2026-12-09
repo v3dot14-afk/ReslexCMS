@@ -26,8 +26,8 @@ export function emptyProject(name = 'Untitled Design') {
 
 function defaultUi() {
   return {
-    selectedId: null,
-    hoverId: null,
+    selectedId: null,   // primary (last picked) — drives Options/Style panels
+    selectedIds: [],    // full selection (ctrl/shift+click multi-select)
     editingId: null,
     viewport: { name: 'Responsive', width: null },
     zoom: 1,
@@ -46,7 +46,7 @@ function defaultUi() {
     historyOpen: false,
     toasts: [],
     clipboard: null,
-    dropIndicator: null,
+    findOpen: false,
     componentSearch: '',
     expandedLayers: {},
     savedAt: null,
@@ -111,14 +111,14 @@ function loadLibrary() {
   try {
     const raw = localStorage.getItem(LIB_KEY);
     if (raw) return { ...defaultLibrary(), ...JSON.parse(raw) };
-  } catch (e) { /* ignore */ }
+  } catch { /* ignore */ }
   return defaultLibrary();
 }
 
 export function saveLibrary() {
   try {
     localStorage.setItem(LIB_KEY, JSON.stringify(state.library));
-  } catch (e) { /* quota */ }
+  } catch { /* quota */ }
 }
 
 export function updateLibrary(recipe) {
@@ -181,7 +181,7 @@ export function undo() {
   const entry = state.past[state.past.length - 1];
   const past = state.past.slice(0, -1);
   const future = [{ label: entry.label, project: state.project, time: Date.now() }, ...state.future].slice(0, HISTORY_LIMIT);
-  setState({ project: entry.project, past, future, docVersion: state.docVersion + 1, ui: { ...state.ui, selectedId: keepSelection(state.ui.selectedId, entry.project) } });
+  setState({ project: entry.project, past, future, docVersion: state.docVersion + 1, ui: keepSelectionUi(state.ui, entry.project) });
   lastCommit = { label: '', time: 0, index: -1 };
   markDirty();
 }
@@ -191,7 +191,7 @@ export function redo() {
   const entry = state.future[0];
   const future = state.future.slice(1);
   const past = [...state.past, { label: entry.label, project: state.project, time: Date.now() }].slice(-HISTORY_LIMIT);
-  setState({ project: entry.project, past, future, docVersion: state.docVersion + 1, ui: { ...state.ui, selectedId: keepSelection(state.ui.selectedId, entry.project) } });
+  setState({ project: entry.project, past, future, docVersion: state.docVersion + 1, ui: keepSelectionUi(state.ui, entry.project) });
   lastCommit = { label: '', time: 0, index: -1 };
   markDirty();
 }
@@ -212,7 +212,7 @@ export function jumpToHistory(index) {
     past: newPast,
     future: [...leaving, ...future].slice(0, HISTORY_LIMIT),
     docVersion: state.docVersion + 1,
-    ui: { ...state.ui, selectedId: keepSelection(state.ui.selectedId, entry.project), historyOpen: false },
+    ui: { ...keepSelectionUi(state.ui, entry.project), historyOpen: false },
   });
   lastCommit = { label: '', time: 0, index: -1 };
   markDirty();
@@ -228,13 +228,18 @@ function keepSelection(id, project) {
   return null;
 }
 
+/** Drop selection entries that no longer exist after a history jump. */
+function keepSelectionUi(ui, project) {
+  const ids = (ui.selectedIds || []).filter((id) => keepSelection(id, project));
+  const primary = ids.includes(ui.selectedId) ? ui.selectedId : ids[ids.length - 1] || null;
+  return { ...ui, selectedIds: ids, selectedId: primary };
+}
+
 /* ---------------------------------------------------------------- persistence */
 
 let saveTimer = null;
-let dirty = false;
 
 function markDirty() {
-  dirty = true;
   setState({ ui: { ...state.ui, dirty: true } });
   scheduleAutosave();
 }
@@ -248,9 +253,8 @@ export function autosave() {
   if (!state.project) return;
   try {
     localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(state.project));
-    dirty = false;
     setState({ ui: { ...state.ui, dirty: false, savedAt: Date.now() } });
-  } catch (e) {
+  } catch {
     toast('Autosave failed — storage full. Export the project to a file.', 'error');
   }
 }
@@ -259,7 +263,7 @@ export function loadAutosave() {
   try {
     const raw = localStorage.getItem(AUTOSAVE_KEY);
     if (raw) return JSON.parse(raw);
-  } catch (e) { /* ignore */ }
+  } catch { /* ignore */ }
   return null;
 }
 
@@ -272,7 +276,7 @@ export function replaceProject(project, { keepHistory = false } = {}) {
     ui: {
       ...state.ui,
       selectedId: null,
-      hoverId: null,
+      selectedIds: [],
       editingId: null,
       savedAt: null,
       dirty: false,
@@ -291,19 +295,27 @@ export function setActivePage(pageId) {
   setState({
     project,
     docVersion: state.docVersion + 1,
-    ui: { ...state.ui, selectedId: null, hoverId: null, editingId: null },
+    ui: { ...state.ui, selectedId: null, selectedIds: [], editingId: null },
   });
   scheduleAutosave();
 }
 
 export function select(id) {
-  if (state.ui.selectedId === id) return;
-  setUi({ selectedId: id, editingId: null });
+  const ids = id ? [id] : [];
+  if (state.ui.selectedId === id && (state.ui.selectedIds || []).length === ids.length) return;
+  setUi({ selectedId: id || null, selectedIds: ids, editingId: null });
 }
 
-export function hover(id) {
-  if (state.ui.hoverId === id) return;
-  setUi({ hoverId: id });
+/** Ctrl/Shift+click — add or remove an element from the selection. */
+export function toggleSelect(id) {
+  if (!id) return;
+  const cur = state.ui.selectedIds || [];
+  const has = cur.includes(id);
+  const ids = has ? cur.filter((x) => x !== id) : [...cur, id];
+  const primary = has
+    ? (state.ui.selectedId === id ? ids[ids.length - 1] || null : state.ui.selectedId)
+    : id;
+  setUi({ selectedIds: ids, selectedId: primary, editingId: null });
 }
 
 /* ---------------------------------------------------------------- toasts */
@@ -401,49 +413,77 @@ export function insertNodes(nodes, parentId, index) {
 }
 
 export function deleteSelected() {
-  const id = state.ui.selectedId;
-  if (!id) return;
-  commit('Delete', (draft) => {
+  const ids = (state.ui.selectedIds || []).filter(Boolean);
+  if (!ids.length) return;
+  const ok = commit('Delete', (draft) => {
     const page = draft.pages.find((p) => p.id === draft.activePageId);
     if (!page) return false;
+    const targets = topMostIds(page.root, ids).filter((id) => id !== page.root.id);
+    if (!targets.length) return false;
     let removed = false;
-    function rec(node) {
-      if (!node.children) return false;
-      const i = node.children.findIndex((c) => c.id === id);
-      if (i >= 0) { node.children.splice(i, 1); removed = true; return true; }
-      return node.children.some(rec);
+    for (const id of targets) {
+      const rec = (node) => {
+        if (!node.children) return false;
+        const i = node.children.findIndex((c) => c.id === id);
+        if (i >= 0) { node.children.splice(i, 1); removed = true; return true; }
+        return node.children.some(rec);
+      };
+      rec(page.root);
     }
-    if (page.root.id === id) return false; // never delete the page root
-    rec(page.root);
     return removed;
   });
-  select(null);
+  if (ok) select(null);
 }
 
 export function duplicateSelected() {
-  const id = state.ui.selectedId;
-  if (!id) return;
-  let newId = null;
-  commit('Duplicate', (draft) => {
+  const ids = (state.ui.selectedIds || []).filter(Boolean);
+  if (!ids.length) return;
+  const newIds = [];
+  const ok = commit('Duplicate', (draft) => {
     const page = draft.pages.find((p) => p.id === draft.activePageId);
     if (!page) return false;
-    let src = null;
-    walk(page.root, (n) => { if (n.id === id) src = n; });
-    if (!src) return false;
-    const parent = findParentLocal(page.root, id);
-    if (!parent) return false;
-    const copy = JSON.parse(JSON.stringify(src));
+    const targets = topMostIds(page.root, ids);
+    if (!targets.length) return false;
     const used = pageIdsUsed(draft);
-    walk(copy, (n) => {
-      if (used.has(n.id)) n.id = uid(isText(n) ? 't' : 'rx');
-      used.add(n.id);
-    });
-    const i = parent.children.findIndex((c) => c.id === id);
-    parent.children.splice(i + 1, 0, copy);
-    newId = copy.id;
+    let any = false;
+    for (const id of targets) {
+      let src = null;
+      walk(page.root, (n) => { if (n.id === id) src = n; });
+      if (!src) continue;
+      const parent = findParentLocal(page.root, id);
+      if (!parent) continue;
+      const copy = JSON.parse(JSON.stringify(src));
+      walk(copy, (n) => {
+        if (used.has(n.id)) n.id = uid(isText(n) ? 't' : 'rx');
+        used.add(n.id);
+      });
+      const i = parent.children.findIndex((c) => c.id === id);
+      parent.children.splice(i + 1, 0, copy);
+      newIds.push(copy.id);
+      any = true;
+    }
+    return any;
+  });
+  if (ok && newIds.length) {
+    setUi({ selectedIds: newIds, selectedId: newIds[newIds.length - 1], editingId: null });
+  }
+}
+
+/** Ids that are not descendants of other selected ids (safe bulk targets). */
+function topMostIds(root, ids) {
+  const set = new Set(ids);
+  const parentOf = new Map();
+  walk(root, (n) => {
+    if (n.children) for (const c of n.children) parentOf.set(c.id, n.id);
+  });
+  return ids.filter((id) => {
+    let p = parentOf.get(id);
+    while (p) {
+      if (set.has(p)) return false;
+      p = parentOf.get(p);
+    }
     return true;
   });
-  if (newId) select(newId);
 }
 
 function findParentLocal(root, id, parent = null) {

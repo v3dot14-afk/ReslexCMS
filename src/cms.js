@@ -1,97 +1,9 @@
-// Reslex Studio — lightweight CMS (collections, bindings) + Markdown rendering.
+// Reslex Studio — lightweight CMS (collections, bindings).
 // Mirrors the spirit of Bootstrap Studio 9's built-in CMS: collections with
 // typed fields, items, element bindings, expanded to static HTML on export.
 
 import { uid } from './model.js';
-
-/* ------------------------------------------------------------------ markdown */
-
-function escapeHtml(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function inlineMd(s) {
-  let out = escapeHtml(s);
-  out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g,
-    (_, alt, src, title) => `<img src="${src}" alt="${alt}"${title ? ` title="${title}"` : ''} class="img-fluid">`);
-  out = out.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g,
-    (_, txt, href, title) => `<a href="${href}"${title ? ` title="${title}"` : ''}>${txt}</a>`);
-  out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
-  out = out.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
-  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
-  out = out.replace(/~~([^~]+)~~/g, '<del>$1</del>');
-  return out;
-}
-
-export function mdToHtml(md) {
-  if (!md) return '';
-  const lines = String(md).replace(/\r\n/g, '\n').split('\n');
-  const out = [];
-  let listType = null; // 'ul' | 'ol'
-  let inCode = false;
-  let codeBuf = [];
-  let para = [];
-
-  const flushPara = () => {
-    if (para.length) {
-      out.push(`<p>${inlineMd(para.join(' '))}</p>`);
-      para = [];
-    }
-  };
-  const flushList = () => {
-    if (listType) {
-      out.push(`</${listType}>`);
-      listType = null;
-    }
-  };
-
-  for (const raw of lines) {
-    const line = raw;
-
-    if (line.trim().startsWith('```')) {
-      if (inCode) {
-        out.push(`<pre><code>${escapeHtml(codeBuf.join('\n'))}</code></pre>`);
-        codeBuf = [];
-        inCode = false;
-      } else {
-        flushPara(); flushList();
-        inCode = true;
-      }
-      continue;
-    }
-    if (inCode) { codeBuf.push(line); continue; }
-
-    if (!line.trim()) { flushPara(); flushList(); continue; }
-
-    const h = line.match(/^(#{1,6})\s+(.*)$/);
-    if (h) {
-      flushPara(); flushList();
-      const lvl = h[1].length;
-      out.push(`<h${lvl}>${inlineMd(h[2])}</h${lvl}>`);
-      continue;
-    }
-    if (/^\s*([-*_])\s*\1\s*\1[\s-*_]*$/.test(line)) { flushPara(); flushList(); out.push('<hr>'); continue; }
-    if (/^>\s?/.test(line)) { flushPara(); flushList(); out.push(`<blockquote>${inlineMd(line.replace(/^>\s?/, ''))}</blockquote>`); continue; }
-
-    const ul = line.match(/^\s*[-*+]\s+(.*)$/);
-    const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
-    if (ul || ol) {
-      flushPara();
-      const want = ul ? 'ul' : 'ol';
-      if (listType !== want) { flushList(); listType = want; out.push(`<${want}>`); }
-      out.push(`<li>${inlineMd((ul || ol)[1])}</li>`);
-      continue;
-    }
-
-    flushList();
-    para.push(line.trim());
-  }
-
-  if (inCode) out.push(`<pre><code>${escapeHtml(codeBuf.join('\n'))}</code></pre>`);
-  flushPara(); flushList();
-  return out.join('\n');
-}
+export { mdToHtml, safeUrl } from './markdown.js';
 
 /* ------------------------------------------------------------------ collections */
 

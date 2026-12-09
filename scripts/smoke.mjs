@@ -77,6 +77,19 @@ async function main() {
   const cms = await import('../src/cms.js');
   const md = cms.mdToHtml('# Title\n\nSome **bold** and [link](https://x.dev)\n\n- one\n- two');
   ok(md.includes('<h1>Title</h1>') && md.includes('<strong>bold</strong>') && md.includes('<ul>'), 'markdown renders');
+  // regression: model.js used mdToHtml without importing it — render mode crashed
+  const mdNode = {
+    id: 'md1', tag: 'div', class: 'prose', attrs: { 'data-bss': 'md' },
+    styles: { base: {}, hover: {}, sm: {}, md: {}, lg: {}, xl: {}, xxl: {} },
+    children: [{ id: 'mt', text: '# Hello **world**' }],
+  };
+  let mdRendered = '';
+  try {
+    mdRendered = model.serializeNode(mdNode, { mode: 'render', ctx: {}, pretty: false, forExport: false });
+  } catch (e) {
+    mdRendered = `THREW: ${e.message}`;
+  }
+  ok(mdRendered.includes('<h1>Hello <strong>world</strong></h1>'), `markdown component renders in model (got: ${mdRendered.slice(0, 80)})`);
 
   /* ---------------------------------------------------------- render / export */
   console.log('\n[render]');
@@ -156,6 +169,98 @@ async function main() {
   console.log('\n[export]');
   const exp = await import('../src/export.js');
   ok(typeof exp.exportDesign === 'function', 'export module loads');
+
+  /* ---------------------------------------------------------- security */
+  console.log('[security]');
+  ok(cms.safeUrl('javascript:alert(1)') === '', 'safeUrl blocks javascript:');
+  ok(cms.safeUrl('data:text/html,<script>') === '', 'safeUrl blocks data:text/html');
+  ok(cms.safeUrl('vbscript:x') === '', 'safeUrl blocks vbscript:');
+  ok(cms.safeUrl('https://ok.dev/x') === 'https://ok.dev/x', 'safeUrl keeps https');
+  ok(cms.safeUrl('mailto:a@b.c') === 'mailto:a@b.c', 'safeUrl keeps mailto');
+  ok(cms.safeUrl('#section-2') === '#section-2', 'safeUrl keeps anchors');
+  ok(cms.safeUrl('data:image/png;base64,AAA', { image: true }) === 'data:image/png;base64,AAA', 'safeUrl keeps data images for images');
+  const evilMd = cms.mdToHtml('[click](javascript:alert(1)) and ![x](javascript:alert(1))');
+  ok(!evilMd.includes('javascript:'), 'markdown strips javascript: links');
+  ok(evilMd.includes('click'), 'markdown keeps link text');
+  const evilAlt = cms.mdToHtml('![a" onerror="alert(1)](y.png)');
+  ok(!evilAlt.includes('onerror="'), 'markdown escapes quotes in alt (no attr break-out)');
+  ok(render.themeHref('x"><script>alert(1)</script>') === '/vendor/css/themes/xscriptalert1script.min.css'
+     || !render.themeHref('x"><script>').includes('<'), 'theme path sanitized');
+  ok(!render.CDN.bootstrap('evil"onload="x').includes('"'), 'cdn theme url sanitized');
+  const evilNode = {
+    id: 'e1', tag: 'div', class: '',
+    attrs: { 'x" onmouseover="alert(1)': 'v', onclick: 'doIt()', title: 'a" b' },
+    styles: { base: {}, hover: {}, sm: {}, md: {}, lg: {}, xl: {}, xxl: {} },
+    children: [],
+  };
+  const evilOut = model.serializeNode(evilNode, { mode: 'model' });
+  ok(!evilOut.includes('onmouseover'), 'malicious attribute NAME dropped');
+  ok(evilOut.includes('onclick="doIt()"'), 'valid attribute kept');
+  ok(evilOut.includes('title="a&quot; b"'), 'attribute VALUE quote-escaped');
+  const seDoc = render.buildDocument(blogPage, { ...project, settings: { websiteUrl: 'https://ex.com' } }, { seo: true, cdn: true });
+  ok(seDoc.includes('property="og:title"') && seDoc.includes('property="og:url"'), 'seo adds og tags');
+  ok(seDoc.includes('https://ex.com/'), 'og:url uses website URL');
+  const noSeo = render.buildDocument(blogPage, project, { cdn: true });
+  ok(!noSeo.includes('og:title'), 'no og tags when seo off');
+  const sitemap = exp.buildSitemap(project, 'https://ex.com/');
+  ok(sitemap.startsWith('<?xml') && sitemap.includes('<urlset'), 'sitemap has xml header');
+  ok((sitemap.match(/<url>/g) || []).length === project.pages.length, 'sitemap lists every page');
+  ok(sitemap.includes('<loc>https://ex.com/'), 'sitemap loc uses base url');
+
+  /* ---------------------------------------------------------- find/replace */
+  console.log('[find]');
+  const find = await import('../src/editor/find.js');
+  ok(find.findMatches('aaaa', 'aa').length === 2, 'matches are non-overlapping');
+  ok(find.findMatches('Foo', 'foo').length === 1, 'case-insensitive by default');
+  ok(find.findMatches('Foo', 'foo', { caseSensitive: true }).length === 0, 'case-sensitive option');
+  const ra = find.replaceAll('foo Foo FOO', 'foo', 'bar');
+  ok(ra.count === 3 && ra.text === 'bar bar bar', 'replaceAll');
+  const r1 = find.replaceAt('abcabc', 'b', 'X', 1);
+  ok(r1.text === 'abcaXc' && r1.replaced, 'replaceAt targets index');
+  ok(find.replaceAll('x', 'y', 'z').count === 0, 'replaceAll with no matches');
+
+  /* ---------------------------------------------------------- multi-select */
+  console.log('[multi-select]');
+  const hoverMod = await import('../src/hoverStore.js');
+  const stateBefore = store.getState();
+  hoverMod.setHover('some-id');
+  ok(store.getState() === stateBefore, 'hover changes do not touch main store');
+  hoverMod.setHover(null);
+
+  store.replaceProject({
+    version: 1, name: 'MS', theme: 'flatly', font: '', pages: [], activePageId: null,
+    cms: { collections: [] }, customCss: '', customJs: '', settings: {}, images: [],
+  });
+  const msPage = store.makePage('MS', 'index.html');
+  store.replaceProject({
+    version: 1, name: 'MS', theme: 'flatly', font: '', pages: [msPage], activePageId: msPage.id,
+    cms: { collections: [] }, customCss: '', customJs: '', settings: {}, images: [],
+  });
+  const { nodes: msNodes } = model.parseHtml('<div id="a1"><p>one</p></div><div id="a2"><p>two</p></div>', new Set());
+  store.insertNodes(msNodes, msPage.id, null);
+  const msRoot = () => store.getState().project.pages[0].root;
+  const msCount = () => model.listElements(msRoot()).length;
+  ok(msCount() === 5, `seed root+2divs+2ps (got ${msCount()})`);
+  store.select('a1');
+  store.toggleSelect('a2');
+  ok(store.getState().ui.selectedIds.join(',') === 'a1,a2', 'toggleSelect adds to selection');
+  ok(store.getState().ui.selectedId === 'a2', 'primary = last picked');
+  store.duplicateSelected();
+  ok(msCount() === 9, `duplicate works on multi-selection (got ${msCount()})`);
+  ok(store.getState().ui.selectedIds.length === 2, 'duplicates become the new selection');
+  store.deleteSelected();
+  ok(msCount() === 5, `delete works on multi-selection (got ${msCount()})`);
+  ok(store.getState().ui.selectedIds.length === 0, 'selection cleared after delete');
+  // ancestor filtering: parent + its child selected → operate on parent once
+  const innerP = model.listElements(msRoot()).find((n) => n.tag === 'p');
+  store.select('a1');
+  store.toggleSelect(innerP.id);
+  store.duplicateSelected();
+  ok(msCount() === 7, `ancestor+descendant selection duplicates once (got ${msCount()})`);
+  store.undo();
+  ok(msCount() === 5, `undo multi-duplicate (got ${msCount()})`);
+  store.select(null);
+  ok(store.getState().ui.selectedIds.length === 0, 'select(null) clears all');
 
   /* ---------------------------------------------------------- UI mount */
   console.log('\n[ui]');

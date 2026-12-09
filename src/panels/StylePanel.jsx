@@ -1,8 +1,8 @@
 // Style panel — visual CSS editing with responsive breakpoints and hover state.
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useStore, updateNode, setUi } from '../store.js';
-import { findNode, BREAKPOINTS, pathTo } from '../model.js';
-import { STYLE_GROUPS, GOOGLE_FONTS } from '../data/styleData.js';
+import { findNode, BREAKPOINTS } from '../model.js';
+import { STYLE_GROUPS } from '../data/styleData.js';
 
 function activePageOf(st) {
   return st.project?.pages.find((p) => p.id === st.project.activePageId) || st.project?.pages[0] || null;
@@ -165,7 +165,6 @@ function PropRow({ prop, value, placeholder, onChange }) {
   );
 }
 
-const SPACING_PROPS = ['margin', 'padding'];
 
 function MultiProp({ prop, value, onChange }) {
   // value like "16px 20px" — we edit side inputs using shorthand-ish fields:

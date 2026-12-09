@@ -1,11 +1,11 @@
 // Options panel — element-specific options, class manager, attributes, CMS bindings.
-import React, { useMemo, useState } from 'react';
-import { useStore, updateNode, commit, select, toast, openDialog, setUi, getState } from '../store.js';
+import React, { useState } from 'react';
+import { useStore, updateNode, commit, select, openDialog } from '../store.js';
 import {
   findNode, pathTo, nodeLabel, isText, classList, setClasses, addClass, removeClass,
   findParent, VOID_TAGS,
 } from '../model.js';
-import { CLASS_PRESETS, SPACING_SIZES, SPACING_SIDES, ENTRANCE_ANIMATIONS, HOVER_EFFECTS, TAG_OPTIONS, INPUT_TYPES, GOOGLE_FONTS } from '../data/styleData.js';
+import { CLASS_PRESETS, SPACING_SIZES, SPACING_SIDES, ENTRANCE_ANIMATIONS, HOVER_EFFECTS, TAG_OPTIONS, INPUT_TYPES } from '../data/styleData.js';
 
 function activePageOf(st) {
   return st.project?.pages.find((p) => p.id === st.project.activePageId) || st.project?.pages[0] || null;
@@ -133,7 +133,7 @@ function TextOptions({ node }) {
 
 /* ------------------------------------------------------------------ element */
 
-function ElementOptions({ node, page }) {
+function ElementOptions({ node }) {
   const st = useStore();
   const cls = classList(node);
   const [classInput, setClassInput] = useState('');

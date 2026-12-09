@@ -1,9 +1,8 @@
 // Starter templates for the New Design dialog.
 import { BLOCKS } from './blocks.js';
-import { COMPONENTS, ph } from './components.js';
+import { ph } from './components.js';
 
 const block = (key) => BLOCKS.find((b) => b.key === key)?.html || '';
-const comp = (key) => COMPONENTS.find((c) => c.key === key)?.html || '';
 
 function blankPage() {
   return `<div class="container py-5">

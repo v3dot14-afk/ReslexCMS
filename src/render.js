@@ -3,17 +3,24 @@ import { serializeNode, generateCss, escapeHtml } from './model.js';
 import { BEHAVIOR_CSS, BEHAVIOR_JS } from './behavior.js';
 import { fontLinkHref } from './data/styleData.js';
 
+/** Theme ids come from user files too — never trust them in a URL/path. */
+export function themeSlug(theme) {
+  const s = String(theme || 'bootstrap').replace(/[^a-z0-9_-]/gi, '');
+  return s || 'bootstrap';
+}
+
 export const CDN = {
   bootstrap: (theme) =>
-    theme && theme !== 'bootstrap'
-      ? `https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/${theme}/bootstrap.min.css`
+    themeSlug(theme) !== 'bootstrap'
+      ? `https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/${themeSlug(theme)}/bootstrap.min.css`
       : 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css',
   icons: 'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css',
 };
 
 export function themeHref(theme) {
-  if (!theme || theme === 'bootstrap') return '/vendor/css/bootstrap.min.css';
-  return `/vendor/css/themes/${theme}.min.css`;
+  const s = themeSlug(theme);
+  if (s === 'bootstrap') return '/vendor/css/bootstrap.min.css';
+  return `/vendor/css/themes/${s}.min.css`;
 }
 
 async function fetchText(url) {
@@ -91,14 +98,20 @@ export function renderPageBody(page, project) {
   });
 }
 
+/** Absolute site URL without trailing slash (for og:url / sitemap). */
+export function siteBaseUrl(project) {
+  return String(project?.settings?.websiteUrl || '').trim().replace(/\/+$/, '');
+}
+
 /**
  * Full HTML document for preview / export.
- * opts: { cdn, minify, inline: { theme, icons } }
+ * opts: { cdn, minify, seo, inline: { theme, icons } }
  *   cdn   → link Bootstrap/icons from jsDelivr
+ *   seo   → Open Graph + Twitter meta tags
  *   inline → embed provided CSS text instead of linking local files
  */
 export function buildDocument(page, project, opts = {}) {
-  const { cdn = false, minify = false, inline = null } = opts;
+  const { cdn = false, minify = false, seo = false, inline = null } = opts;
   const pretty = !minify;
   const nl = pretty ? '\n' : '';
 
@@ -110,6 +123,20 @@ export function buildDocument(page, project, opts = {}) {
   });
 
   const fontCss = project.font ? fontLinkHref(project.font) : '';
+  const siteUrl = siteBaseUrl(project);
+  const pageUrl = siteUrl ? `${siteUrl}/${page.slug}` : '';
+  const desc = page.description || '';
+  const seoTags = seo
+    ? [
+        `<meta property="og:title" content="${escapeHtml(page.title || page.name)}">`,
+        desc ? `<meta property="og:description" content="${escapeHtml(desc)}">` : '',
+        '<meta property="og:type" content="website">',
+        pageUrl ? `<meta property="og:url" content="${escapeHtml(pageUrl)}">` : '',
+        `<meta name="twitter:card" content="summary">`,
+        `<meta name="twitter:title" content="${escapeHtml(page.title || page.name)}">`,
+        desc ? `<meta name="twitter:description" content="${escapeHtml(desc)}">` : '',
+      ]
+    : [];
   const head = [
     '<!doctype html>',
     '<html lang="en">',
@@ -118,6 +145,7 @@ export function buildDocument(page, project, opts = {}) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(page.title || page.name)}</title>`,
     page.description ? `<meta name="description" content="${escapeHtml(page.description)}">` : '',
+    ...seoTags,
     inline?.theme
       ? `<style>\n${inline.theme}\n</style>`
       : `<link rel="stylesheet" href="${cdn ? CDN.bootstrap(project.theme) : themeHref(project.theme)}">`,

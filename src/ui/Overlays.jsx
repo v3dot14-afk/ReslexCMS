@@ -1,16 +1,16 @@
 // Floating UI: context menus, dialogs, toasts and the preview modal.
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   useStore, closeContextMenu, closeDialog, setUi, toast, commit, getState,
-  openDialog, updateNode, replaceProject, makePage,
+  openDialog, updateNode,
 } from '../store.js';
-import { findNode, walk, isText, serializeNode, uid, collectIds, parseHtml } from '../model.js';
+import { findNode, serializeNode, uid } from '../model.js';
 import { TEMPLATES } from '../data/templates.js';
 import { applyTemplate } from '../toolbar/TopBar.jsx';
-import { buildDocument, CDN } from '../render.js';
+import { buildDocument } from '../render.js';
 import { exportDesign, saveProjectFile } from '../export.js';
-import { FIELD_TYPES, makeCollection, makeItem, findCollection, mdToHtml } from '../cms.js';
-import { removeImage, addImageByUrl, insertImageNode } from '../panels/media.js';
+import { FIELD_TYPES, makeCollection, makeItem, mdToHtml } from '../cms.js';
+import { addImageByUrl } from '../panels/media.js';
 import { VIEWPORTS } from '../data/styleData.js';
 
 /* ------------------------------------------------------------------ context menu */
@@ -171,7 +171,14 @@ function ExportDialog({ onClose }) {
   const [cdn, setCdn] = useState(false);
   const [minify, setMinify] = useState(false);
   const [pageOnly, setPageOnly] = useState(false);
+  const [seo, setSeo] = useState(true);
+  const [sitemap, setSitemap] = useState(false);
   const st = useStore();
+  const siteUrl = (st.project.settings?.websiteUrl || '').replace(/\/+$/, '');
+  const setSiteUrl = (v) => commit('Settings', (d) => {
+    d.settings = d.settings || {};
+    d.settings.websiteUrl = v;
+  }, { coalesce: 'site-url' });
   return (
     <Modal
       title="Export website"
@@ -182,7 +189,7 @@ function ExportDialog({ onClose }) {
           <button className="btn-ghost" onClick={onClose}>Cancel</button>
           <button className="btn-primary" onClick={() => {
             onClose();
-            exportDesign({ cdn, minify, onlyPageId: pageOnly ? st.project.activePageId : null });
+            exportDesign({ cdn, minify, seo, sitemap, onlyPageId: pageOnly ? st.project.activePageId : null });
           }}>
             <i className="bi bi-download"></i> Export HTML
           </button>
@@ -205,6 +212,21 @@ function ExportDialog({ onClose }) {
         <input type="checkbox" checked={pageOnly} onChange={(e) => setPageOnly(e.target.checked)} />
         <span><b>Active page only</b><div className="small text-secondary">Otherwise export every page in the design</div></span>
       </label>
+      <label className="check-row">
+        <input type="checkbox" checked={seo} onChange={(e) => setSeo(e.target.checked)} />
+        <span><b>SEO meta tags</b><div className="small text-secondary">Open Graph &amp; Twitter card tags in the page head</div></span>
+      </label>
+      <label className="check-row">
+        <input type="checkbox" checked={sitemap} onChange={(e) => setSitemap(e.target.checked)} />
+        <span><b>Generate sitemap.xml</b><div className="small text-secondary">Downloads a sitemap for every page alongside the HTML</div></span>
+      </label>
+      {sitemap && (
+        <div className="mb-2">
+          <label className="form-label small text-secondary">Website URL (for sitemap &amp; og:url)</label>
+          <input className="form-control form-control-sm" placeholder="https://mysite.com"
+            value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} />
+        </div>
+      )}
       <div className="export-alt">
         <button className="btn-ghost w-100" onClick={() => { onClose(); saveProjectFile(); }}>
           <i className="bi bi-save"></i> Save project file (.rbsx) instead
@@ -735,7 +757,7 @@ export function PreviewModal() {
         <div className="preview-actions">
           <button className="btn-mini" onClick={() => {
             const blob = new Blob([html], { type: 'text/html' });
-            window.open(URL.createObjectURL(blob), '_blank');
+            window.open(URL.createObjectURL(blob), '_blank', 'noopener');
           }}><i className="bi bi-box-arrow-up-right"></i> New tab</button>
           <button className="btn-mini" onClick={() => setUi({ previewOpen: false })}><i className="bi bi-x-lg"></i> Close</button>
         </div>
@@ -748,6 +770,7 @@ export function PreviewModal() {
             className="preview-iframe"
             style={width ? { width: `${width}px` } : undefined}
             srcDoc={html}
+            sandbox="allow-scripts allow-forms allow-modals allow-popups"
           />
         ) : (
           <div className="preview-loading"><div className="spinner-border text-primary"></div> Building preview…</div>

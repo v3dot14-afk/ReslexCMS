@@ -33,8 +33,12 @@ Drag-&-drop редактор, библиотека компонентов и б�
 ### Код
 - Нижняя панель **HTML / CSS / JS** с подсветкой синтаксиса: `custom.css`, `script.js`,
   автоматически сгенерированный `styles.css` и библиотечные файлы (read-only)
+- **Find & Replace** (Ctrl+F): счётчик совпадений, навигация Enter/Shift+Enter,
+  Match case, Replace / Replace All — для всех файлов редактора
 - **Custom Code** — сырой HTML без ограничений, конвертация элемента ⇄ Custom Code
 - История **Undo/Redo** со списком действий (как в BSS 9), Ctrl+Z / Ctrl+Shift+Z
+- **Multi-select** — Ctrl/Shift+click для выбора нескольких элементов на стейже
+  и в панели слоёв; массовые Duplicate / Delete (Ctrl+D / Del)
 
 ### CMS (аналог BSS 9)
 - **Коллекции** с типизированными полями (text, markdown, rich text, image, url, date, number)
@@ -49,8 +53,11 @@ Marquee, Scroll To Top, Preloader, Scroll Tracker, Markdown, Hover-анимац�
 ### Экспорт и хранение
 - **Export HTML** — самодостаточный файл (тема, шрифты иконок и CSS инлайнятся) или через CDN;
   минификация; постраничный экспорт
+- **SEO**: Open Graph + Twitter meta-теги и **sitemap.xml** при экспорте
+  (URL сайта задаётся в Settings или прямо в диалоге экспорта)
 - **.rbsx** — файл проекта (сохранение/открытие), автосохранение в localStorage
-- **Preview** — полноэкранный предпросмотр с переключением ширины устройства, открытие во вкладке
+- **Preview** — полноэкранный предпросмотр в sandboxed-iframe с переключением ширины
+  устройства, открытие во вкладке
 
 ## Запуск
 
@@ -70,10 +77,13 @@ npm test           # 39 smoke-тестов (модель, CMS, история, �
 ```
 src/
 ├── model.js          # дерево документа: parseHtml ↔ serialize, генерация CSS
-├── store.js          # единое состояние: project + UI, история, автосейв
-├── render.js         # сборка документов: канвас, preview, экспорт
+├── store.js          # единое состояние: project + UI, история, автосейв, multi-select
+├── hoverStore.js     # изолированное hover-состояние (без ререндера всего аппа)
+├── render.js         # сборка документов: канвас, preview, экспорт (SEO, темы)
 ├── behavior.js       # CSS/JS поведений компонентов (marquee, reveal, preloader…)
-├── cms.js            # коллекции, биндинги, markdown
+├── markdown.js       # безопасный Markdown → HTML
+├── cms.js            # коллекции, биндинги, поля
+├── editor/find.js    # чистые функции Find & Replace
 ├── export.js         # экспорт HTML / .rbsx, открытие проектов
 ├── canvas/Canvas.jsx # Stage: iframe, dnd, выбор, inline-edit, оверлеи
 ├── panels/           # Components, Blocks, Overview, Design, Options, Style, Editor
@@ -88,10 +98,24 @@ src/
 с моделью, а стили генерируются в `styles.css` селекторами `[data-rid="…"]` —
 поэтому стили переживают правку HTML и работают для всех экземпляров CMS-цикла.
 
-## Тесты
+## Тесты и качество
 
-- `npm test` — jsdom: парсинг/сериализация, media-запросы, markdown, разворачивание
-  CMS-цикла, история undo/redo, вставка/дублирование, монтирование UI
+- `npm test` — jsdom (78 проверок): парсинг/сериализация, media-запросы, markdown,
+  разворачивание CMS-цикла, история undo/redo, multi-select, find/replace,
+  SEO/sitemap, санитизация URL и атрибутов, монтирование UI
+- `npm run lint` — ESLint (0 ошибок): no-undef, no-unused-vars, eqeqeq,
+  react-hooks, защита от eval/debugger
 - `scripts/browser-check.mjs` — реальный Chromium: рендер стейжа, выбор, вкладки,
   темы, вьюпорты, inline-edit, стили, drag-&-drop, preview (скриншоты в `shots/`)
+- `scripts/features-check.mjs` — Find&Replace, мультивыбор, диалог экспорта
 - `scripts/export-test.mjs` — скачивание экспорта и .rbsx через CDP
+- `scripts/preview-check.mjs` — sandboxed-превью: контент и скрипты работают
+
+## Безопасность
+
+- Markdown: схемы URL ограничены (`javascript:`, `data:text/html`, `vbscript:` блокируются),
+  кавычки экранируются в атрибутах
+- Имена атрибутов валидируются при сериализации (нет пробелов/кавычек/`<`/`=`)
+- Путь темы санитизируется (`themeSlug`) — файл проекта не может подставить путь или сломать разметку
+- Превью рендерится в `<iframe sandbox="allow-scripts …">` — контент не имеет доступа к приложению
+- `window.open(..., 'noopener')`, JSON-файлы проектов валидируются при открытии

@@ -1,8 +1,9 @@
 // Bottom editor panel — HTML, CSS and JS editing with syntax highlighting.
-import React, { useRef, useState, useEffect, useMemo } from 'react';
-import { useStore, setUi, commit, toast, getState } from '../store.js';
+import { useRef, useState, useEffect, useMemo } from 'react';
+import { useStore, setUi, commit, toast } from '../store.js';
 import { highlight } from '../editor/highlight.js';
-import { serializeNode, parseHtml, collectIds, walk } from '../model.js';
+import { findMatches, replaceAll, replaceAt } from '../editor/find.js';
+import { serializeNode, parseHtml } from '../model.js';
 import { BEHAVIOR_CSS, BEHAVIOR_JS } from '../behavior.js';
 import { generateCss } from '../model.js';
 
@@ -11,68 +12,168 @@ function activePageOf(st) {
 }
 
 /** Editor that swaps between highlighted <pre> and a raw <textarea>. */
-function CodeBox({ value, lang, readOnly, onChange, onApply }) {
+function CodeBox({ value, lang, readOnly, onChange, onApply, findOpen, onFindClose }) {
   const [editing, setEditing] = useState(false);
   const taRef = useRef(null);
   const preRef = useRef(null);
   const [draft, setDraft] = useState(value);
 
-  useEffect(() => { setDraft(value); }, [value, lang]);
+  // find & replace state
+  const [fq, setFq] = useState('');
+  const [fr, setFr] = useState('');
+  const [fCase, setFCase] = useState(false);
+  const [fIdx, setFIdx] = useState(0);
+
+  // sync external value changes — but never clobber in-progress typing
+  useEffect(() => { if (!editing) setDraft(value); }, [value, lang, editing]);
 
   const highlighted = useMemo(() => highlight(draft, lang), [draft, lang]);
 
+  const shown = editing ? draft : value;
+  const matches = useMemo(
+    () => findMatches(shown, fq, { caseSensitive: fCase }),
+    [shown, fq, fCase]
+  );
+  useEffect(() => { if (fIdx >= matches.length) setFIdx(0); }, [matches.length, fIdx]);
+
+  const applyNew = (next) => {
+    if (editing) setDraft(next);
+    else if (next !== value) onChange(next);
+  };
+
+  const gotoMatch = (idx) => {
+    if (readOnly || !matches.length) return;
+    const m = matches[((idx % matches.length) + matches.length) % matches.length];
+    const target = ((idx % matches.length) + matches.length) % matches.length;
+    setFIdx(target);
+    const apply = () => {
+      const ta = taRef.current;
+      if (!ta || !m) return;
+      ta.focus();
+      ta.setSelectionRange(m.start, m.end);
+      const line = ta.value.slice(0, m.start).split('\n').length;
+      ta.scrollTop = Math.max(0, (line - 4) * 18);
+    };
+    if (!editing) {
+      setEditing(true);
+      requestAnimationFrame(() => requestAnimationFrame(apply));
+    } else {
+      apply();
+    }
+  };
+
+  const doReplaceOne = () => {
+    if (readOnly || !matches.length) return;
+    const { text: next } = replaceAt(shown, fq, fr, fIdx, { caseSensitive: fCase });
+    applyNew(next);
+  };
+  const doReplaceAll = () => {
+    if (readOnly || !matches.length) return;
+    const { text: next } = replaceAll(shown, fq, fr, { caseSensitive: fCase });
+    applyNew(next);
+  };
+
+  const findBar = findOpen ? (
+    <div
+      className="find-bar"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onFindClose && onFindClose(); }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          gotoMatch(fIdx + (e.shiftKey ? -1 : 1));
+        }
+      }}
+    >
+      <i className="bi bi-search find-icon"></i>
+      <input
+        className="form-control form-control-sm find-input"
+        placeholder="Find"
+        autoFocus
+        value={fq}
+        onChange={(e) => { setFq(e.target.value); setFIdx(0); }}
+      />
+      <span className="find-count">
+        {fq ? (matches.length ? `${Math.min(fIdx + 1, matches.length)} / ${matches.length}` : '0 / 0') : ''}
+      </span>
+      <button className="btn-mini" disabled={!matches.length} onClick={() => gotoMatch(fIdx - 1)} title="Previous (Shift+Enter)">
+        <i className="bi bi-chevron-up"></i>
+      </button>
+      <button className="btn-mini" disabled={!matches.length} onClick={() => gotoMatch(fIdx + 1)} title="Next (Enter)">
+        <i className="bi bi-chevron-down"></i>
+      </button>
+      <input
+        className="form-control form-control-sm find-input"
+        placeholder="Replace"
+        value={fr}
+        onChange={(e) => setFr(e.target.value)}
+      />
+      <label className="find-case small" title="Match case">
+        <input type="checkbox" checked={fCase} onChange={(e) => { setFCase(e.target.checked); setFIdx(0); }} /> Aa
+      </label>
+      <button className="btn-mini" disabled={readOnly || !matches.length} onClick={doReplaceOne}>Replace</button>
+      <button className="btn-mini" disabled={readOnly || !matches.length} onClick={doReplaceAll}>All</button>
+      <button className="btn-mini" onClick={onFindClose} title="Close (Esc)"><i className="bi bi-x-lg"></i></button>
+    </div>
+  ) : null;
+
   if (readOnly) {
     return (
-      <div className="code-box">
-        <pre className="code-pre" ref={preRef} dangerouslySetInnerHTML={{ __html: highlight(value, lang) + '\n' }} />
-      </div>
+      <>
+        {findBar}
+        <div className="code-box">
+          <pre className="code-pre" ref={preRef} dangerouslySetInnerHTML={{ __html: highlight(value, lang) + '\n' }} />
+        </div>
+      </>
     );
   }
 
   return (
-    <div className="code-box">
-      {!editing && (
-        <pre
-          className="code-pre"
-          onClick={() => { setEditing(true); requestAnimationFrame(() => { taRef.current?.focus(); }); }}
-          dangerouslySetInnerHTML={{ __html: highlighted + '\n' }}
-        />
-      )}
-      {editing && (
-        <textarea
-          ref={taRef}
-          className="code-ta"
-          value={draft}
-          spellCheck={false}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => { setEditing(false); if (draft !== value) onChange(draft); }}
-          onKeyDown={(e) => {
-            if (e.key === 'Tab') {
-              e.preventDefault();
-              const ta = e.currentTarget;
-              const { selectionStart: s, selectionEnd: en } = ta;
-              const next = draft.slice(0, s) + '  ' + draft.slice(en);
-              setDraft(next);
-              requestAnimationFrame(() => { ta.selectionStart = ta.selectionEnd = s + 2; });
-            }
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-              e.preventDefault();
-              setEditing(false);
-              if (draft !== value) onChange(draft);
-            }
-            e.stopPropagation();
-          }}
-        />
-      )}
-      {onApply && (
-        <div className="code-apply">
-          <span className="small text-secondary">Changes apply on blur or Ctrl+Enter</span>
-          <button className="btn-mini" onClick={() => { setEditing(false); if (draft !== value) onChange(draft); }}>
-            <i className="bi bi-check2"></i> Apply
-          </button>
-        </div>
-      )}
-    </div>
+    <>
+      {findBar}
+      <div className="code-box">
+        {!editing && (
+          <pre
+            className="code-pre"
+            onClick={() => { setEditing(true); requestAnimationFrame(() => { taRef.current?.focus(); }); }}
+            dangerouslySetInnerHTML={{ __html: highlighted + '\n' }}
+          />
+        )}
+        {editing && (
+          <textarea
+            ref={taRef}
+            className="code-ta"
+            value={draft}
+            spellCheck={false}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => { setEditing(false); if (draft !== value) onChange(draft); }}
+            onKeyDown={(e) => {
+              if (e.key === 'Tab') {
+                e.preventDefault();
+                const ta = e.currentTarget;
+                const { selectionStart: s, selectionEnd: en } = ta;
+                const next = draft.slice(0, s) + '  ' + draft.slice(en);
+                setDraft(next);
+                requestAnimationFrame(() => { ta.selectionStart = ta.selectionEnd = s + 2; });
+              }
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                setEditing(false);
+                if (draft !== value) onChange(draft);
+              }
+              e.stopPropagation();
+            }}
+          />
+        )}
+        {onApply && (
+          <div className="code-apply">
+            <span className="small text-secondary">Changes apply on blur or Ctrl+Enter</span>
+            <button className="btn-mini" onClick={() => { setEditing(false); if (draft !== value) onChange(draft); }}>
+              <i className="bi bi-check2"></i> Apply
+            </button>
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -174,6 +275,11 @@ export default function EditorPanel() {
           {tab === 'html' && <span className="editor-file-label">{page.name} · {page.slug}</span>}
         </div>
         <div className="editor-spacer"></div>
+        <button
+          className={`btn-mini ${st.ui.findOpen ? 'is-active' : ''}`}
+          title="Find & Replace (Ctrl+F)"
+          onClick={() => setUi({ findOpen: !st.ui.findOpen })}
+        ><i className="bi bi-search"></i></button>
         {tab === 'html' && (
           <button className="btn-mini" title="Format" onClick={() => toast('HTML is already formatted')}><i className="bi bi-align-left"></i></button>
         )}
@@ -182,26 +288,29 @@ export default function EditorPanel() {
 
       <div className="editor-body">
         {tab === 'html' && (
-          <CodeBox key={`html-${page.id}-${st.docVersion}`} value={html} lang="html" onChange={applyHtml} onApply />
+          <CodeBox key={`html-${page.id}`} value={html} lang="html" onChange={applyHtml} onApply
+            findOpen={st.ui.findOpen} onFindClose={() => setUi({ findOpen: false })} />
         )}
         {tab === 'css' && (
           <CodeBox
-            key={`css-${file}-${st.docVersion}`}
+            key={`css-${file}`}
             value={currentCss}
             lang="css"
             readOnly={file !== 'custom'}
             onChange={setCss}
             onApply={file === 'custom'}
+            findOpen={st.ui.findOpen} onFindClose={() => setUi({ findOpen: false })}
           />
         )}
         {tab === 'js' && (
           <CodeBox
-            key={`js-${file}-${st.docVersion}`}
+            key={`js-${file}`}
             value={currentJs}
             lang="js"
             readOnly={file !== 'js'}
             onChange={setJs}
             onApply={file === 'js'}
+            findOpen={st.ui.findOpen} onFindClose={() => setUi({ findOpen: false })}
           />
         )}
       </div>

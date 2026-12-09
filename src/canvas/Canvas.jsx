@@ -1,9 +1,10 @@
 // The Stage: an iframe where the page is rendered and visually edited.
-import React, { useEffect, useRef, useCallback, useState } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import {
-  getState, useStore, select, hover, setUi, toast, insertNodes,
-  activePage, updateNode, commit, openContextMenu,
+  getState, useStore, select, toggleSelect, setUi, toast, insertNodes,
+  updateNode, commit, openContextMenu,
 } from '../store.js';
+import { useHover, setHover, getHover } from '../hoverStore.js';
 import {
   findNode, nodeLabel, isText, VOID_TAGS, parseHtml, textNode, walk,
 } from '../model.js';
@@ -44,8 +45,8 @@ function isInteractiveDom(el) {
 
 export default function Canvas() {
   const st = useStore();
+  const hoverId = useHover();
   const iframeRef = useRef(null);
-  const builtRef = useRef(-1);
   const editingRef = useRef(null); // { id, el }
   const dragRef = useRef(null);    // { startX, startY, started, mode, id }
   const dropRef = useRef(null);    // { parentId, index, orientation, rect, label }
@@ -97,6 +98,8 @@ export default function Canvas() {
     doc.body.classList.remove('bss-editing');
     clearOverlay(doc);
     updateOverlay();
+    // updateOverlay is declared below and is stable ([]); excluded intentionally
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* ------------------------------------------------------------ overlay */
@@ -142,13 +145,15 @@ export default function Canvas() {
       return { box, r };
     };
 
-    if (s.ui.hoverId && s.ui.hoverId !== s.ui.selectedId) {
-      const n = findNode(pg.root, s.ui.hoverId);
-      if (n) makeBox(s.ui.hoverId, 'bss-hover', nodeLabel(n));
+    const selectedIds = s.ui.selectedIds || [];
+    const hovered = getHover();
+    if (hovered && !selectedIds.includes(hovered)) {
+      const n = findNode(pg.root, hovered);
+      if (n) makeBox(hovered, 'bss-hover', nodeLabel(n));
     }
-    if (s.ui.selectedId) {
-      const n = findNode(pg.root, s.ui.selectedId);
-      if (n) makeBox(s.ui.selectedId, 'bss-sel', nodeLabel(n));
+    for (const id of selectedIds) {
+      const n = findNode(pg.root, id);
+      if (n) makeBox(id, 'bss-sel', id === s.ui.selectedId ? nodeLabel(n) : null);
     }
 
     // drop indicator
@@ -287,7 +292,6 @@ export default function Canvas() {
     };
 
     const onMouseMove = (e) => {
-      const s = getState();
       if (editingRef.current) return;
 
       // drag-to-move in progress?
@@ -308,17 +312,11 @@ export default function Canvas() {
       }
 
       const rid = getRid(e);
-      const cur = getState().ui.hoverId;
-      if (rid !== cur) {
-        setUi({ hoverId: rid });
-        updateOverlay();
-      } else if (rid) {
-        updateOverlay();
-      }
+      if (rid !== getHover()) setHover(rid);
+      // overlay refreshes via the hoverId effect — no per-mousemove rebuild
     };
 
     const onClick = (e) => {
-      const s = getState();
       // commit inline edit first
       if (editingRef.current && editingRef.current.el !== e.target) {
         commitInlineEdit(true);
@@ -330,7 +328,11 @@ export default function Canvas() {
       }
       e.preventDefault();
       e.stopPropagation();
-      select(rid);
+      if (e.ctrlKey || e.metaKey || e.shiftKey) {
+        toggleSelect(rid);
+      } else {
+        select(rid);
+      }
       // scroll into view if needed
       const el = doc.querySelector(`[data-rid="${cssEscape(rid)}"]`);
       if (el) {
@@ -514,6 +516,9 @@ export default function Canvas() {
     };
     doc.addEventListener('mousedown', onMouseDown, true);
     doc.addEventListener('mouseup', onMouseUp, true);
+    // commitInlineEdit/startInlineEdit are recreated per render but only read
+    // refs + getState() — safe to bind once per document
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [computeDrop, updateOverlay]);
 
   /* ------------------------------------------------------------ inline edit */
@@ -605,8 +610,10 @@ export default function Canvas() {
 
   useEffect(() => {
     if (!loaded) return;
-    build();
-    builtRef.current = st.docVersion;
+    // rAF-throttle: bursts of commits (sliders, typing) rebuild at most
+    // once per frame instead of once per keystroke
+    const raf = requestAnimationFrame(() => build());
+    return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, st.docVersion, page?.id]);
 
@@ -614,7 +621,7 @@ export default function Canvas() {
     if (!loaded) return;
     updateOverlay();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, st.ui.selectedId, st.ui.hoverId, zoom, vp.width]);
+  }, [loaded, st.ui.selectedIds, hoverId, zoom, vp.width]);
 
   useEffect(() => {
     const onResize = () => updateOverlay();

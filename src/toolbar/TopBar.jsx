@@ -1,13 +1,13 @@
 // Top toolbar: menus, history, viewport, zoom, theme, preview & export.
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   useStore, setUi, undo, redo, jumpToHistory, toast, openDialog,
-  getState, replaceProject, autosave, commit, setActivePage,
+  replaceProject, autosave, commit,
 } from '../store.js';
-import { THEMES, VIEWPORTS, GOOGLE_FONTS, fontLinkHref } from '../data/styleData.js';
-import { exportDesign, saveProjectFile, openProjectFile, copyExportHtml, openInBrowser } from '../export.js';
+import { THEMES, VIEWPORTS, GOOGLE_FONTS } from '../data/styleData.js';
+import { saveProjectFile, openProjectFile, copyExportHtml, openInBrowser } from '../export.js';
 import { deleteSelected, duplicateSelected, copySelected, cutSelected, pasteClipboard } from '../store.js';
-import { TEMPLATES, templateByKey } from '../data/templates.js';
+import { templateByKey } from '../data/templates.js';
 import { uid, parseHtml, collectIds, walk } from '../model.js';
 import { makePage } from '../store.js';
 

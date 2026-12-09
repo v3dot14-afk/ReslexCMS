@@ -9,7 +9,8 @@
     "preview": "vite preview --host 0.0.0.0 --port 4173",
     "test": "vite-node scripts/smoke.mjs",
     "test:browser": "node scripts/browser-check.mjs",
-    "test:export": "node scripts/export-test.mjs"
+    "test:export": "node scripts/export-test.mjs",
+    "lint": "eslint ."
   },
   "repository": {
     "type": "git",
@@ -32,6 +33,8 @@
   "devDependencies": {
     "@sparticuz/chromium": "^158.0.1",
     "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^31.0.1",
     "puppeteer-core": "^26.0.0",
     "vite": "^8.4.2",

@@ -1,5 +1,5 @@
 // Reslex Studio — application shell.
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import {
   useStore, setUi, undo, redo, deleteSelected, duplicateSelected,
   copySelected, cutSelected, pasteClipboard, toast, openDialog,
@@ -27,7 +27,6 @@ export default function App() {
     } else {
       applyTemplate('landing');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* ------------------------------------------------ keyboard */
@@ -42,6 +41,9 @@ export default function App() {
       // dialogs handle their own Escape
       if (s.ui.dialog && e.key === 'Escape') return;
 
+      if (mod && e.key.toLowerCase() === 'f' && !e.shiftKey && !s.ui.dialog && s.ui.editorOpen) {
+        e.preventDefault(); setUi({ findOpen: true }); return;
+      }
       if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
         if (inField && e.target.tagName === 'TEXTAREA') return; // textareas undo natively
         e.preventDefault(); undo(); return;
@@ -69,6 +71,7 @@ export default function App() {
       if (e.key === 'Escape') {
         if (s.ui.previewOpen) { setUi({ previewOpen: false }); return; }
         if (s.ui.contextMenu) { setUi({ contextMenu: null }); return; }
+        if (s.ui.findOpen && !inField) { setUi({ findOpen: false }); return; }
         if (s.ui.selectedId) { select(null); return; }
       }
     };

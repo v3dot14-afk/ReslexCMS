@@ -1,7 +1,8 @@
 // Overview (Layers) panel — hierarchical tree of the active page.
-import React, { useMemo, useState, useCallback } from 'react';
-import { useStore, select, setUi, commit, toast, openContextMenu, getState } from '../store.js';
-import { findNode, isText, nodeLabel, walk } from '../model.js';
+import React, { useState, useCallback } from 'react';
+import { useStore, select, setUi, commit, toast, openContextMenu } from '../store.js';
+import { useHover, setHover } from '../hoverStore.js';
+import { isText, nodeLabel, walk } from '../model.js';
 import { layerContextMenu } from '../ui/context.js';
 
 const TAG_ICONS = {
@@ -17,11 +18,11 @@ const TAG_ICONS = {
   blockquote: 'bi-quote', time: 'bi-clock', pre: 'bi-code-slash', code: 'bi-code',
 };
 
-function LayerRow({ node, depth, selectedId, expanded, toggle, onContext, dropState }) {
-  const st = useStore();
+const LayerRow = React.memo(function LayerRow({ node, depth, selectedIds, expanded, toggle, onContext, dropState }) {
+  const hoverId = useHover();
   const isOpen = expanded[node.id] !== false; // default expanded
   const text = isText(node);
-  const selected = selectedId === node.id;
+  const selected = selectedIds.includes(node.id);
   const hasElChildren = !text && node.children && node.children.some((c) => !isText(c));
   const dropCls = dropState && dropState.id === node.id ? `drop-${dropState.pos}` : '';
 
@@ -29,11 +30,11 @@ function LayerRow({ node, depth, selectedId, expanded, toggle, onContext, dropSt
     <>
       <div
         data-rid={node.id}
-        className={`layer-row ${selected ? 'is-selected' : ''} ${st.ui.hoverId === node.id ? 'is-hover' : ''} ${dropCls}`}
+        className={`layer-row ${selected ? 'is-selected' : ''} ${hoverId === node.id ? 'is-hover' : ''} ${dropCls}`}
         style={{ paddingLeft: 6 + depth * 14 }}
         onClick={() => select(node.id)}
-        onMouseEnter={() => setUi({ hoverId: node.id })}
-        onMouseLeave={() => setUi({ hoverId: null })}
+        onMouseEnter={() => setHover(node.id)}
+        onMouseLeave={() => setHover(null)}
         onContextMenu={(e) => { e.preventDefault(); select(node.id); onContext(e, node.id); }}
         onDragStart={(e) => {
           e.dataTransfer.setData('application/x-reslex-builder', JSON.stringify({ type: 'node', id: node.id }));
@@ -80,7 +81,7 @@ function LayerRow({ node, depth, selectedId, expanded, toggle, onContext, dropSt
           key={c.id}
           node={c}
           depth={depth + 1}
-          selectedId={selectedId}
+          selectedIds={selectedIds}
           expanded={expanded}
           toggle={toggle}
           onContext={onContext}
@@ -89,7 +90,7 @@ function LayerRow({ node, depth, selectedId, expanded, toggle, onContext, dropSt
       ))}
     </>
   );
-}
+});
 
 export default function OverviewPanel() {
   const st = useStore();
@@ -104,10 +105,10 @@ export default function OverviewPanel() {
     }));
   }, []);
 
-  const onContext = (e, id) => {
+  const onContext = useCallback((e, id) => {
     const rect = { x: e.clientX, y: e.clientY };
     openContextMenu(rect.x, rect.y, layerContextMenu(id));
-  };
+  }, []);
 
   const handleDrop = (e) => {
     e.preventDefault();
@@ -208,7 +209,7 @@ export default function OverviewPanel() {
         </div>
         <LayerRowWrapper
           page={page}
-          selectedId={st.ui.selectedId}
+          selectedIds={st.ui.selectedIds || []}
           expanded={expanded}
           toggle={toggle}
           onContext={onContext}
@@ -219,14 +220,14 @@ export default function OverviewPanel() {
   );
 }
 
-function LayerRowWrapper({ page, selectedId, expanded, toggle, onContext, dropState }) {
+function LayerRowWrapper({ page, selectedIds, expanded, toggle, onContext, dropState }) {
   return page.root.children && page.root.children.length ? (
     page.root.children.map((c) => (
       <LayerRow
         key={c.id}
         node={c}
         depth={1}
-        selectedId={selectedId}
+        selectedIds={selectedIds}
         expanded={expanded}
         toggle={toggle}
         onContext={onContext}
