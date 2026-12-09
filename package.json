@@ -1,7 +1,7 @@
 {
   "name": "reslexcms",
   "title": "ReslexCMS",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "ReslexCMS: a content management system written in PHP, based on Textpattern CMS 4.9.3.",
   "author": "ReslexCMS contributors",
   "homepage": "https://github.com/v3dot14-afk/ReslexCMS",

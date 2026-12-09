@@ -15,7 +15,7 @@
 (function () {
     'use strict';
 
-    var VERSION = '0.3.0';
+    var VERSION = '0.3.1';
     var Cap = window.Capacitor;
     var native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
     var Plugins = (Cap && Cap.Plugins) || {};
@@ -26,6 +26,7 @@
         api: '',
         key: '',
         me: null,
+        pendingUrl: null,
         counts: {},
         cursor: null,
         recent: [],
@@ -1991,6 +1992,22 @@
      * Start
      * ------------------------------------------------------------ */
 
+    // reslexcms://open?type=…&ref=… from a notification: opens the item, or
+    // waits until the profile is loaded (cold start, login screen).
+    function openUrl(url) {
+        var m = /reslexcms:\/\/open\?type=(\w+)&ref=(\d+)/.exec(url || '');
+
+        if (!m) {
+            return;
+        }
+
+        if (state.key && state.me) {
+            go(itemRoute({type: m[1], ref: +m[2]}));
+        } else {
+            state.pendingUrl = url;
+        }
+    }
+
     function start() {
         app.textContent = '';
         app.className = 'layout no-tabs';
@@ -2014,6 +2031,14 @@
 
             render();
             poll();
+
+            // A notification tap that arrived before the profile was loaded.
+            if (state.pendingUrl) {
+                var pending = state.pendingUrl;
+
+                state.pendingUrl = null;
+                openUrl(pending);
+            }
 
             return store.get('rx_bg');
         }).then(function (v) {
@@ -2051,23 +2076,13 @@
             }
         });
 
-        var openUrl = function (url) {
-            var m = /reslexcms:\/\/open\?type=(\w+)&ref=(\d+)/.exec(url || '');
-
-            if (m && state.key && state.me) {
-                go(itemRoute({type: m[1], ref: +m[2]}));
-            }
-        };
-
         Plugins.App.addListener('appUrlOpen', function (e) {
             openUrl(e.url);
         });
 
         Plugins.App.getLaunchUrl().then(function (r) {
             if (r && r.url) {
-                setTimeout(function () {
-                    openUrl(r.url);
-                }, 1200);
+                openUrl(r.url);
             }
         }).catch(function () {});
     } else {

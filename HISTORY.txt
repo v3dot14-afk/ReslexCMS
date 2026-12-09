@@ -1,5 +1,35 @@
 ReslexCMS Release Notes
 
+ReslexCMS 0.3.1 (2026-12-09), pre-release
+
+Upgrade from 0.3.0: replace the files (keep textpattern/config.php, files/,
+images/ and themes/), do not run setup. The fixes of the Rellex theme are
+in its stylesheet: copy textpattern/setup/themes/rellex/styles/default.css
+to /themes/rellex/styles/ and import the styles in Presentation > Themes, or
+paste the file into Presentation > Styles > default. The Android app 0.3.1
+installs over 0.3.0 if both are signed with the same key (debug builds of
+different CI runs are not).
+
+* Fixed: Admin > Chat: a click on a conversation in the list was sometimes
+  lost. The list was rebuilt on every refresh (every 4 seconds), so a press
+  that started before a refresh ended on a new element. The list is now
+  rebuilt only when its data changed and never during a press.
+* Fixed: Rellex theme: the sticky header covered the top of anchored blocks
+  in the member area, notably the chat after sending a message
+  (#support-chat); tickets, messages, main content and headings with an id
+  now keep a header-sized margin when scrolled to.
+* Fixed: Rellex theme: small touch targets on phones (WCAG 2.2, 2.5.8): the
+  online indicator in the header, "all questions"-type links next to
+  headings, the footer links (print version, back to front page) and the
+  "remember me" checkbox are now at least 24 x 24 px.
+* Fixed: Rellex theme: the print version left blank space instead of the
+  side boxes of an article that had not been scrolled into view (they fade
+  in on screen); everything is visible in print now.
+* Fixed: Android app: tapping a notification while the app was closed
+  could open the home screen instead of the event when signing in took
+  longer than a second; the event is now opened as soon as the profile is
+  loaded (also after the login screen).
+
 ReslexCMS 0.3.0 (2026-12-09), pre-release
 
 Upgrade from 0.2.x: replace the files (keep textpattern/config.php, files/,

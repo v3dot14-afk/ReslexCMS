@@ -25,6 +25,7 @@ a{color:inherit}button{font-family:var(--sans);cursor:pointer}
 img,svg,canvas{display:block;max-width:100%}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 section[id],footer[id]{scroll-margin-top:calc(var(--navh) + 18px)}
+.support-chat[id],.support-ticket[id],.support-message[id],.support-chat-message[id],main[id],article[id],h2[id],h3[id]{scroll-margin-top:calc(var(--navh) + 18px)}
 
 /* ============ ШАПКА: центрированный титул, щедрые отступы ============ */
 .dateline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 16px;font-size:9.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--ink)}
@@ -543,6 +544,7 @@ footer{background:var(--paper);color:var(--ink2);border-top:3px solid var(--ink)
   #nav,.ticker,.rail,.pano-rail,.j-tools,.j-acts,.sess-actions,.dl-row,#toasts,.btn,.dock,.drawer,.lb,.sheet-tools,.gcode,.shop-bar{display:none!important}
   body{border-top:none;padding-bottom:0}body::after{display:none}
   .shop-panel[hidden]{display:block!important}
+  .js .rv{opacity:1!important;transform:none!important;transition:none!important}
   .front-grid,.session-grid,.ticket-grid,.hobby-grid,.stage-grid,.studio-grid{grid-template-columns:1fr}
 }
 
@@ -674,6 +676,13 @@ html .support-stats strong{font-family:var(--serif);color:var(--red2)}
 .rx-journal{overflow-x:auto}
 .rx-account-card .card-body{padding:20px}
 @media (max-width:640px){.rx-support .support-account{grid-template-columns:1fr}.rx-support .support-table{display:block;overflow-x:auto}}
+/* touch targets: at least 24x24 css px (WCAG 2.2, 2.5.8) for small links and controls */
+.status{min-width:24px;min-height:24px;justify-content:center}
+.folio a,.foot-bar a{display:inline-block;padding:6px 0;margin:-6px 0}
+.foot-bar a{margin:0}
+.rx-support .support-field-checkbox{display:flex;align-items:center;gap:10px}
+.rx-support .support-field-checkbox input[type=checkbox]{width:24px;height:24px;margin:0;flex:none;accent-color:var(--red)}
+.rx-support .support-field-checkbox label{padding:4px 0}
 /* live chat button: newspaper colours, above the mobile dock */
 html .support-chat-toggle{border-radius:0;background:var(--red);border:1px solid var(--red2);font:700 11px var(--sans);letter-spacing:1.2px;text-transform:uppercase;box-shadow:0 4px 14px rgba(165,4,9,.3)}
 html .support-chat-toggle:hover,html .support-chat-toggle:focus{background:var(--red2)}

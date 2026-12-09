@@ -27,7 +27,7 @@
  * Collection of client-side tools.
  */
 
-textpattern.version = '0.3.0';
+textpattern.version = '0.3.1';
 
 /**
  * Ascertain the page direction (LTR or RTL) as a variable.
@@ -2561,6 +2561,13 @@ textpattern.Route.add('chat', function () {
         $list = $('#support-chat-list'),
         $form = $('#support-chat-form');
 
+    $list.on('pointerdown', function () {
+        state.pressing = true;
+    });
+    $(document).on('pointerup pointercancel', function () {
+        state.pressing = false;
+    });
+
     const scrollLog = function () {
         if ($log.length) {
             $log.scrollTop($log.prop('scrollHeight'));
@@ -2584,7 +2591,15 @@ textpattern.Route.add('chat', function () {
 
     const renderList = function (rows) {
         let unread = 0;
+        const signature = JSON.stringify([state.id, rows]);
 
+        // Rebuilding the list under a pressed pointer swallows the click:
+        // keep it while nothing changed or while it is being pressed.
+        if (signature === state.listSignature || state.pressing) {
+            return;
+        }
+
+        state.listSignature = signature;
         $list.empty();
 
         $.each(rows, function (i, row) {
