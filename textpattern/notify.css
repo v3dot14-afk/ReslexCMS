@@ -1,0 +1,395 @@
+/*
+ * ReslexCMS — based on Textpattern CMS 4.9.3
+ * https://github.com/v3dot14-afk/ReslexCMS
+ *
+ * Copyright (C) 2026 ReslexCMS contributors
+ *
+ * This file is part of ReslexCMS.
+ *
+ * ReslexCMS is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, version 2.
+ *
+ * ReslexCMS is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with ReslexCMS. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/* Help desk pop-ups of the admin side (notify.js). Theme-independent. */
+
+.reslex-notify {
+    --rn-bg: #fff;
+    --rn-fg: #1f2328;
+    --rn-muted: #59636e;
+    --rn-border: rgba(31, 35, 40, .15);
+    --rn-accent: #0969da;
+    --rn-danger: #cf222e;
+    --rn-shadow: 0 8px 24px rgba(31, 35, 40, .18);
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 10050;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    max-width: calc(100vw - 32px);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--rn-fg);
+    pointer-events: none;
+}
+
+.reslex-notify > * {
+    pointer-events: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+    .reslex-notify {
+        --rn-bg: #22272e;
+        --rn-fg: #e6edf3;
+        --rn-muted: #9198a1;
+        --rn-border: rgba(240, 246, 252, .15);
+        --rn-accent: #4493f8;
+        --rn-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+    }
+}
+
+.reslex-notify-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 360px;
+    max-width: 100%;
+    pointer-events: none;
+}
+
+.reslex-toast {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px 12px 12px 14px;
+    border: 1px solid var(--rn-border);
+    border-left: 4px solid var(--rn-accent);
+    border-radius: 8px;
+    background: var(--rn-bg);
+    color: var(--rn-fg);
+    box-shadow: var(--rn-shadow);
+    pointer-events: auto;
+    animation: reslex-toast-in .25s ease-out;
+    transition: opacity .25s, transform .25s;
+}
+
+.reslex-toast[hidden] {
+    display: none;
+}
+
+.reslex-toast.is-leaving {
+    opacity: 0;
+    transform: translateX(24px);
+}
+
+.reslex-toast-chat,
+.reslex-toast-chat_message {
+    border-left-color: #1a7f37;
+}
+
+.reslex-toast-member {
+    border-left-color: #9a6700;
+}
+
+.reslex-toast-ticket {
+    border-left-color: var(--rn-danger);
+}
+
+.reslex-toast-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--rn-accent);
+}
+
+.reslex-toast-chat .reslex-toast-icon,
+.reslex-toast-chat_message .reslex-toast-icon {
+    color: #1a7f37;
+}
+
+.reslex-toast-member .reslex-toast-icon {
+    color: #9a6700;
+}
+
+.reslex-toast-ticket .reslex-toast-icon {
+    color: var(--rn-danger);
+}
+
+.reslex-notify svg {
+    display: block;
+}
+
+/* Admin themes style every button: reset ours. */
+.reslex-notify button {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0;
+    box-sizing: border-box;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+}
+
+.reslex-toast-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.reslex-toast-title {
+    display: block;
+    font-weight: 600;
+    color: var(--rn-fg) !important;
+    text-decoration: none;
+}
+
+.reslex-toast-title:hover,
+.reslex-toast-title:focus {
+    text-decoration: underline;
+}
+
+.reslex-toast-text {
+    margin-top: 2px;
+    overflow: hidden;
+    color: var(--rn-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+}
+
+.reslex-toast-time {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--rn-muted);
+}
+
+.reslex-toast-close {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin: -6px -6px 0 0;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--rn-muted) !important;
+    font-size: 20px;
+    line-height: 28px;
+    cursor: pointer;
+}
+
+.reslex-toast-close:hover,
+.reslex-toast-close:focus {
+    background: var(--rn-border) !important;
+    color: var(--rn-fg) !important;
+}
+
+.reslex-toast-more {
+    justify-content: center;
+    border-left-width: 1px;
+    font: inherit;
+    color: var(--rn-accent);
+    cursor: pointer;
+}
+
+.reslex-notify-bell {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--rn-border) !important;
+    border-radius: 50% !important;
+    background: var(--rn-bg) !important;
+    box-shadow: var(--rn-shadow) !important;
+    color: var(--rn-fg) !important;
+    cursor: pointer;
+    opacity: .7;
+    transition: opacity .2s;
+}
+
+.reslex-notify-bell:hover,
+.reslex-notify-bell:focus,
+.reslex-notify-bell.has-items {
+    opacity: 1;
+}
+
+.reslex-notify-bell-icon {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+}
+
+.reslex-notify-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: var(--rn-danger);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.reslex-notify-badge[hidden],
+.reslex-notify-panel[hidden] {
+    display: none;
+}
+
+.reslex-notify-panel {
+    width: 280px;
+    max-width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--rn-border);
+    border-radius: 8px;
+    background: var(--rn-bg);
+    box-shadow: var(--rn-shadow);
+}
+
+.reslex-notify-panel-title {
+    margin: 0 0 8px;
+    font-size: 15px;
+}
+
+.reslex-notify-counts {
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+}
+
+.reslex-notify-counts li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--rn-border);
+}
+
+.reslex-notify-counts a {
+    color: var(--rn-accent) !important;
+}
+
+.reslex-notify-count {
+    min-width: 24px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--rn-border);
+    text-align: center;
+}
+
+.reslex-notify-count.is-active {
+    background: var(--rn-danger);
+    color: #fff;
+}
+
+.reslex-notify-toggle {
+    display: block;
+    min-height: 32px;
+    padding: 6px 0 0;
+    cursor: pointer;
+}
+
+.reslex-notify-hint {
+    display: block;
+    color: var(--rn-muted);
+}
+
+.reslex-nav-badge {
+    display: inline-block;
+    min-width: 18px;
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #cf222e;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    vertical-align: middle;
+    box-sizing: border-box;
+}
+
+@keyframes reslex-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+
+@media (max-width: 480px) {
+    .reslex-notify {
+        right: 8px;
+        bottom: 8px;
+        left: 8px;
+        max-width: none;
+    }
+
+    .reslex-notify-list {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reslex-toast {
+        animation: none;
+        transition: none;
+    }
+}
+
+@media print {
+    .reslex-notify {
+        display: none;
+    }
+}
+
+/* App panel (event=app) */
+
+.app-intro {
+    max-width: 48em;
+    margin-bottom: 2em;
+}
+
+.app-intro ol {
+    padding-left: 1.5em;
+    line-height: 1.7;
+}
+
+.app-address {
+    display: inline-block;
+    padding: 0.1em 0.5em;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    border-radius: 4px;
+    font-size: 1.05em;
+    word-break: break-all;
+    user-select: all;
+}
+
+.app-panel .txp-listtables td {
+    vertical-align: middle;
+}
+
+.app-panel .support-inline-form {
+    margin: 0;
+}
+
+.app-revoke-all {
+    margin-top: 1em;
+}

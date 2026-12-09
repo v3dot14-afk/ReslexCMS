@@ -127,6 +127,23 @@ function pagetop($pagetitle = '', $message = '')
         'with_selected_option',
     ));
 
+    $notify = $txp_user && has_privs('notify');
+
+    if ($notify) {
+        gTxtScript(array(
+            'notify_close',
+            'notify_desktop',
+            'notify_desktop_denied',
+            'notify_more',
+            'notify_open',
+            'notify_sound',
+            'notify_title',
+            'tab_chat',
+            'tab_member',
+            'tab_ticket',
+        ));
+    }
+
     $lang_direction = gTxt('lang_dir');
     $lang_ui = get_pref('language_ui', LANG);
 
@@ -213,6 +230,20 @@ Txp::get('\Textpattern\UI\Script')->setSource(asset_url('panoview.js'))
 
 echo Txp::get('\Textpattern\UI\Script')->setContent($txpOut).
     Txp::get('\Textpattern\UI\Script')->setSource(asset_url('textpattern.js')).n;
+
+// Help desk pop-ups: new tickets, chat messages, members awaiting approval.
+if ($notify) {
+    echo Txp::get('\Textpattern\UI\Script')->setContent('textpattern.notify = '.json_encode(array(
+        'url'      => 'index.php?event=notify&step=notify_poll',
+        'interval' => max(10, (int) get_pref('support_notify_interval', 20)),
+        'key'      => substr(md5(ahu.'|'.$txp_user), 0, 12),
+    ), TEXTPATTERN_JSON).';').
+        Txp::get('\Textpattern\UI\Style')->setSource(asset_url('notify.css')).
+        Txp::get('\Textpattern\UI\Script')->setSource(asset_url('notify.js')).n;
+} elseif ($event === 'app') {
+    // The app panel shares the stylesheet.
+    echo Txp::get('\Textpattern\UI\Style')->setSource(asset_url('notify.css')).n;
+}
 $txpOut = "
     if (!textpattern.version || !'".txp_version."'.match(textpattern.version)) {
         alert('Please force-reload the page or clear your browser caches.')
@@ -313,6 +344,7 @@ function areas()
         gTxt('tab_preferences') => 'prefs',
         gTxt('tab_languages')   => 'lang',
         $adminString            => 'admin',
+        gTxt('tab_app')         => 'app',
     );
 
     if (get_pref('use_comments', 0)) {

@@ -39,7 +39,7 @@ class Schema
      * Version of the support tables. Raise it when a table changes.
      */
 
-    const VERSION = '4';
+    const VERSION = '5';
 
     /**
      * Tables of the support system.
@@ -58,6 +58,7 @@ class Schema
         'txp_chat',
         'txp_chat_message',
         'txp_rate_limit',
+        'txp_app_key',
     );
 
     /**

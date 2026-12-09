@@ -10,3 +10,6 @@
 /package.json export-ignore
 /phpcs.xml export-ignore
 /scripts export-ignore
+
+# The Android app is built separately and attached to releases as an APK.
+/mobile export-ignore

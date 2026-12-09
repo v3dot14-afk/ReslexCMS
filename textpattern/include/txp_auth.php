@@ -47,6 +47,15 @@ function doAuth()
 
     $txp_user = null;
 
+    // The mobile app API authenticates by key only, never by the login cookie.
+    if (gps('event') === 'api') {
+        include_once txpath.'/lib/txplib_api.php';
+        api_auth();
+        ob_start();
+
+        return;
+    }
+
     $message = doTxpValidate();
 
     if (!$txp_user) {

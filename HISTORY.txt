@@ -1,5 +1,47 @@
 ReslexCMS Release Notes
 
+ReslexCMS 0.3.0 (2026-12-09), pre-release
+
+Upgrade from 0.2.x: replace the files (keep textpattern/config.php, files/,
+images/ and themes/), do not run setup; the new txp_app_key table is created
+on the first admin request. Then open Admin > Languages and update English
+and Russian. The Android app is attached to the release as an APK; see
+mobile/README.md.
+
+* New: admin pop-up notifications. Publishers, managing editors and
+  editors (the roles that handle tickets) get a toast in the corner of any
+  admin page for new tickets and customer replies, chat messages from
+  visitors and members awaiting approval, plus a bell with a counter and the
+  list of recent events, counters next to Tickets, Chat and Members in the
+  menu and the count in the page title. A sound and desktop notifications
+  can be turned on in the bell panel. The page asks
+  index.php?event=notify&step=notify_poll every 20 seconds (pref
+  support_notify_interval); several open tabs share one poll and one sound.
+  Each user only hears about what their role may see.
+* New: JSON API for apps (index.php?event=api, API.md): login with the
+  admin user name and password gives a per-device key (X-Reslex-Key header,
+  HMAC in the database, expires after 180 days unused, login rate limits);
+  articles (list, edit, publish with the same rules as the Write panel and a
+  conflict check), images, files and panoramas (upload, also in chunks for
+  large files), chat, tickets (reply, internal note, attachments, status),
+  members (approve, block) and an activity feed. Rights follow the admin
+  roles.
+* New: Admin > App panel: how to connect the app and the list of access
+  keys with the device, last use and IP; keys can be revoked one by one or
+  all at once. Changing or resetting the password, renaming or deleting a
+  user revokes their keys.
+* New: Android app (mobile/, Capacitor 8, Android 7.0+): articles with a
+  markup toolbar and photo insertion, photo (gallery or camera), panorama
+  and file upload with progress, chat, tickets, member approval, Russian and
+  English, light and dark theme. In-app pop-ups every 20 seconds while open;
+  system notifications about every 15 minutes in the background
+  (WorkManager), opening the right screen. Built by the new
+  .github/workflows/android.yml and attached to releases; a signed release
+  build when the RESLEX_KEYSTORE_* secrets are set, the debug build
+  otherwise. mobile/ is left out of the site archives.
+* Fixed: image thumbnails created automatically (thumbnail = 2) had a wrong
+  URL in the API.
+
 ReslexCMS 0.2.1 (2026-12-09), pre-release
 
 Upgrade from 0.2.0: replace the files (keep textpattern/config.php, files/,

@@ -1380,6 +1380,9 @@ function change_user_password($user, $password)
         return false;
     }
 
+    // Signed-in app devices have to log in with the new password.
+    \Textpattern\Support\AppKey::revokeUser($user);
+
     callback_event('user.password_change', 'done', 0, compact('user', 'password', 'hash'));
 
     return true;
@@ -1424,6 +1427,10 @@ function remove_user($user, $new_owner)
         return false;
     }
 
+    foreach ((array) $user as $name) {
+        \Textpattern\Support\AppKey::revokeUser($name);
+    }
+
     callback_event('user.remove', 'done', 0, compact('user', 'new_owner'));
 
     return true;
@@ -1465,6 +1472,8 @@ function rename_user($user, $newname)
     ) {
         return false;
     }
+
+    \Textpattern\Support\AppKey::revokeUser($user);
 
     callback_event('user.rename', 'done', 0, compact('user', 'newname'));
 
