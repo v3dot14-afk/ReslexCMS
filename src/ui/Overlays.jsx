@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   useStore, closeContextMenu, closeDialog, setUi, toast, commit,
-  openDialog, updateNode, treeRoot,
+  openDialog, updateNode, treeRoot, setActivePage,
 } from '../store.js';
 import { findNode, serializeNode, uid } from '../model.js';
 import { TEMPLATES } from '../data/templates.js';
@@ -199,11 +199,79 @@ function CssFileSettingsDialog({ fileId, onClose }) {
 function TemplatesDialog({ onClose }) {
   const [cat, setCat] = useState('All');
   const [q, setQ] = useState('');
+  const [picked, setPicked] = useState(null);   // template being configured
+  const [chosen, setChosen] = useState(null);   // Set of slugs
   const cats = ['All', ...Array.from(new Set(TEMPLATES.map((t) => t.category)))];
   const list = TEMPLATES.filter((t) =>
     (cat === 'All' || t.category === cat) &&
     (t.name.toLowerCase().includes(q.toLowerCase()) || t.description.toLowerCase().includes(q.toLowerCase()))
   );
+
+  const choose = (t) => {
+    setPicked(t);
+    setChosen(new Set(t.pages.map((p) => p.slug)));
+  };
+
+  const homeSlug = picked ? (picked.pages.find((p) => p.slug === 'index.html') || picked.pages[0]).slug : 'index.html';
+  const togglePage = (slug) => {
+    if (slug === homeSlug) return;
+    setChosen((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) next.delete(slug); else next.add(slug);
+      return next;
+    });
+  };
+  const allOn = picked ? picked.pages.every((p) => chosen.has(p.slug)) : false;
+  const count = picked ? picked.pages.filter((p) => chosen.has(p.slug)).length : 0;
+
+  const create = () => {
+    const slugs = picked.pages.filter((p) => chosen.has(p.slug)).map((p) => p.slug);
+    onClose();
+    applyTemplate(picked, slugs);
+  };
+
+  if (picked) {
+    return (
+      <Modal title={`${picked.name} — pages`} onClose={onClose} width={620}>
+        <div className="pages-pick-head">
+          <div className="pages-pick-cat">{picked.category}</div>
+          <div className="pages-pick-desc">{picked.description}</div>
+        </div>
+        <div className="pages-pick-toolbar">
+          <span className="pages-pick-count">{count} of {picked.pages.length} pages</span>
+          <button className="btn-mini" onClick={() => setChosen(new Set(picked.pages.map((p) => p.slug)))}>{allOn ? 'All selected' : 'Select all'}</button>
+          <button className="btn-mini" onClick={() => setChosen(new Set([homeSlug]))}>Home only</button>
+        </div>
+        <div className="pages-pick-list">
+          {picked.pages.map((p, i) => {
+            const isHome = p.slug === homeSlug;
+            const on = chosen.has(p.slug);
+            return (
+              <label key={p.slug} className={`pages-pick-row ${on ? 'is-on' : ''}`}>
+                <input type="checkbox" checked={on} disabled={isHome} onChange={() => togglePage(p.slug)} />
+                <span className="pages-pick-num">{String(i + 1).padStart(2, '0')}</span>
+                <span className="pages-pick-main">
+                  <span className="pages-pick-name">
+                    {p.name}
+                    {isHome && <span className="pages-pick-badge">Home · always</span>}
+                  </span>
+                  <span className="pages-pick-slug">{p.slug}{p.title ? ` · ${p.title}` : ''}</span>
+                </span>
+                <i className={`bi ${on ? 'bi-check2-circle' : 'bi-circle'} pages-pick-check`}></i>
+              </label>
+            );
+          })}
+        </div>
+        <div className="pages-pick-actions">
+          <button className="btn-mini" onClick={() => setPicked(null)}><i className="bi bi-arrow-left"></i> Back</button>
+          <button className="btn btn-primary btn-sm" onClick={create} disabled={!count}>
+            <i className="bi bi-file-earmark-plus"></i> Create site ({count} page{count === 1 ? '' : 's'})
+          </button>
+        </div>
+      </Modal>
+    );
+  }
+
   return (
     <Modal title="New Design" onClose={onClose} width={720}>
       <div className="tpl-toolbar">
@@ -216,12 +284,13 @@ function TemplatesDialog({ onClose }) {
       </div>
       <div className="tpl-grid">
         {list.map((t) => (
-          <button key={t.key} className="tpl-card" onClick={() => { onClose(); applyTemplate(t); }}>
+          <button key={t.key} className="tpl-card" onClick={() => choose(t)}>
             <div className={`tpl-thumb tpl-${t.key}`}>
               <i className="bi bi-window"></i>
             </div>
             <div className="tpl-name">{t.name}</div>
             <div className="tpl-desc">{t.description}</div>
+            <div className="tpl-pages">{t.pages.length} pages</div>
           </button>
         ))}
         {!list.length && <div className="panel-empty">No templates match</div>}
@@ -800,6 +869,21 @@ export function PreviewModal() {
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, [open]);
+
+  // follow links between pages inside the preview
+  useEffect(() => {
+    if (!open) return;
+    const onMessage = (e) => {
+      const data = e.data;
+      if (!data || data.type !== 'bss:navigate' || typeof data.slug !== 'string') return;
+      if (e.source !== iframeRef.current?.contentWindow) return;
+      const target = st.project?.pages.find((p) => p.slug === data.slug);
+      if (target) setActivePage(target.id);
+      else toast(`No page named ${data.slug} in this design`, 'info');
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [open, st.project?.pages]);
 
   if (!open || !st.project || !page) return null;
 

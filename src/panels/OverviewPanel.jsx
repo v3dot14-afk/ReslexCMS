@@ -4,6 +4,7 @@ import { useStore, select, setUi, commit, toast, openContextMenu, treeRoot, tree
 import { useHover, setHover } from '../hoverStore.js';
 import { isText, nodeLabel, walk } from '../model.js';
 import { layerContextMenu } from '../ui/context.js';
+import { setDragPayload } from '../dragState.js';
 
 const TAG_ICONS = {
   div: 'bi-square', section: 'bi-window', header: 'bi-window-top', footer: 'bi-window-bottom',
@@ -38,6 +39,7 @@ const LayerRow = React.memo(function LayerRow({ node, depth, selectedIds, expand
         onContextMenu={(e) => { e.preventDefault(); select(node.id); onContext(e, node.id); }}
         onDragStart={(e) => {
           e.dataTransfer.setData('application/x-reslex-builder', JSON.stringify({ type: 'node', id: node.id }));
+          setDragPayload({ type: 'node', id: node.id });
           e.dataTransfer.effectAllowed = 'move';
         }}
         draggable

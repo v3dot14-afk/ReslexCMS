@@ -10,6 +10,7 @@
     "test": "vite-node scripts/smoke.mjs",
     "test:browser": "node scripts/browser-check.mjs",
     "test:export": "node scripts/export-test.mjs",
+    "test:pages": "vite-node scripts/pages-check.mjs",
     "lint": "eslint ."
   },
   "repository": {

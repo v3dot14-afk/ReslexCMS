@@ -3,7 +3,7 @@ import { useEffect, useRef, useCallback, useState } from 'react';
 import {
   getState, useStore, select, toggleSelect, setUi, toast, insertNodes,
   updateNode, openContextMenu, moveElementTo, insertComponentInstance,
-  treeRoot,
+  treeRoot, setActivePage,
 } from '../store.js';
 import { useHover, setHover, getHover } from '../hoverStore.js';
 import {
@@ -12,6 +12,7 @@ import {
 import { canvasCss, renderPageBody, themeHref } from '../render.js';
 import { fontLinkHref } from '../data/styleData.js';
 import { componentByKey, blockByKey } from '../data/registry.js';
+import { getDragPayload } from '../dragState.js';
 
 const DRAG_TYPE = 'application/x-reslex-builder';
 
@@ -48,6 +49,178 @@ function isEditableNode(node) {
 function isInteractiveDom(el) {
   const tag = el.tagName.toLowerCase();
   return ['input', 'textarea', 'select', 'option', 'video', 'audio'].includes(tag);
+}
+
+/* ------------------------------------------------------------------ smart guides */
+
+const GUIDE_THRESHOLD = 6;
+
+/** Rects to compare against: everything on the stage except the dragging source. */
+function guideCandidates(doc, excludeId) {
+  const out = [];
+  const stage = doc.getElementById('bss-stage') || doc.body;
+  const els = stage.querySelectorAll('[data-rid]');
+  for (const el of els) {
+    const id = el.getAttribute('data-rid');
+    if (!id || id === excludeId) continue;
+    if (el.closest('#bss-overlay')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 && r.height < 2) continue;
+    out.push({ id, r });
+    if (out.length > 400) break;
+  }
+  return out;
+}
+
+/**
+ * Alignment guides for the rect the dropped element will occupy.
+ * Returns { vert: [{x, y1, y2, delta}], horz: [{y, x1, x2, delta}] }.
+ */
+function computeGuides(doc, rect, excludeId) {
+  const T = GUIDE_THRESHOLD;
+  const vert = new Map(); // key: rounded x
+  const horz = new Map();
+  const cur = {
+    l: rect.left, cx: rect.left + rect.width / 2, r: rect.left + rect.width,
+    t: rect.top, cy: rect.top + rect.height / 2, b: rect.top + rect.height,
+  };
+  for (const { r } of guideCandidates(doc, excludeId)) {
+    const cand = {
+      l: r.left, cx: r.left + r.width / 2, r: r.right,
+      t: r.top, cy: r.top + r.height / 2, b: r.bottom,
+    };
+    // vertical lines from left/center/right edges
+    for (const ck of ['l', 'cx', 'r']) {
+      const d = Math.abs(cur[ck] - cand[ck]);
+      if (d > T) continue;
+      const x = Math.round(cand[ck]);
+      const prev = vert.get(x);
+      const span = { y1: r.top, y2: r.bottom, delta: d };
+      if (prev) {
+        prev.y1 = Math.min(prev.y1, span.y1);
+        prev.y2 = Math.max(prev.y2, span.y2);
+        prev.delta = Math.min(prev.delta, span.delta);
+      } else {
+        vert.set(x, { x, ...span });
+      }
+    }
+    // horizontal lines from top/center/bottom edges
+    for (const ck of ['t', 'cy', 'b']) {
+      const d = Math.abs(cur[ck] - cand[ck]);
+      if (d > T) continue;
+      const y = Math.round(cand[ck]);
+      const prev = horz.get(y);
+      const span = { x1: r.left, x2: r.right, delta: d };
+      if (prev) {
+        prev.x1 = Math.min(prev.x1, span.x1);
+        prev.x2 = Math.max(prev.x2, span.x2);
+        prev.delta = Math.min(prev.delta, span.delta);
+      } else {
+        horz.set(y, { y, ...span });
+      }
+    }
+  }
+  // each guide only spans the elements it relates to (plus the landing rect)
+  const vertList = Array.from(vert.values()).map((g) => ({
+    ...g,
+    y1: Math.min(g.y1, rect.top),
+    y2: Math.max(g.y2, rect.top + rect.height),
+  }));
+  const horzList = Array.from(horz.values()).map((g) => ({
+    ...g,
+    x1: Math.min(g.x1, rect.left),
+    x2: Math.max(g.x2, rect.left + rect.width),
+  }));
+  const byDelta = (a, b) => a.delta - b.delta;
+  return {
+    vert: vertList.sort(byDelta).slice(0, 4),
+    horz: horzList.sort(byDelta).slice(0, 4),
+  };
+}
+
+/* ------------------------------------------------------------------ landing size */
+
+/**
+ * Work out how big the dropped thing will be so smart guides can compare it.
+ * - dragging an existing element → its own size
+ * - dragging a block/component → measure it off-screen in the stage document
+ */
+function annotateLanding(doc, drop, info) {
+  let w = 0;
+  let h = 0;
+  let srcId = null;
+  if (info.payload?.type === 'node' && info.payload.id) {
+    const src = doc.querySelector(`[data-rid="${String(info.payload.id).replace(/"/g, '\\"')}"]`);
+    if (src) {
+      const r = src.getBoundingClientRect();
+      w = r.width;
+      h = r.height;
+      srcId = info.payload.id;
+    }
+  }
+  if ((!w || !h) && info.heightOnly) {
+    w = drop.rect.width || 0;
+    h = info.heightOnly;
+  }
+
+  if (drop.orientation === 'box') {
+    if (w) drop.rect.width = w;
+    if (h) drop.rect.height = h;
+  } else if (drop.orientation === 'h') {
+    // horizontal indicator: the element will occupy a full row
+    const host = hostRectOf(doc, drop);
+    drop.rect.x = host ? host.left : 0;
+    drop.rect.len = host ? host.width : drop.rect.len;
+    if (h) drop.rect.height = h;
+  } else if (drop.orientation === 'v') {
+    if (w) drop.rect.len = Math.max(drop.rect.len, w);
+  }
+  drop.sourceId = srcId;
+}
+
+function hostRectOf(doc, drop) {
+  if (!drop.parentId) return null;
+  const el = doc.querySelector(`[data-rid="${String(drop.parentId).replace(/"/g, '\\"')}"]`);
+  return el ? el.getBoundingClientRect() : null;
+}
+
+/** Read what is being dragged from the drag payload (data is only available on drop). */
+function dragPayloadInfo(e, doc) {
+  let payload = null;
+  try {
+    const raw = e.dataTransfer.getData(DRAG_TYPE);
+    if (raw) payload = JSON.parse(raw);
+  } catch { payload = null; }
+  if (!payload) {
+    // during dragover most browsers hide the data — remember the last known payload
+    payload = getDragPayload();
+  }
+  let heightOnly = 0;
+  if (payload && (payload.type === 'component' || payload.type === 'block')) {
+    heightOnly = measureLibraryItem(doc, payload);
+  }
+  return { payload, heightOnly };
+}
+
+let measureHost = null;
+
+/** Measure a library block/component in an isolated, invisible wrapper. */
+function measureLibraryItem(doc, payload) {
+  const item = payload.type === 'component' ? componentByKey(payload.key) : blockByKey(payload.key);
+  if (!item?.html) return 0;
+  const host = doc.getElementById('bss-stage') || doc.body;
+  const hostWidth = host.clientWidth || 1200;
+  if (!measureHost) {
+    measureHost = doc.createElement('div');
+    measureHost.className = 'bss-measure';
+    measureHost.style.cssText = `position:absolute;left:-99999px;top:0;width:${hostWidth}px;visibility:hidden;pointer-events:none;`;
+  }
+  if (!measureHost.isConnected) host.appendChild(measureHost);
+  measureHost.style.width = `${hostWidth}px`;
+  measureHost.innerHTML = item.html;
+  const h = measureHost.getBoundingClientRect().height;
+  measureHost.innerHTML = '';
+  return h;
 }
 
 /* ------------------------------------------------------------------ component */
@@ -194,6 +367,30 @@ export default function Canvas() {
         line.style.width = `${d.rect.len}px`;
       }
       ov.appendChild(line);
+
+      // smart guides: alignment of the landing rect with neighbouring elements
+      const landing = d.orientation === 'box'
+        ? { left: d.rect.left, top: d.rect.top, width: d.rect.width, height: d.rect.height }
+        : d.orientation === 'v'
+          ? { left: d.rect.x, top: d.rect.y, width: 1, height: d.rect.len }
+          : { left: d.rect.x, top: d.rect.y, width: d.rect.len, height: 1 };
+      const guides = computeGuides(doc, landing, d.sourceId);
+      for (const g of guides.vert) {
+        const gl = doc.createElement('div');
+        gl.className = 'bss-guide bss-guide-v';
+        gl.style.left = `${g.x + scrollX}px`;
+        gl.style.top = `${g.y1 + scrollY}px`;
+        gl.style.height = `${Math.max(2, g.y2 - g.y1)}px`;
+        ov.appendChild(gl);
+      }
+      for (const g of guides.horz) {
+        const gl = doc.createElement('div');
+        gl.className = 'bss-guide bss-guide-h';
+        gl.style.top = `${g.y + scrollY}px`;
+        gl.style.left = `${g.x1 + scrollX}px`;
+        gl.style.width = `${Math.max(2, g.x2 - g.x1)}px`;
+        ov.appendChild(gl);
+      }
     }
   }, []);
 
@@ -335,6 +532,22 @@ export default function Canvas() {
         if (!editingRef.current) select(null);
         return;
       }
+      // Alt+click on a link follows it to the matching page (Ctrl stays multi-select)
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        const link = e.target.closest && e.target.closest('a[href]');
+        const href = link?.getAttribute('href') || '';
+        const slug = href.replace(/^\.?\//, '');
+        if (slug && /\.html?$/i.test(slug)) {
+          const target = getState().project?.pages.find((p) => p.slug === slug);
+          if (target) {
+            e.preventDefault();
+            e.stopPropagation();
+            setActivePage(target.id);
+            toast(`Opened ${target.name}`, 'success');
+            return;
+          }
+        }
+      }
       e.preventDefault();
       e.stopPropagation();
       if (e.ctrlKey || e.metaKey || e.shiftKey) {
@@ -381,6 +594,11 @@ export default function Canvas() {
       }
       e.dataTransfer.dropEffect = 'copy';
       const drop = computeDrop(e.clientX, e.clientY);
+      if (drop) {
+        const info = dragPayloadInfo(e, doc);
+        drop.sourceId = info.sourceId;
+        annotateLanding(doc, drop, info);
+      }
       dropRef.current = drop;
       updateOverlay();
     };
@@ -473,8 +691,14 @@ export default function Canvas() {
         }
       }
     };
+    const onDragEnd = () => {
+      dropRef.current = null;
+      updateOverlay();
+    };
     doc.addEventListener('mousedown', onMouseDown, true);
     doc.addEventListener('mouseup', onMouseUp, true);
+    doc.addEventListener('dragend', onDragEnd, true);
+    doc.addEventListener('drop', onDragEnd, true);
     // commitInlineEdit/startInlineEdit are recreated per render but only read
     // refs + getState() — safe to bind once per document
     // eslint-disable-next-line react-hooks/exhaustive-deps

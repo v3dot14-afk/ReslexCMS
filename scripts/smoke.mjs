@@ -101,7 +101,8 @@ async function main() {
   const { applyTemplate } = await import('../src/toolbar/TopBar.jsx');
   applyTemplate('blog-cms');
   let project = store.getState().project;
-  ok(project.pages.length === 2, 'blog template has 2 pages');
+  ok(project.pages.length >= 2 && project.pages.some((p) => p.slug === 'article.html'),
+    `blog template ships a blog index plus article page (${project.pages.length} pages)`);
   ok(project.cms.collections.length === 1 && project.cms.collections[0].items.length === 3, 'cms collection created with items');
 
   const blogPage = project.pages[0];
@@ -475,6 +476,45 @@ async function main() {
   ok(badSlugs.length === 0, `all template slugs valid${badSlugs.length ? ' — ' + badSlugs.slice(0, 3).join(', ') : ''}`);
   ok(badTitles.length === 0, `all templates have titles${badTitles.length ? ' — ' + badTitles.slice(0, 3).join(', ') : ''}`);
   ok(tPages >= ALL_TEMPLATES.length, `every template has pages (${tPages} pages total)`);
+
+  // every design is a real multi-page site: home, about, contact and a menu
+  const thinSites = [], noMenu = [], brokenLinks = [], noHomeFirst = [];
+  for (const t of ALL_TEMPLATES) {
+    const slugs = new Set(t.pages.map((p) => p.slug));
+    const isBlank = t.key === 'blank';
+    if (!isBlank && t.pages.length < 3) thinSites.push(`${t.key}:${t.pages.length}`);
+    if (!isBlank) {
+      for (const need of ['index.html', 'about.html', 'contact.html']) {
+        if (!slugs.has(need)) thinSites.push(`${t.key}:missing ${need}`);
+      }
+    }
+    if (t.pages[0].slug !== (slugs.has('index.html') ? 'index.html' : t.pages[0].slug)) noHomeFirst.push(t.key);
+    for (const p of t.pages) {
+      // the home page must carry navigation to other pages
+      if (t.key !== 'blank' && p.slug === 'index.html' &&
+        !/<a[^>]+href="(about|contact|[\w-]+)\.html"/.test(p.html)) noMenu.push(t.key);
+      for (const m of p.html.matchAll(/href="([^"]*\.html?)"/g)) {
+        const href = m[1].replace(/^\.?\//, '');
+        if (!slugs.has(href)) brokenLinks.push(`${t.key}/${p.slug}→${href}`);
+      }
+    }
+  }
+  ok(thinSites.length === 0, `every design is multi-page (home + about + contact)${thinSites.length ? ' — ' + thinSites.slice(0, 4).join(', ') : ' (55 sites)'}`);
+  ok(noMenu.length === 0, `home page links to other pages in every design${noMenu.length ? ' — ' + noMenu.slice(0, 3).join(', ') : ''}`);
+  ok(brokenLinks.length === 0, `every internal link resolves to a template page${brokenLinks.length ? ' — ' + brokenLinks.slice(0, 4).join(', ') : ' (clean)'}`);
+  ok(noHomeFirst.length === 0, `home is the first page of every design${noHomeFirst.length ? ' — ' + noHomeFirst.join(', ') : ''}`);
+
+  // page selection when creating a design
+  applyTemplate('agency', ['index.html', 'contact.html']);
+  const picked = store.getState().project;
+  ok(picked.pages.length === 2 && picked.pages.some((p) => p.slug === 'contact.html'),
+    `page selection builds only the chosen pages (${picked.pages.map((p) => p.slug).join(', ')})`);
+  const pickedHtml = picked.pages.map((p) => JSON.stringify(p.root)).join('');
+  ok(!pickedHtml.includes('about.html'),
+    'links to excluded pages are removed on creation');
+  applyTemplate('agency', ['index.html', 'about.html', 'contact.html', 'services.html']);
+  ok(store.getState().project.pages.length === 4, 'creating with all pages keeps every page');
+  applyTemplate('landing');
 
   console.log(`\n=== ${passed} passed, ${failed} failed ===`);
   process.exit(failed ? 1 : 0);

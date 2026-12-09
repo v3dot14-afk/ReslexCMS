@@ -8,6 +8,7 @@ import { THEMES, VIEWPORTS, GOOGLE_FONTS } from '../data/styleData.js';
 import { saveProjectFile, openProjectFile, copyExportHtml, openInBrowser } from '../export.js';
 import { deleteSelected, duplicateSelected, copySelected, cutSelected, pasteClipboard } from '../store.js';
 import { templateByKey } from '../data/templates.js';
+import { pruneMissingLinks } from '../data/templates/helpers.js';
 import { uid, parseHtml, collectIds, walk } from '../model.js';
 import { makePage, defaultCssFile } from '../store.js';
 
@@ -214,8 +215,17 @@ function HistoryControl() {
 
 /* ------------------------------------------------------------------ new design */
 
-export function applyTemplate(template) {
+export function applyTemplate(template, pageSlugs) {
   const t = typeof template === 'string' ? templateByKey(template) : template;
+  // page selection from the New Design dialog — Home is always kept
+  let pages = t.pages;
+  if (Array.isArray(pageSlugs) && pageSlugs.length) {
+    const wanted = new Set(pageSlugs);
+    const home = t.pages.find((p) => p.slug === 'index.html') || t.pages[0];
+    wanted.add(home.slug);
+    pages = t.pages.filter((p) => wanted.has(p.slug));
+  }
+  const slugs = pages.map((p) => p.slug);
   const project = {
     version: 1,
     name: t.name === 'Blank' ? 'Untitled Design' : `${t.name} Design`,
@@ -232,9 +242,10 @@ export function applyTemplate(template) {
     images: [],
   };
 
-  for (const p of t.pages) {
+  for (const p of pages) {
     const used = collectIds({ id: 'x', children: [] });
-    const { nodes } = parseHtml(p.html, used);
+    const html = slugs.length === t.pages.length ? p.html : pruneMissingLinks(p.html, slugs);
+    const { nodes } = parseHtml(html, used);
     const page = makePage(p.name, p.slug);
     page.title = p.title || p.name;
     page.root.children = nodes;

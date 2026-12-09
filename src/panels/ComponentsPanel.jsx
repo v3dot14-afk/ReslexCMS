@@ -7,11 +7,13 @@ import {
 import { ALL_COMPONENTS, COMPONENT_GROUPS, componentByKey } from '../data/components.js';
 import { BLOCKS, BLOCK_GROUPS } from '../data/blocks.js';
 import { componentContextMenu, insertByKey } from '../ui/context.js';
+import { setDragPayload } from '../dragState.js';
 
 const DRAG_TYPE = 'application/x-reslex-builder';
 
 export function startItemDrag(e, type, key) {
   e.dataTransfer.setData(DRAG_TYPE, JSON.stringify({ type, key }));
+  setDragPayload({ type, key });
   e.dataTransfer.effectAllowed = 'copy';
 }
 

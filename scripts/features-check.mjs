@@ -74,20 +74,21 @@ check('ctrl+click → two selection outlines', selInfo.boxes === 2, `boxes=${sel
 const layerSel = await page.$$eval('.layer-row.is-selected', (els) => els.length);
 check('layers panel shows both selected rows', layerSel === 2, `rows=${layerSel}`);
 await page.screenshot({ path: SHOTS + '17-multi-select.png' });
-// duplicate selection
+// duplicate selection (baseline rids changes with the starter content)
+const beforeDup = await page.evaluate(() => document.querySelector('.stage-iframe').contentDocument.querySelectorAll('[data-rid]').length);
 await page.keyboard.down('Control');
 await page.keyboard.press('KeyD');
 await page.keyboard.up('Control');
 await new Promise((r) => setTimeout(r, 500));
 const afterDup = await page.evaluate(() => document.querySelector('.stage-iframe').contentDocument.querySelectorAll('[data-rid]').length);
-check('Ctrl+D duplicates multi-selection', afterDup > 102, `rids=${afterDup}`);
+check('Ctrl+D duplicates multi-selection', afterDup > beforeDup, `rids=${beforeDup}→${afterDup}`);
 // undo
 await page.keyboard.down('Control');
 await page.keyboard.press('KeyZ');
 await page.keyboard.up('Control');
 await new Promise((r) => setTimeout(r, 400));
 const afterUndo = await page.evaluate(() => document.querySelector('.stage-iframe').contentDocument.querySelectorAll('[data-rid]').length);
-check('undo restores', afterUndo === 102, `rids=${afterUndo}`);
+check('undo restores', afterUndo === beforeDup, `rids=${afterUndo} (want ${beforeDup})`);
 
 /* ---- 3. export dialog SEO options ---- */
 await page.evaluate(() => {

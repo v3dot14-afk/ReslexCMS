@@ -105,6 +105,21 @@ export const BEHAVIOR_JS = `
     onScroll();
   });
 
+  // Multi-page navigation: links to another page ask the host to switch pages
+  // (preview) instead of navigating away from the sandboxed frame.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    var href = a.getAttribute('href') || '';
+    if (!/\.html?$/i.test(href) || a.target === '_blank') return;
+    e.preventDefault();
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'bss:navigate', slug: href.split('/').pop() }, '*');
+      }
+    } catch (err) { /* cross-origin frame — nothing to do */ }
+  }, true);
+
   // Smooth in-page anchors
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href^="#"]');
