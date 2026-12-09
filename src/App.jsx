@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import {
   useStore, setUi, undo, redo, deleteSelected, duplicateSelected,
   copySelected, cutSelected, pasteClipboard, toast, openDialog,
-  loadAutosave, replaceProject, getState, select, autosave,
+  loadAutosave, replaceProject, getState, select, autosave, exitComponentEdit,
 } from './store.js';
 import TopBar, { applyTemplate } from './toolbar/TopBar.jsx';
 import Canvas from './canvas/Canvas.jsx';
@@ -72,6 +72,7 @@ export default function App() {
         if (s.ui.previewOpen) { setUi({ previewOpen: false }); return; }
         if (s.ui.contextMenu) { setUi({ contextMenu: null }); return; }
         if (s.ui.findOpen && !inField) { setUi({ findOpen: false }); return; }
+        if (s.ui.editingComponent && !inField) { exitComponentEdit(); return; }
         if (s.ui.selectedId) { select(null); return; }
       }
     };
@@ -131,6 +132,19 @@ export default function App() {
 
         {/* CENTER */}
         <div className="center-col">
+          {ui.editingComponent && (() => {
+            const master = st.project.componentMasters.find((m) => m.id === ui.editingComponent);
+            if (!master) return null;
+            return (
+              <div className="component-edit-bar">
+                <i className="bi bi-boxes"></i>
+                <span>Editing component <b>«{master.name}»</b> — edits update every instance</span>
+                <button className="btn-mini" onClick={() => exitComponentEdit()} title="Exit component editing (Esc)">
+                  <i className="bi bi-box-arrow-in-right"></i> Exit
+                </button>
+              </div>
+            );
+          })()}
           <div className="stage-area">
             <Canvas />
           </div>

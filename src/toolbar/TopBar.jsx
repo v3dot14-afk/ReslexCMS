@@ -9,7 +9,7 @@ import { saveProjectFile, openProjectFile, copyExportHtml, openInBrowser } from 
 import { deleteSelected, duplicateSelected, copySelected, cutSelected, pasteClipboard } from '../store.js';
 import { templateByKey } from '../data/templates.js';
 import { uid, parseHtml, collectIds, walk } from '../model.js';
-import { makePage } from '../store.js';
+import { makePage, defaultCssFile } from '../store.js';
 
 /* ------------------------------------------------------------------ menu widget */
 
@@ -224,7 +224,8 @@ export function applyTemplate(template) {
     pages: [],
     activePageId: null,
     cms: { collections: [] },
-    customCss: '',
+    cssFiles: [defaultCssFile()],
+    componentMasters: [],
     customJs: '',
     settings: { websiteUrl: '', minify: false },
     createdAt: Date.now(),

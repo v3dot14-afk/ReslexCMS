@@ -1,17 +1,13 @@
 // Style panel — visual CSS editing with responsive breakpoints and hover state.
 import { useState } from 'react';
-import { useStore, updateNode, setUi } from '../store.js';
+import { useStore, updateNode, setUi, treeRoot } from '../store.js';
 import { findNode, BREAKPOINTS } from '../model.js';
 import { STYLE_GROUPS } from '../data/styleData.js';
 
-function activePageOf(st) {
-  return st.project?.pages.find((p) => p.id === st.project.activePageId) || st.project?.pages[0] || null;
-}
-
 export default function StylePanel() {
   const st = useStore();
-  const page = activePageOf(st);
-  const node = page && st.ui.selectedId ? findNode(page.root, st.ui.selectedId) : null;
+  const root = treeRoot();
+  const node = root && st.ui.selectedId ? findNode(root, st.ui.selectedId) : null;
   const bp = st.ui.styleBp;
   const pseudo = st.ui.stylePseudo;
 

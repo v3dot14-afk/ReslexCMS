@@ -23,6 +23,12 @@ Drag-&-drop редактор, библиотека компонентов и б�
   Spacing, Typography, Background, Border, Effects, Transitions), состояния **Base / :hover**,
   брейкпоинты **All / sm / md / lg / xl / xxl** → автоматически генерируется `styles.css`
   с media-запросами
+- **Несколько CSS-файлов** (как в BSS): локальные и внешние (URL) стили, видимость
+  по страницам (все / выбранные), порядок и настройки через диалог, редактор каждого файла
+- **Linked Components** (как в BSS): «Create Component…» из элемента → мастер +
+  инстансы; правка мастера в режиме изоляции (баннер + Esc) синхронизирует все
+  инстансы; вставка из группы **Linked**, «Update from Instance», «Detach»,
+  удаление мастера с отсоединением инстансов
 - **Панель Options** — тег, id, label, ссылки, изображения, формы, атрибуты,
   менеджер классов с пресетами утилит Bootstrap и матрицей отступов m/p
 - **28 тем Bootswatch** (Flatly, Darkly, Solar…) — переключение в один клик
@@ -100,14 +106,16 @@ src/
 
 ## Тесты и качество
 
-- `npm test` — jsdom (78 проверок): парсинг/сериализация, media-запросы, markdown,
+- `npm test` — jsdom (104 проверки): парсинг/сериализация, media-запросы, markdown,
   разворачивание CMS-цикла, история undo/redo, multi-select, find/replace,
-  SEO/sitemap, санитизация URL и атрибутов, монтирование UI
+  SEO/sitemap, CSS-файлы (миграция, фильтр по страницам), linked components
+  (создание/синхронизация/изоляция/detach), санитизация, монтирование UI
 - `npm run lint` — ESLint (0 ошибок): no-undef, no-unused-vars, eqeqeq,
   react-hooks, защита от eval/debugger
 - `scripts/browser-check.mjs` — реальный Chromium: рендер стейжа, выбор, вкладки,
   темы, вьюпорты, inline-edit, стили, drag-&-drop, preview (скриншоты в `shots/`)
 - `scripts/features-check.mjs` — Find&Replace, мультивыбор, диалог экспорта
+- `scripts/components-check.mjs` — linked components и стили end-to-end
 - `scripts/export-test.mjs` — скачивание экспорта и .rbsx через CDP
 - `scripts/preview-check.mjs` — sandboxed-превью: контент и скрипты работают
 

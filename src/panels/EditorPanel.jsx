@@ -1,6 +1,6 @@
 // Bottom editor panel — HTML, CSS and JS editing with syntax highlighting.
 import { useRef, useState, useEffect, useMemo } from 'react';
-import { useStore, setUi, commit, toast } from '../store.js';
+import { useStore, setUi, commit, toast, treeRoot, treeOf, syncMasterInstances } from '../store.js';
 import { highlight } from '../editor/highlight.js';
 import { findMatches, replaceAll, replaceAt } from '../editor/find.js';
 import { serializeNode, parseHtml } from '../model.js';
@@ -192,9 +192,11 @@ export default function EditorPanel() {
     { key: 'js', label: 'JS', icon: 'bi-filetype-js' },
   ];
 
-  const cssFiles = [
+  const localCssFiles = (project.cssFiles || []).filter((f) => f.type === 'local');
+  const cssKeyValid = (k) => k === 'generated' || k === 'behavior' || localCssFiles.some((f) => f.id === k);
+  const cssTabs = [
     { key: 'generated', label: 'styles.css (auto)', readOnly: true },
-    { key: 'custom', label: 'custom.css', readOnly: false },
+    ...localCssFiles.map((f) => ({ key: f.id, label: f.name, readOnly: false })),
     { key: 'behavior', label: 'components.css', readOnly: true },
   ];
   const jsFiles = [
@@ -202,40 +204,47 @@ export default function EditorPanel() {
     { key: 'behavior-js', label: 'components.js', readOnly: true },
   ];
 
-  const currentCss = file === 'generated' ? generateCss(page.root)
+  const activeCssFile = localCssFiles.find((f) => f.id === file) || null;
+  const root = treeRoot() || page.root;
+  const currentCss = file === 'generated' ? generateCss(root)
     : file === 'behavior' ? BEHAVIOR_CSS
-    : project.customCss || '';
+    : activeCssFile ? (activeCssFile.content || '')
+    : '';
   const currentJs = file === 'behavior-js' ? BEHAVIOR_JS : project.customJs || '';
-  const html = serializeNode(page.root, { mode: 'model', pretty: true });
+  const html = serializeNode(root, { mode: 'model', pretty: true });
 
-  const setCss = (val) => commit('Edit CSS', (d) => { d.customCss = val; }, { coalesce: 'css-edit' });
+  const setCss = (val) => commit('Edit CSS', (d) => {
+    const f = (d.cssFiles || []).find((x) => x.id === file);
+    if (!f) return false;
+    f.content = val;
+    return true;
+  }, { coalesce: `css-edit-${file}` });
   const setJs = (val) => commit('Edit JS', (d) => { d.customJs = val; }, { coalesce: 'js-edit' });
 
   const applyHtml = (val) => {
     const ok = commit('Edit HTML', (draft) => {
-      const pg = draft.pages.find((p) => p.id === draft.activePageId);
-      if (!pg) return false;
+      const tree = treeOf(draft);
+      if (!tree) return false;
+      const root = tree.root;
       // ids already in the markup are preserved so styles keep matching;
       // only the root id is reserved to avoid colliding with the wrapper
-      const used = new Set([pg.root.id]);
+      const used = new Set([root.id]);
       const { nodes } = parseHtml(val, used);
       const els = nodes.filter((n) => n.tag);
-      if (!els.length) { pg.root.children = []; return true; }
-      // the editor serializes the page root itself — unwrap when it comes back
-      if (els.length === 1 && els[0].tag === pg.root.tag) {
+      if (!els.length) { root.children = []; if (tree.masterId) syncMasterInstances(draft, tree.masterId); return true; }
+      // the editor serializes the root itself — unwrap when it comes back
+      if (els.length === 1 && els[0].tag === root.tag) {
         const parsed = els[0];
         const attrs = { ...parsed.attrs };
-        if (attrs.id === pg.root.id) delete attrs.id;
-        pg.root = {
-          ...pg.root,
-          class: parsed.class,
-          attrs,
-          styles: parsed.styles,
-          children: parsed.children || [],
-        };
+        if (attrs.id === root.id) delete attrs.id;
+        root.class = parsed.class;
+        root.attrs = attrs;
+        root.styles = parsed.styles;
+        root.children = parsed.children || [];
       } else {
-        pg.root.children = els;
+        root.children = els;
       }
+      if (tree.masterId) syncMasterInstances(draft, tree.masterId);
       return true;
     });
     if (!ok) toast('Could not apply HTML', 'error');
@@ -252,7 +261,7 @@ export default function EditorPanel() {
             onClick={() => setUi({
               editorTab: f.key,
               editorFile: f.key === 'html' ? 'html'
-                : f.key === 'css' ? (['custom', 'generated', 'behavior'].includes(file) ? file : 'custom')
+                : f.key === 'css' ? (cssKeyValid(file) ? file : (localCssFiles[0]?.id || 'generated'))
                 : (['js', 'behavior-js'].includes(file) ? file : 'js'),
             })}
           >
@@ -260,7 +269,7 @@ export default function EditorPanel() {
           </button>
         ))}
         <div className="editor-file-tabs">
-          {tab === 'css' && cssFiles.map((cf) => (
+          {tab === 'css' && cssTabs.map((cf) => (
             <button key={cf.key} className={`${file === cf.key ? 'is-active' : ''} ${cf.readOnly ? 'is-ro' : ''}`}
               onClick={() => setUi({ editorFile: cf.key })} title={cf.readOnly ? 'Generated / library file (read-only)' : 'Editable'}>
               {cf.label}
@@ -296,9 +305,9 @@ export default function EditorPanel() {
             key={`css-${file}`}
             value={currentCss}
             lang="css"
-            readOnly={file !== 'custom'}
+            readOnly={!activeCssFile}
             onChange={setCss}
-            onApply={file === 'custom'}
+            onApply={!!activeCssFile}
             findOpen={st.ui.findOpen} onFindClose={() => setUi({ findOpen: false })}
           />
         )}

@@ -2,7 +2,8 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import {
   getState, useStore, select, toggleSelect, setUi, toast, insertNodes,
-  updateNode, commit, openContextMenu,
+  updateNode, openContextMenu, moveElementTo, insertComponentInstance,
+  treeRoot,
 } from '../store.js';
 import { useHover, setHover, getHover } from '../hoverStore.js';
 import {
@@ -17,6 +18,14 @@ const DRAG_TYPE = 'application/x-reslex-builder';
 /* ------------------------------------------------------------------ helpers */
 
 function pageRoot(project) {
+  // component isolation mode: the stage renders the master's subtree
+  const editing = getState().ui.editingComponent;
+  if (editing) {
+    const m = (project.componentMasters || []).find((x) => x.id === editing);
+    if (m) {
+      return { id: '__component__', slug: '__component__.html', name: m.name, title: m.name, root: m.node };
+    }
+  }
   const page = project.pages.find((p) => p.id === project.activePageId) || project.pages[0];
   return page || null;
 }
@@ -415,38 +424,14 @@ export default function Canvas() {
         const { nodes } = parseHtml(item.html, used);
         insertNodes(nodes, drop.parentId, drop.index);
       } else if (payload.type === 'node') {
-        const s = getState();
-        const pg = pageRoot(s.project);
-        // prevent dropping into itself
+        const root = treeRoot();
         if (payload.id === drop.parentId) return;
         let isDesc = false;
-        walk(findNode(pg.root, payload.id) || { children: [] }, (n) => { if (n.id === drop.parentId) isDesc = true; });
+        walk(findNode(root, payload.id) || { children: [] }, (n) => { if (n.id === drop.parentId) isDesc = true; });
         if (isDesc) { toast('Cannot drop an element inside itself', 'error'); return; }
-        commit('Move element', (draft) => {
-          const p = draft.pages.find((x) => x.id === draft.activePageId);
-          if (!p) return false;
-          let node = null;
-          let oldParent = null;
-          let removedIndex = -1;
-          const rec = (n) => {
-            if (!n.children) return false;
-            const i = n.children.findIndex((c) => c.id === payload.id);
-            if (i >= 0) { node = n.children[i]; oldParent = n; removedIndex = i; n.children.splice(i, 1); return true; }
-            return n.children.some(rec);
-          };
-          rec(p.root);
-          if (!node) return false;
-          let parent = null;
-          const findP = (n) => { if (n.id === drop.parentId) { parent = n; return; } if (n.children) n.children.forEach(findP); };
-          findP(p.root);
-          if (!parent) { oldParent.children.push(node); return false; }
-          let idx = drop.index;
-          if (oldParent === parent && removedIndex < idx) idx -= 1;
-          idx = Math.max(0, Math.min(idx, parent.children.length));
-          parent.children.splice(idx, 0, node);
-          return true;
-        });
-        select(payload.id);
+        moveElementTo(payload.id, drop.parentId, drop.index);
+      } else if (payload.type === 'component-link') {
+        insertComponentInstance(payload.key, drop.parentId, drop.index);
       }
     };
 
@@ -479,37 +464,11 @@ export default function Canvas() {
         dropRef.current = null;
         updateOverlay();
         if (drop && drop.parentId !== d.id) {
-          // perform move
-          const s = getState();
-          const pg = pageRoot(s.project);
+          const root = treeRoot();
           let isDesc = false;
-          walk(findNode(pg.root, d.id) || { children: [] }, (n) => { if (n.id === drop.parentId) isDesc = true; });
+          walk(findNode(root, d.id) || { children: [] }, (n) => { if (n.id === drop.parentId) isDesc = true; });
           if (!isDesc && drop.parentId !== d.id) {
-            commit('Move element', (draft) => {
-              const p = draft.pages.find((x) => x.id === draft.activePageId);
-              if (!p) return false;
-              let node = null;
-              let oldParent = null;
-              let removedIndex = -1;
-              const rec = (n) => {
-                if (!n.children) return false;
-                const i = n.children.findIndex((c) => c.id === d.id);
-                if (i >= 0) { node = n.children[i]; oldParent = n; removedIndex = i; n.children.splice(i, 1); return true; }
-                return n.children.some(rec);
-              };
-              rec(p.root);
-              if (!node) return false;
-              let parent = null;
-              const findP = (n) => { if (n.id === drop.parentId) { parent = n; return; } if (n.children) n.children.forEach(findP); };
-              findP(p.root);
-              if (!parent) return false;
-              let idx = drop.index;
-              if (oldParent === parent && removedIndex < idx) idx -= 1;
-              idx = Math.max(0, Math.min(idx, parent.children.length));
-              parent.children.splice(idx, 0, node);
-              return true;
-            });
-            select(d.id);
+            moveElementTo(d.id, drop.parentId, drop.index);
           }
         }
       }
@@ -615,7 +574,7 @@ export default function Canvas() {
     const raf = requestAnimationFrame(() => build());
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, st.docVersion, page?.id]);
+  }, [loaded, st.docVersion, page?.id, st.ui.editingComponent]);
 
   useEffect(() => {
     if (!loaded) return;

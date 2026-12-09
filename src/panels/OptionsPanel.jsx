@@ -1,15 +1,11 @@
 // Options panel — element-specific options, class manager, attributes, CMS bindings.
 import React, { useState } from 'react';
-import { useStore, updateNode, commit, select, openDialog } from '../store.js';
+import { useStore, updateNode, commit, select, openDialog, treeRoot, treeOf, syncMasterInstances } from '../store.js';
 import {
   findNode, pathTo, nodeLabel, isText, classList, setClasses, addClass, removeClass,
   findParent, VOID_TAGS,
 } from '../model.js';
 import { CLASS_PRESETS, SPACING_SIZES, SPACING_SIDES, ENTRANCE_ANIMATIONS, HOVER_EFFECTS, TAG_OPTIONS, INPUT_TYPES } from '../data/styleData.js';
-
-function activePageOf(st) {
-  return st.project?.pages.find((p) => p.id === st.project.activePageId) || st.project?.pages[0] || null;
-}
 
 /* ------------------------------------------------------------------ small widgets */
 
@@ -40,10 +36,10 @@ function Section({ title, children, defaultOpen = true, icon }) {
 
 export default function OptionsPanel() {
   const st = useStore();
-  const page = activePageOf(st);
-  const node = page && st.ui.selectedId ? findNode(page.root, st.ui.selectedId) : null;
+  const root = treeRoot();
+  const node = root && st.ui.selectedId ? findNode(root, st.ui.selectedId) : null;
 
-  if (!page) return <div className="panel"><div className="panel-empty">No page open</div></div>;
+  if (!root) return <div className="panel"><div className="panel-empty">No page open</div></div>;
 
   if (!node) {
     return (
@@ -64,7 +60,7 @@ export default function OptionsPanel() {
     );
   }
 
-  const path = pathTo(page.root, node.id);
+  const path = pathTo(root, node.id);
   const isTextNode = isText(node);
 
   return (
@@ -81,7 +77,7 @@ export default function OptionsPanel() {
       </div>
 
       <div className="panel-scroll">
-        {isTextNode ? <TextOptions node={node} /> : <ElementOptions node={node} page={page} />}
+        {isTextNode ? <TextOptions node={node} /> : <ElementOptions node={node} />}
       </div>
     </div>
   );
@@ -109,9 +105,9 @@ function TextOptions({ node }) {
           {['strong', 'em', 'mark', 'code', 'small', 'span', 'a'].map((t) => (
             <button key={t} className="chip" onClick={() => {
               commit('Wrap text', (draft) => {
-                const page = draft.pages.find((p) => p.id === draft.activePageId);
-                if (!page) return false;
-                const parent = findParent(page.root, node.id);
+                const tree = treeOf(draft);
+                if (!tree) return false;
+                const parent = findParent(tree.root, node.id);
                 if (!parent) return false;
                 const i = parent.children.findIndex((c) => c.id === node.id);
                 const wrap = {
@@ -121,6 +117,7 @@ function TextOptions({ node }) {
                   children: [JSON.parse(JSON.stringify(node))],
                 };
                 parent.children[i] = wrap;
+                if (tree.masterId) syncMasterInstances(draft, tree.masterId);
                 return true;
               });
             }}>{`<${t}>`}</button>

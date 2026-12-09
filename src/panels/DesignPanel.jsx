@@ -29,6 +29,20 @@ export default function DesignPanel() {
     openDialog('renamePage', { pageId: page.id });
   };
 
+  const addStylesheet = () => {
+    let n = (project.cssFiles || []).length + 1;
+    let name = `custom-${n}.css`;
+    while ((project.cssFiles || []).some((f) => f.name === name)) { n += 1; name = `custom-${n}.css`; }
+    const file = { id: `css-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name, type: 'local', content: '', pages: 'all' };
+    commit('Add stylesheet', (d) => {
+      d.cssFiles = d.cssFiles || [];
+      d.cssFiles.push(file);
+      return true;
+    });
+    setUi({ editorOpen: true, editorTab: 'css', editorFile: file.id });
+    toast(`Created ${name}`);
+  };
+
   const onUpload = async (files) => {
     for (const file of files) {
       try {
@@ -74,7 +88,7 @@ export default function DesignPanel() {
 
         {/* STYLES */}
         <details className="lib-group" open>
-          <summary><i className="bi bi-chevron-right"></i>Styles<span className="lib-count">3</span></summary>
+          <summary><i className="bi bi-chevron-right"></i>Styles<span className="lib-count">{2 + (project.cssFiles || []).length}</span></summary>
           <div className="design-list">
             <div
               className={`design-row ${activeFile === 'generated' ? 'is-active' : ''}`}
@@ -85,15 +99,26 @@ export default function DesignPanel() {
               <i className="bi bi-palette"></i><span>styles.css</span>
               <span className="design-badge">auto</span>
             </div>
-            <div
-              className={`design-row ${activeFile === 'custom' ? 'is-active' : ''}`}
-              onClick={() => setUi({ editorOpen: true, editorTab: 'css', editorFile: 'custom' })}
-              onContextMenu={(e) => { e.preventDefault(); openCtx(e, fileContextMenu('custom')); }}
-              title="Your custom stylesheet"
-            >
-              <i className="bi bi-braces"></i><span>custom.css</span>
-              {(project.customCss || '').trim() && <span className="design-badge">{(project.customCss.match(/{/g) || []).length}</span>}
-            </div>
+            {(project.cssFiles || []).map((f) => (
+              <div
+                key={f.id}
+                className={`design-row ${activeFile === f.id ? 'is-active' : ''}`}
+                onClick={() => f.type === 'local'
+                  ? setUi({ editorOpen: true, editorTab: 'css', editorFile: f.id })
+                  : openDialog('cssFileSettings', { fileId: f.id })}
+                onDoubleClick={() => openDialog('cssFileSettings', { fileId: f.id })}
+                onContextMenu={(e) => { e.preventDefault(); openCtx(e, fileContextMenu(f.id)); }}
+                title={f.type === 'external' ? `External: ${f.href}` : (f.pages === 'all' ? 'All pages' : `${f.pages.length} page(s)`)}
+              >
+                <i className={`bi ${f.type === 'external' ? 'bi-globe' : 'bi-braces'}`}></i>
+                <span>{f.name}</span>
+                {f.type === 'local' && (f.content || '').trim()
+                  ? <span className="design-badge">{(f.content.match(/{/g) || []).length}</span>
+                  : null}
+                {f.type === 'external' && <span className="design-badge">url</span>}
+                {Array.isArray(f.pages) && <span className="design-badge">{f.pages.length}p</span>}
+              </div>
+            ))}
             <div
               className={`design-row ${activeFile === 'behavior' ? 'is-active' : ''}`}
               onClick={() => setUi({ editorOpen: true, editorTab: 'css', editorFile: 'behavior' })}
@@ -103,6 +128,9 @@ export default function DesignPanel() {
               <i className="bi bi-gear"></i><span>components.css</span>
               <span className="design-badge">lib</span>
             </div>
+            <button className="design-add" onClick={addStylesheet}>
+              <i className="bi bi-plus-lg"></i> New stylesheet
+            </button>
           </div>
         </details>
 

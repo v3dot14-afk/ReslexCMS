@@ -244,6 +244,7 @@ function elementToModel(dom, used) {
     const name = attr.name.toLowerCase();
     if (name === 'class' || name === 'id' || name === 'style') continue;
     if (name === 'data-bss-loop') continue; // handled below
+    if (name === 'data-bss-component') continue; // handled below
     if (name === 'data-rid') continue;      // regenerated on render
     if (name.startsWith('data-bss-bind-')) {
       node.bind = node.bind || {};
@@ -255,6 +256,10 @@ function elementToModel(dom, used) {
 
   if (dom.hasAttribute('data-bss-loop')) {
     node.loop = { collection: dom.getAttribute('data-bss-loop') || '', limit: 0 };
+  }
+  if (dom.hasAttribute('data-bss-component')) {
+    const ref = dom.getAttribute('data-bss-component');
+    if (ref) node.componentRef = ref;
   }
 
   const inline = parseInlineStyle(dom.getAttribute('style'));
@@ -324,6 +329,7 @@ function serializeAttrs(node, { domId, forExport }) {
   }
   if (!forExport || needsRid(node)) parts.push(`data-rid="${escapeAttr(node.id)}"`);
   if (node.loop) parts.push(`data-bss-loop="${escapeAttr(node.loop.collection)}"`);
+  if (node.componentRef) parts.push(`data-bss-component="${escapeAttr(node.componentRef)}"`);
   if (node.bind) {
     for (const [k, v] of Object.entries(node.bind)) {
       if (v && BIND_KEY_SAFE.test(k)) parts.push(`data-bss-bind-${k}="${escapeAttr(v)}"`);

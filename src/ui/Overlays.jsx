@@ -1,8 +1,8 @@
 // Floating UI: context menus, dialogs, toasts and the preview modal.
 import { useState, useEffect, useRef } from 'react';
 import {
-  useStore, closeContextMenu, closeDialog, setUi, toast, commit, getState,
-  openDialog, updateNode,
+  useStore, closeContextMenu, closeDialog, setUi, toast, commit,
+  openDialog, updateNode, treeRoot,
 } from '../store.js';
 import { findNode, serializeNode, uid } from '../model.js';
 import { TEMPLATES } from '../data/templates.js';
@@ -129,8 +129,71 @@ export function Dialogs() {
     case 'addImage': return <AddImageDialog onClose={close} />;
     case 'pickImage': return <PickImageDialog targetId={props.targetId} onClose={close} />;
     case 'settings': return <SettingsDialog onClose={close} />;
+    case 'cssFileSettings': return <CssFileSettingsDialog fileId={props.fileId} onClose={close} />;
     default: return null;
   }
+}
+
+function CssFileSettingsDialog({ fileId, onClose }) {
+  const st = useStore();
+  const file = (st.project?.cssFiles || []).find((f) => f.id === fileId);
+  const [name, setName] = useState(file?.name || '');
+  const [type, setType] = useState(file?.type || 'local');
+  const [href, setHref] = useState(file?.href || '');
+  const [allPages, setAllPages] = useState(!Array.isArray(file?.pages));
+  const [pages, setPages] = useState(Array.isArray(file?.pages) ? [...file.pages] : []);
+  if (!file) return null;
+
+  const togglePage = (id) => setPages((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const ok = () => {
+    commit('Stylesheet settings', (d) => {
+      const f = (d.cssFiles || []).find((x) => x.id === fileId);
+      if (!f) return false;
+      if (name.trim()) f.name = name.trim();
+      f.type = type;
+      if (type === 'external') { f.href = href.trim(); f.content = f.content || ''; }
+      else delete f.href;
+      f.pages = allPages ? 'all' : (pages.length ? pages : 'all');
+      return true;
+    });
+    onClose();
+  };
+
+  return (
+    <Modal title="Stylesheet settings" onClose={onClose} width={460}
+      footer={<><button className="btn-ghost" onClick={onClose}>Cancel</button>
+        <button className="btn-primary" onClick={ok}>Save</button></>}>
+      <label className="form-label">File name</label>
+      <input className="form-control mb-3" value={name} onChange={(e) => setName(e.target.value)} />
+      <label className="form-label">Type</label>
+      <div className="mb-3 d-flex gap-3">
+        <label className="check-row"><input type="radio" checked={type === 'local'} onChange={() => setType('local')} /><span>Local file</span></label>
+        <label className="check-row"><input type="radio" checked={type === 'external'} onChange={() => setType('external')} /><span>External URL</span></label>
+      </div>
+      {type === 'external' && (
+        <>
+          <label className="form-label">Stylesheet URL</label>
+          <input className="form-control mb-3" placeholder="https://cdn.example.com/lib.css" value={href}
+            onChange={(e) => setHref(e.target.value)} />
+        </>
+      )}
+      <label className="form-label">Applies to</label>
+      <div className="mb-2 d-flex gap-3">
+        <label className="check-row"><input type="radio" checked={allPages} onChange={() => setAllPages(true)} /><span>All pages</span></label>
+        <label className="check-row"><input type="radio" checked={!allPages} onChange={() => setAllPages(false)} /><span>Selected pages</span></label>
+      </div>
+      {!allPages && (
+        <div className="design-list" style={{ maxHeight: 160, overflow: 'auto' }}>
+          {st.project.pages.map((p) => (
+            <label key={p.id} className="check-row">
+              <input type="checkbox" checked={pages.includes(p.id)} onChange={() => togglePage(p.id)} />
+              <span>{p.name} <span className="small text-secondary">{p.slug}</span></span>
+            </label>
+          ))}
+        </div>
+      )}
+    </Modal>
+  );
 }
 
 function TemplatesDialog({ onClose }) {
@@ -283,9 +346,8 @@ function RenamePageDialog({ pageId, onClose }) {
 }
 
 function RenameLabelDialog({ id, onClose }) {
-  const st = useStore();
-  const page = st.project.pages.find((p) => p.id === st.project.activePageId);
-  const node = page ? findNode(page.root, id) : null;
+  const root = treeRoot();
+  const node = root ? findNode(root, id) : null;
   const [name, setName] = useState(node?.label || '');
   if (!node) return null;
   const ok = () => {
@@ -365,9 +427,8 @@ function PageSettingsDialog({ pageId, onClose }) {
 function AddToLibraryDialog({ id, onClose }) {
   const [name, setName] = useState('');
   const ok = () => {
-    const st = getState();
-    const page = st.project.pages.find((p) => p.id === st.project.activePageId);
-    const node = page ? findNode(page.root, id) : null;
+    const root = treeRoot();
+    const node = root ? findNode(root, id) : null;
     if (!node || !name.trim()) { onClose(); return; }
     const html = serializeNode(node, { mode: 'model', pretty: true });
     import('../store.js').then((s) => s.updateLibrary((lib) => {

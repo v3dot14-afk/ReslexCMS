@@ -2,15 +2,17 @@
 import {
   copySelected, cutSelected, pasteClipboard, duplicateSelected, deleteSelected,
   moveElement, commit, updateNode, select, toast, openDialog, getState,
-  setUi, activePage, updateLibrary, insertNodes, setActivePage,
+  setUi, updateLibrary, insertNodes, setActivePage,
+  treeRoot, treeOf, enterComponentEdit, createComponentFromSelection,
+  detachComponentInstance, updateComponentFromInstance,
+  syncMasterInstances,
 } from '../store.js';
-import { findNode, walk, serializeNode, parseHtml, uid, isText, collectIds } from '../model.js';
+import { findNode, walk, serializeNode, parseHtml, uid, isText, collectIds, VOID_TAGS } from '../model.js';
 
 const sep = () => ({ sep: true });
 
 function currentRoot() {
-  const page = activePage();
-  return page ? page.root : null;
+  return treeRoot();
 }
 
 export function canvasContextMenu(rid) {
@@ -30,6 +32,21 @@ export function canvasContextMenu(rid) {
   items.push(sep());
 
   if (!isText(node)) {
+    if (node.componentRef) {
+      items.push({ label: 'Edit Component', icon: 'bi-boxes', onClick: () => enterComponentEdit(node.componentRef) });
+      items.push({ label: 'Update Component from Instance', icon: 'bi-arrow-repeat', onClick: () => updateComponentFromInstance(rid) });
+      items.push({ label: 'Detach Component', icon: 'bi-link-45deg', onClick: () => detachComponentInstance(rid) });
+      items.push(sep());
+    } else if (!isRoot) {
+      items.push({
+        label: 'Create Component…', icon: 'bi-boxes',
+        onClick: () => openDialog('prompt', {
+          title: 'Create component', label: 'Component name',
+          value: node.label || 'My Component',
+          onOk: (name) => createComponentFromSelection(name),
+        }),
+      });
+    }
     items.push({
       label: 'Add to Library', icon: 'bi-bookmark-star', onClick: () => openDialog('addToLibrary', { id: rid }),
     });
@@ -54,10 +71,10 @@ export function canvasContextMenu(rid) {
 
 export function convertToCustomCode(rid) {
   const ok = commit('Convert to HTML', (draft) => {
-    const page = draft.pages.find((p) => p.id === draft.activePageId);
-    if (!page) return false;
+    const tree = treeOf(draft);
+    if (!tree) return false;
     let target = null;
-    walk(page.root, (n) => { if (n.id === rid) target = n; });
+    walk(tree.root, (n) => { if (n.id === rid) target = n; });
     if (!target) return false;
     const html = serializeNode(target, { mode: 'model', pretty: true });
     const custom = {
@@ -72,8 +89,10 @@ export function convertToCustomCode(rid) {
       if (i >= 0) { n.children[i] = custom; return true; }
       return n.children.some(rec);
     };
-    if (page.root.id === rid) return false;
-    return rec(page.root);
+    if (tree.root.id === rid) return false;
+    const done = rec(tree.root);
+    if (done && tree.masterId) syncMasterInstances(draft, tree.masterId);
+    return done;
   });
   if (ok) { select(rid); toast('Converted to Custom Code'); }
 }
@@ -94,6 +113,12 @@ export function layerContextMenu(rid) {
     { sep: true },
     { label: 'Rename label…', icon: 'bi-pencil', onClick: () => openDialog('renameLabel', { id: rid }), disabled: isRoot },
     { label: 'Add to Library', icon: 'bi-bookmark-star', onClick: () => openDialog('addToLibrary', { id: rid }), disabled: isRoot || isText(node) },
+    ...(!isText(node) && node.componentRef ? [
+      { sep: true },
+      { label: 'Edit Component', icon: 'bi-boxes', onClick: () => enterComponentEdit(node.componentRef) },
+      { label: 'Update Component from Instance', icon: 'bi-arrow-repeat', onClick: () => updateComponentFromInstance(rid) },
+      { label: 'Detach Component', icon: 'bi-link-45deg', onClick: () => detachComponentInstance(rid) },
+    ] : []),
     { sep: true },
     { label: 'Delete', icon: 'bi-trash', danger: true, onClick: () => deleteSelected(), disabled: isRoot },
   ];
@@ -122,16 +147,21 @@ export function componentContextMenu(item) {
 
 export function insertByKey(item) {
   const s = getState();
-  const page = s.project.pages.find((p) => p.id === s.project.activePageId) || s.project.pages[0];
-  if (!page) return;
-  const used = collectIds(page.root);
+  const root = treeRoot();
+  if (!root) return;
+  const used = collectIds(root);
   const { nodes } = parseHtml(item.html, used);
-  let parentId = s.ui.selectedId;
-  if (parentId) {
+  let parentId = root.id;
+  if (s.ui.selectedId) {
     let sel = null;
-    walk(page.root, (n) => { if (n.id === parentId) sel = n; });
-    if (!sel || isText(sel) || !sel.children) parentId = page.root.id;
-  } else parentId = page.root.id;
+    walk(root, (n) => { if (n.id === s.ui.selectedId) sel = n; });
+    // only treat the selection as a container when it holds element children
+    // or is an empty non-void element — never nest into text-only leaves
+    if (sel && !isText(sel) && !VOID_TAGS.has(sel.tag)
+        && (!(sel.children || []).length || (sel.children || []).some((c) => !isText(c)))) {
+      parentId = sel.id;
+    }
+  }
   insertNodes(nodes, parentId, null);
 }
 
@@ -203,15 +233,36 @@ function uniqueSlug(draft, slug) {
 export function fileContextMenu(fileKey) {
   const isJs = fileKey === 'js';
   const isGenerated = fileKey === 'generated';
+  const p = getState().project;
+  const cssFile = (p?.cssFiles || []).find((f) => f.id === fileKey) || null;
+  const isLocalCss = cssFile && cssFile.type === 'local';
   return [
-    { label: 'Open in Editor', icon: 'bi-code-slash', onClick: () => setUi({ editorOpen: true, editorTab: isJs ? 'js' : 'css', editorFile: fileKey }) },
+    { label: 'Open in Editor', icon: 'bi-code-slash', disabled: !!cssFile && cssFile.type === 'external',
+      onClick: () => setUi({ editorOpen: true, editorTab: isJs ? 'js' : 'css', editorFile: fileKey }) },
+    cssFile && { label: 'Settings…', icon: 'bi-gear', onClick: () => openDialog('cssFileSettings', { fileId: fileKey }) },
     !isGenerated && { label: 'Copy all content', icon: 'bi-clipboard', onClick: () => {
-      const p = getState().project;
-      const content = fileKey === 'custom' ? p.customCss : p.customJs;
+      const proj = getState().project;
+      const content = cssFile ? (cssFile.content || '') : isJs ? proj.customJs : '';
       navigator.clipboard?.writeText(content || '').then(() => toast('Copied'));
     } },
-    !isGenerated && !isJs && { label: 'Clear', icon: 'bi-eraser', danger: true, onClick: () => {
-      commit('Clear stylesheet', (draft) => { draft.customCss = ''; return true; });
+    isLocalCss && { label: 'Clear', icon: 'bi-eraser', danger: true, onClick: () => {
+      commit('Clear stylesheet', (draft) => {
+        const f = (draft.cssFiles || []).find((x) => x.id === fileKey);
+        if (!f) return false;
+        f.content = '';
+        return true;
+      });
+    } },
+    cssFile && { label: 'Delete stylesheet', icon: 'bi-trash', danger: true, onClick: () => {
+      commit('Delete stylesheet', (draft) => {
+        const i = (draft.cssFiles || []).findIndex((x) => x.id === fileKey);
+        if (i < 0) return false;
+        draft.cssFiles.splice(i, 1);
+        return true;
+      });
+      const ui = getState().ui;
+      if (ui.editorFile === fileKey) setUi({ editorFile: 'generated' });
+      toast('Stylesheet deleted');
     } },
   ].filter(Boolean);
 }

@@ -1,6 +1,9 @@
 // Left-top panel: Components / Blocks library with search, favorites, drag & drop.
 import { useMemo, useRef } from 'react';
-import { useStore, setUi, toast, openContextMenu, updateLibrary } from '../store.js';
+import {
+  useStore, setUi, toast, openContextMenu, updateLibrary, openDialog, commit,
+  insertComponentInstance, enterComponentEdit, deleteComponentMaster,
+} from '../store.js';
 import { ALL_COMPONENTS, COMPONENT_GROUPS, componentByKey } from '../data/components.js';
 import { BLOCKS, BLOCK_GROUPS } from '../data/blocks.js';
 import { componentContextMenu, insertByKey } from '../ui/context.js';
@@ -19,8 +22,8 @@ function Tile({ item, type, fav, onContext }) {
       type="button"
       className="lib-tile"
       draggable
-      onDragStart={(e) => startItemDrag(e, type, item.key)}
-      onClick={() => insertByKey(item)}
+      onDragStart={(e) => startItemDrag(e, type, item.masterId || item.key)}
+      onClick={() => (item.master ? insertComponentInstance(item.masterId) : insertByKey(item))}
       onContextMenu={(e) => { e.preventDefault(); onContext(e); }}
       title={`${item.name} — drag onto the stage or click to insert`}
     >
@@ -60,8 +63,15 @@ export default function ComponentsPanel({ mode }) {
     );
   }, [mode, search]);
 
+  const masters = useMemo(() => st.project?.componentMasters || [], [st.project?.componentMasters]);
   const groups = useMemo(() => {
     const map = new Map();
+    if (mode === 'components' && masters.length && !search) {
+      map.set('Linked', masters.map((m) => ({
+        key: `link-${m.id}`, masterId: m.id, name: m.name, group: 'Linked',
+        icon: 'bi-boxes', keywords: ['linked', 'component'], master: true,
+      })));
+    }
     if (mode === 'components' && favs.length && !search) {
       const favItems = favs.map((k) => componentByKey(k)).filter(Boolean);
       if (favItems.length) map.set('★ Favorites', favItems);
@@ -85,10 +95,35 @@ export default function ComponentsPanel({ mode }) {
       }
     }
     return Array.from(map.entries());
-  }, [filtered, mode, favs, custom, search]);
+  }, [filtered, mode, favs, custom, search, masters]);
 
   const openContext = (e, item) => {
     const rect = e.currentTarget.getBoundingClientRect();
+    if (item.master) {
+      openContextMenu(rect.right + 4, e.clientY, [
+        { label: 'Insert into page', icon: 'bi-plus-circle', onClick: () => insertComponentInstance(item.masterId) },
+        { label: 'Edit component', icon: 'bi-pencil-square', onClick: () => enterComponentEdit(item.masterId) },
+        { label: 'Rename…', icon: 'bi-pencil', onClick: () => openDialog('prompt', {
+          title: 'Rename component', label: 'Component name', value: item.name,
+          onOk: (name) => {
+            if (!name.trim()) return;
+            commit('Rename component', (d) => {
+              const m = (d.componentMasters || []).find((x) => x.id === item.masterId);
+              if (!m) return false;
+              m.name = name.trim();
+              return true;
+            });
+          },
+        }) },
+        { label: 'Delete component', icon: 'bi-trash', danger: true, onClick: () => openDialog('confirm', {
+          title: 'Delete component',
+          message: 'Instances will be detached and keep their current content. This can be undone with Ctrl+Z.',
+          confirmLabel: 'Delete',
+          onConfirm: () => deleteComponentMaster(item.masterId),
+        }) },
+      ]);
+      return;
+    }
     if (item.user) {
       openContextMenu(e.clientX, e.clientY, [
         { label: 'Insert into page', icon: 'bi-plus-circle', onClick: () => insertByKey(item) },
@@ -127,7 +162,7 @@ export default function ComponentsPanel({ mode }) {
                 <Tile
                   key={item.key}
                   item={item}
-                  type={mode === 'blocks' ? 'block' : 'component'}
+                  type={item.master ? 'component-link' : mode === 'blocks' ? 'block' : 'component'}
                   fav={favs.includes(item.key)}
                   onContext={(e) => openContext(e, item)}
                 />

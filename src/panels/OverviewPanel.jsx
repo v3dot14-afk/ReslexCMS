@@ -1,6 +1,6 @@
 // Overview (Layers) panel — hierarchical tree of the active page.
 import React, { useState, useCallback } from 'react';
-import { useStore, select, setUi, commit, toast, openContextMenu } from '../store.js';
+import { useStore, select, setUi, commit, toast, openContextMenu, treeRoot, treeOf, moveElementTo } from '../store.js';
 import { useHover, setHover } from '../hoverStore.js';
 import { isText, nodeLabel, walk } from '../model.js';
 import { layerContextMenu } from '../ui/context.js';
@@ -63,10 +63,10 @@ const LayerRow = React.memo(function LayerRow({ node, depth, selectedIds, expand
           onClick={(e) => {
             e.stopPropagation();
             commit(node.hidden ? 'Show element' : 'Hide element', (draft) => {
-              const page = draft.pages.find((p) => p.id === draft.activePageId);
-              if (!page) return false;
+              const tree = treeOf(draft);
+              if (!tree) return false;
               let t = null;
-              walk(page.root, (n) => { if (n.id === node.id) t = n; });
+              walk(tree.root, (n) => { if (n.id === node.id) t = n; });
               if (!t) return false;
               t.hidden = !t.hidden;
               return true;
@@ -123,47 +123,23 @@ export default function OverviewPanel() {
     const { id: dragId } = payload;
     if (dragId === target.id) return;
 
-    commit('Move element', (draft) => {
-      const pg = draft.pages.find((p) => p.id === draft.activePageId);
-      if (!pg) return false;
-      // cannot move into own descendant
-      let node = null;
-      let isDesc = false;
-      const findTarget = (n) => {
-        if (n.id === target.id) { node = n; return; }
-        if (n.children) n.children.forEach(findTarget);
-      };
-      findTarget(pg.root);
-      if (!node) return false;
-      walk(node, (n) => { if (n.id === dragId) isDesc = true; });
-      if (isDesc) { toast('Cannot move an element inside itself', 'error'); return false; }
-
-      let dragged = null;
-      let oldParent = null;
-      let removedIndex = -1;
-      const rec = (n) => {
-        if (!n.children) return false;
-        const i = n.children.findIndex((c) => c.id === dragId);
-        if (i >= 0) { dragged = n.children[i]; oldParent = n; removedIndex = i; n.children.splice(i, 1); return true; }
-        return n.children.some(rec);
-      };
-      rec(pg.root);
-      if (!dragged) return false;
-
-      if (target.pos === 'inside') {
-        node.children = node.children || [];
-        node.children.unshift(dragged);
-      } else {
-        const parent = findParentOf(pg.root, target.id);
-        if (!parent) { node.children.push(dragged); return true; }
-        let idx = parent.children.findIndex((c) => c.id === target.id);
-        if (target.pos === 'after') idx += 1;
-        if (oldParent === parent && removedIndex < idx) idx -= 1;
-        parent.children.splice(Math.max(0, idx), 0, dragged);
-      }
-      return true;
-    });
-    select(dragId);
+    const root = treeRoot();
+    if (!root) return;
+    let parentId;
+    let index;
+    if (target.pos === 'inside') {
+      parentId = target.id;
+      index = 0;
+    } else {
+      const parent = findParentOf(root, target.id);
+      if (!parent) return;
+      const i = parent.children.findIndex((c) => c.id === target.id);
+      parentId = parent.id;
+      index = target.pos === 'after' ? i + 1 : i;
+    }
+    const ok = moveElementTo(dragId, parentId, index);
+    if (!ok) toast('Cannot move an element inside itself', 'error');
+    else select(dragId);
   };
 
   const findParentOf = (root, id, parent = null) => {
@@ -177,7 +153,13 @@ export default function OverviewPanel() {
     return null;
   };
 
-  if (!page) return <div className="panel"><div className="panel-empty">No page</div></div>;
+  const editingId = st.ui.editingComponent;
+  const master = editingId
+    ? (st.project?.componentMasters || []).find((m) => m.id === editingId) || null
+    : null;
+  const root = master ? master.node : (page ? page.root : null);
+
+  if (!root) return <div className="panel"><div className="panel-empty">No page</div></div>;
 
   return (
     <div
@@ -188,7 +170,7 @@ export default function OverviewPanel() {
         e.preventDefault();
         const row = e.target.closest?.('.layer-row');
         if (!row) {
-          setDropState({ id: page.root.id, pos: 'inside' });
+          setDropState({ id: root.id, pos: 'inside' });
           return;
         }
         const rect = row.getBoundingClientRect();
@@ -203,12 +185,12 @@ export default function OverviewPanel() {
     >
       <div className="panel-scroll">
         <div
-          className={`layer-root-label ${dropState?.id === page.root.id && dropState.pos === 'inside' ? 'drop-inside' : ''}`}
+          className={`layer-root-label ${dropState?.id === root.id && dropState.pos === 'inside' ? 'drop-inside' : ''}`}
         >
-          <i className="bi bi-file-earmark-text"></i> {page.name}
+          <i className={`bi ${master ? 'bi-boxes' : 'bi-file-earmark-text'}`}></i> {master ? `Component · ${master.name}` : page.name}
         </div>
         <LayerRowWrapper
-          page={page}
+          root={root}
           selectedIds={st.ui.selectedIds || []}
           expanded={expanded}
           toggle={toggle}
@@ -220,9 +202,9 @@ export default function OverviewPanel() {
   );
 }
 
-function LayerRowWrapper({ page, selectedIds, expanded, toggle, onContext, dropState }) {
-  return page.root.children && page.root.children.length ? (
-    page.root.children.map((c) => (
+function LayerRowWrapper({ root, selectedIds, expanded, toggle, onContext, dropState }) {
+  return root.children && root.children.length ? (
+    root.children.map((c) => (
       <LayerRow
         key={c.id}
         node={c}

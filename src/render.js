@@ -65,11 +65,30 @@ export async function inlineAssets(project) {
   return { theme, icons };
 }
 
+/* ------------------------------------------------------- stylesheets */
+
+/** Local stylesheets that apply to the given page (all-pages or listed). */
+export function cssFilesForPage(project, page, type = 'local') {
+  return (project.cssFiles || []).filter((f) => {
+    if (f.type !== type) return false;
+    if (f.pages === 'all' || !Array.isArray(f.pages)) return true;
+    return page && f.pages.includes(page.id);
+  });
+}
+
+/** Concatenated content of local stylesheets active on the page. */
+export function localCssText(project, page) {
+  return cssFilesForPage(project, page, 'local')
+    .map((f) => f.content || '')
+    .filter(Boolean)
+    .join('\n');
+}
+
 export function canvasCss(project, page) {
   return [
     BEHAVIOR_CSS,
     generateCss(page.root),
-    project.customCss || '',
+    localCssText(project, page),
   ].filter(Boolean).join('\n');
 }
 
@@ -125,6 +144,11 @@ export function buildDocument(page, project, opts = {}) {
   const fontCss = project.font ? fontLinkHref(project.font) : '';
   const siteUrl = siteBaseUrl(project);
   const pageUrl = siteUrl ? `${siteUrl}/${page.slug}` : '';
+  // external stylesheets (http/https or root-relative only — sanitize hrefs)
+  const extLinks = cssFilesForPage(project, page, 'external')
+    .map((f) => String(f.href || '').trim())
+    .filter((h) => /^(https?:)?\/\//i.test(h) || h.startsWith('/'))
+    .map((h) => `<link rel="stylesheet" href="${escapeHtml(h)}">`);
   const desc = page.description || '';
   const seoTags = seo
     ? [
@@ -153,7 +177,8 @@ export function buildDocument(page, project, opts = {}) {
       ? `<style>\n${inline.icons}\n</style>`
       : `<link rel="stylesheet" href="${cdn ? CDN.icons : '/vendor/css/bootstrap-icons.min.css'}">`,
     fontCss ? `<link rel="stylesheet" href="${fontCss}">` : '',
-    `<style>${nl}${[BEHAVIOR_CSS, generateCss(page.root), project.customCss || ''].filter(Boolean).join(nl)}${nl}</style>`,
+    ...extLinks,
+    `<style>${nl}${[BEHAVIOR_CSS, generateCss(page.root), localCssText(project, page)].filter(Boolean).join(nl)}${nl}</style>`,
     '</head>',
     '<body>',
     body,

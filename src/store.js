@@ -1,6 +1,6 @@
 // Reslex Studio — central store (project + UI state + history).
 import { useSyncExternalStore } from 'react';
-import { collectIds, uid, walk, isText } from './model.js';
+import { collectIds, uid, walk, isText, VOID_TAGS } from './model.js';
 
 const HISTORY_LIMIT = 80;
 const AUTOSAVE_KEY = 'reslex-studio-autosave-v1';
@@ -17,11 +17,40 @@ export function emptyProject(name = 'Untitled Design') {
     pages: [],
     activePageId: null,
     cms: { collections: [] },
-    customCss: '',
+    cssFiles: [defaultCssFile()],
+    componentMasters: [],
     customJs: '',
     settings: { websiteUrl: '', minify: false },
     createdAt: Date.now(),
   };
+}
+
+export function defaultCssFile(name = 'custom.css') {
+  return { id: uid('css'), name, type: 'local', content: '', pages: 'all' };
+}
+
+/**
+ * Bring older / partial project objects up to the current schema:
+ * - customCss string → cssFiles[] (multiple stylesheets with page visibility)
+ * - missing componentMasters[] (linked components)
+ */
+export function normalizeProject(p) {
+  if (!p || typeof p !== 'object') return p;
+  if (!Array.isArray(p.cssFiles)) {
+    p.cssFiles = [{
+      id: uid('css'),
+      name: 'custom.css',
+      type: 'local',
+      content: typeof p.customCss === 'string' ? p.customCss : '',
+      pages: 'all',
+    }];
+  }
+  delete p.customCss;
+  if (!Array.isArray(p.componentMasters)) p.componentMasters = [];
+  if (!p.settings) p.settings = { websiteUrl: '', minify: false };
+  if (!p.cms) p.cms = { collections: [] };
+  if (!Array.isArray(p.images)) p.images = [];
+  return p;
 }
 
 function defaultUi() {
@@ -29,6 +58,7 @@ function defaultUi() {
     selectedId: null,   // primary (last picked) — drives Options/Style panels
     selectedIds: [],    // full selection (ctrl/shift+click multi-select)
     editingId: null,
+    editingComponent: null, // linked-component isolation mode (master id)
     viewport: { name: 'Responsive', width: null },
     zoom: 1,
     leftTopTab: 'components',
@@ -220,11 +250,13 @@ export function jumpToHistory(index) {
 
 function keepSelection(id, project) {
   if (!id) return null;
-  for (const page of project.pages) {
-    let found = null;
-    walk(page.root, (n) => { if (n.id === id) found = n; });
-    if (found) return id;
-  }
+  const inTree = (root) => {
+    let found = false;
+    walk(root, (n) => { if (n.id === id) found = true; });
+    return found;
+  };
+  for (const page of project.pages) if (inTree(page.root)) return id;
+  for (const m of project.componentMasters || []) if (inTree(m.node)) return id;
   return null;
 }
 
@@ -268,6 +300,7 @@ export function loadAutosave() {
 }
 
 export function replaceProject(project, { keepHistory = false } = {}) {
+  normalizeProject(project);
   setState({
     project,
     past: keepHistory ? state.past : [],
@@ -278,6 +311,7 @@ export function replaceProject(project, { keepHistory = false } = {}) {
       selectedId: null,
       selectedIds: [],
       editingId: null,
+      editingComponent: null,
       savedAt: null,
       dirty: false,
     },
@@ -295,7 +329,7 @@ export function setActivePage(pageId) {
   setState({
     project,
     docVersion: state.docVersion + 1,
-    ui: { ...state.ui, selectedId: null, selectedIds: [], editingId: null },
+    ui: { ...state.ui, selectedId: null, selectedIds: [], editingId: null, editingComponent: null },
   });
   scheduleAutosave();
 }
@@ -382,19 +416,250 @@ export function pageIdsUsed(project) {
   return set;
 }
 
-/** Insert parsed nodes into the active page under parent/index. */
+/* -------------------------------------------------- active tree (page | component master) */
+
+/**
+ * The tree currently shown on the stage: the isolated component master when
+ * in edit mode, otherwise the active page root.
+ */
+export function treeRoot() {
+  const s = state;
+  if (s.ui.editingComponent && s.project) {
+    const m = (s.project.componentMasters || []).find((x) => x.id === s.ui.editingComponent);
+    if (m) return m.node;
+  }
+  const p = activePage();
+  return p ? p.root : null;
+}
+
+/** Same, but against a draft project inside a commit recipe. */
+function activeTree(draft) {
+  const mId = state.ui.editingComponent;
+  if (mId) {
+    const m = (draft.componentMasters || []).find((x) => x.id === mId);
+    if (m) return { root: m.node, masterId: mId };
+  }
+  const page = draft.pages.find((p) => p.id === draft.activePageId);
+  return page ? { root: page.root, masterId: null } : null;
+}
+export { activeTree as treeOf };
+
+/* -------------------------------------------------- linked components */
+
+function cloneNamespaced(node, rootId) {
+  const copy = JSON.parse(JSON.stringify(node));
+  // every node (incl. text leaves) gets the instance suffix → unique + deterministic
+  walk(copy, (x) => { x.id = `${x.id}~${rootId}`; });
+  return copy;
+}
+
+function stripNamespace(node, rootId) {
+  const suf = `~${rootId}`;
+  walk(node, (x) => {
+    if (x.id.endsWith(suf)) x.id = x.id.slice(0, -suf.length);
+  });
+}
+
+function syncInstanceNode(n, m) {
+  const rootId = n.id;
+  n.class = m.class;
+  n.attrs = JSON.parse(JSON.stringify(m.attrs || {}));
+  n.styles = JSON.parse(JSON.stringify(m.styles || {}));
+  if (m.label !== undefined) n.label = m.label;
+  n.hidden = m.hidden;
+  n.children = (m.children || []).map((c) => cloneNamespaced(c, rootId));
+}
+
+/**
+ * Re-materialize every instance of `masterId` from its master, across all
+ * pages and (cascading) other masters that contain instances. Runs inside
+ * the same commit as the master edit so undo/redo stays atomic.
+ */
+export function syncMasterInstances(draft, masterId) {
+  const queue = [masterId];
+  const seen = new Set();
+  while (queue.length) {
+    const mid = queue.shift();
+    if (seen.has(mid)) continue;
+    seen.add(mid);
+    const m = (draft.componentMasters || []).find((x) => x.id === mid);
+    if (!m) continue;
+    const refresh = (root) => {
+      let changed = false;
+      walk(root, (n) => {
+        if (!isText(n) && n.componentRef === mid) {
+          syncInstanceNode(n, m.node);
+          changed = true;
+        }
+      });
+      return changed;
+    };
+    for (const page of draft.pages) refresh(page.root);
+    for (const other of draft.componentMasters || []) {
+      if (other.id === mid) continue;
+      if (refresh(other.node)) queue.push(other.id);
+    }
+  }
+}
+
+export function enterComponentEdit(id) {
+  setUi({ editingComponent: id, selectedId: null, selectedIds: [], editingId: null });
+}
+
+export function exitComponentEdit() {
+  if (state.ui.editingComponent) {
+    setUi({ editingComponent: null, selectedId: null, selectedIds: [], editingId: null });
+  }
+}
+
+/** Turn the selected element into a linked component (first instance + master). */
+export function createComponentFromSelection(name) {
+  const selId = state.ui.selectedId;
+  if (!selId) return null;
+  let created = null;
+  const ok = commit('Create component', (draft) => {
+    const tree = activeTree(draft);
+    if (!tree || tree.root.id === selId) return false;
+    let node = null;
+    walk(tree.root, (n) => { if (n.id === selId) node = n; });
+    if (!node || isText(node) || node.componentRef) return false;
+    const master = {
+      id: uid('cmp'),
+      name: (name || '').trim() || 'My Component',
+      node: JSON.parse(JSON.stringify(node)),
+    };
+    draft.componentMasters = draft.componentMasters || [];
+    draft.componentMasters.push(master);
+    node.componentRef = master.id;
+    node.children = (node.children || []).map((c) => cloneNamespaced(c, node.id));
+    created = master;
+    if (tree.masterId) syncMasterInstances(draft, tree.masterId);
+    return true;
+  });
+  if (ok && created) toast(`Component “${created.name}” created — right-click → Edit Component`, 'success');
+  return created;
+}
+
+/** Insert a fresh instance of a linked component into the active tree. */
+export function insertComponentInstance(masterId, parentId = null, index = null) {
+  if (state.ui.editingComponent === masterId) {
+    toast('Cannot insert a component into itself', 'error');
+    return false;
+  }
+  let newId = null;
+  const ok = commit('Insert component', (draft) => {
+    const m = (draft.componentMasters || []).find((x) => x.id === masterId);
+    if (!m) return false;
+    const tree = activeTree(draft);
+    if (!tree) return false;
+    let parent = null;
+    if (parentId) walk(tree.root, (n) => { if (n.id === parentId) parent = n; });
+    if (!parent || isText(parent)) {
+      // fall back to the selection only when it is a real container
+      // (has element children, or is an empty non-void element)
+      const sel = state.ui.selectedId;
+      if (sel && sel !== parentId) {
+        walk(tree.root, (n) => { if (n.id === sel) parent = n; });
+        const kids = parent ? (parent.children || []) : [];
+        const isContainer = parent && !isText(parent) && !VOID_TAGS.has(parent.tag)
+          && (kids.length === 0 || kids.some((c) => !isText(c)));
+        if (!isContainer) parent = null;
+      }
+    }
+    if (!parent || isText(parent)) parent = tree.root;
+    if (!parent.children) parent.children = [];
+    const rootId = uid();
+    const inst = {
+      id: rootId,
+      tag: m.node.tag || 'div',
+      class: m.node.class || '',
+      attrs: JSON.parse(JSON.stringify(m.node.attrs || {})),
+      styles: JSON.parse(JSON.stringify(m.node.styles || {})),
+      label: m.node.label,
+      hidden: m.node.hidden,
+      componentRef: masterId,
+      children: (m.node.children || []).map((c) => cloneNamespaced(c, rootId)),
+    };
+    const i = index == null ? parent.children.length : index;
+    parent.children.splice(Math.max(0, Math.min(i, parent.children.length)), 0, inst);
+    newId = rootId;
+    if (tree.masterId) syncMasterInstances(draft, tree.masterId);
+    return true;
+  });
+  if (ok && newId) select(newId);
+  return ok;
+}
+
+/** Unlink an instance — keeps its current content as plain markup. */
+export function detachComponentInstance(rid) {
+  const ok = commit('Detach component', (draft) => {
+    const tree = activeTree(draft);
+    if (!tree) return false;
+    let node = null;
+    walk(tree.root, (n) => { if (n.id === rid) node = n; });
+    if (!node || !node.componentRef) return false;
+    delete node.componentRef;
+    if (tree.masterId) syncMasterInstances(draft, tree.masterId);
+    return true;
+  });
+  if (ok) toast('Component detached');
+  return ok;
+}
+
+/** Pull: overwrite the master with this instance's content, then re-sync all. */
+export function updateComponentFromInstance(rid) {
+  let ref = null;
+  const ok = commit('Update component', (draft) => {
+    const tree = activeTree(draft);
+    if (!tree) return false;
+    let node = null;
+    walk(tree.root, (n) => { if (n.id === rid) node = n; });
+    if (!node || !node.componentRef) return false;
+    const m = (draft.componentMasters || []).find((x) => x.id === node.componentRef);
+    if (!m) return false;
+    const copy = JSON.parse(JSON.stringify(node));
+    stripNamespace(copy, node.id);
+    copy.id = uid('cmpnode');
+    m.node = copy;
+    ref = m.id;
+    syncMasterInstances(draft, m.id);
+    return true;
+  });
+  if (ok && ref) toast('Component updated from instance', 'success');
+  return ok;
+}
+
+/** Delete a master; all instances detach and keep their content. */
+export function deleteComponentMaster(masterId) {
+  const ok = commit('Delete component', (draft) => {
+    const i = (draft.componentMasters || []).findIndex((x) => x.id === masterId);
+    if (i < 0) return false;
+    draft.componentMasters.splice(i, 1);
+    const detach = (root) => walk(root, (n) => {
+      if (n.componentRef === masterId) delete n.componentRef;
+    });
+    for (const page of draft.pages) detach(page.root);
+    for (const m of draft.componentMasters || []) detach(m.node);
+    return true;
+  });
+  if (ok) {
+    if (state.ui.editingComponent === masterId) exitComponentEdit();
+    toast('Component deleted — instances detached');
+  }
+  return ok;
+}
+
+/** Insert parsed nodes into the active tree (page or component master). */
 export function insertNodes(nodes, parentId, index) {
   let firstId = null;
   const ok = commit('Add element', (draft) => {
-    const page = draft.pages.find((p) => p.id === draft.activePageId);
-    if (!page) return false;
+    const tree = activeTree(draft);
+    if (!tree) return false;
     const used = pageIdsUsed(draft);
+    collectIds(tree.root, used);
     let parent = null;
-    walk(page.root, (n) => { if (n.id === parentId) parent = n; });
-    if (!parent) {
-      parent = page.root;
-      parentId = page.root.id;
-    }
+    walk(tree.root, (n) => { if (n.id === parentId) parent = n; });
+    if (!parent) parent = tree.root;
     if (!parent.children) parent.children = [];
     let i = index == null ? parent.children.length : index;
     for (const node of nodes) {
@@ -406,6 +671,7 @@ export function insertNodes(nodes, parentId, index) {
       if (!firstId && !isText(node)) firstId = node.id;
       i += 1;
     }
+    if (tree.masterId) syncMasterInstances(draft, tree.masterId);
     return true;
   });
   if (ok && firstId) select(firstId);
@@ -416,9 +682,9 @@ export function deleteSelected() {
   const ids = (state.ui.selectedIds || []).filter(Boolean);
   if (!ids.length) return;
   const ok = commit('Delete', (draft) => {
-    const page = draft.pages.find((p) => p.id === draft.activePageId);
-    if (!page) return false;
-    const targets = topMostIds(page.root, ids).filter((id) => id !== page.root.id);
+    const tree = activeTree(draft);
+    if (!tree) return false;
+    const targets = topMostIds(tree.root, ids).filter((id) => id !== tree.root.id);
     if (!targets.length) return false;
     let removed = false;
     for (const id of targets) {
@@ -428,8 +694,9 @@ export function deleteSelected() {
         if (i >= 0) { node.children.splice(i, 1); removed = true; return true; }
         return node.children.some(rec);
       };
-      rec(page.root);
+      rec(tree.root);
     }
+    if (removed && tree.masterId) syncMasterInstances(draft, tree.masterId);
     return removed;
   });
   if (ok) select(null);
@@ -440,28 +707,45 @@ export function duplicateSelected() {
   if (!ids.length) return;
   const newIds = [];
   const ok = commit('Duplicate', (draft) => {
-    const page = draft.pages.find((p) => p.id === draft.activePageId);
-    if (!page) return false;
-    const targets = topMostIds(page.root, ids);
+    const tree = activeTree(draft);
+    if (!tree) return false;
+    const targets = topMostIds(tree.root, ids);
     if (!targets.length) return false;
     const used = pageIdsUsed(draft);
+    collectIds(tree.root, used);
     let any = false;
     for (const id of targets) {
       let src = null;
-      walk(page.root, (n) => { if (n.id === id) src = n; });
+      walk(tree.root, (n) => { if (n.id === id) src = n; });
       if (!src) continue;
-      const parent = findParentLocal(page.root, id);
+      const parent = findParentLocal(tree.root, id);
       if (!parent) continue;
       const copy = JSON.parse(JSON.stringify(src));
-      walk(copy, (n) => {
-        if (used.has(n.id)) n.id = uid(isText(n) ? 't' : 'rx');
-        used.add(n.id);
-      });
+      if (copy.componentRef) {
+        // re-namespace descendants onto the new instance root id
+        const oldRoot = copy.id;
+        const newRoot = uid();
+        copy.id = newRoot;
+        walk(copy, (n) => {
+          if (n.id === newRoot) return;
+          if (n.id.endsWith(`~${oldRoot}`)) {
+            n.id = `${n.id.slice(0, n.id.length - oldRoot.length - 1)}~${newRoot}`;
+          } else if (isText(n)) {
+            n.id = uid('t');
+          }
+        });
+      } else {
+        walk(copy, (n) => {
+          if (used.has(n.id)) n.id = uid(isText(n) ? 't' : 'rx');
+          used.add(n.id);
+        });
+      }
       const i = parent.children.findIndex((c) => c.id === id);
       parent.children.splice(i + 1, 0, copy);
       newIds.push(copy.id);
       any = true;
     }
+    if (any && tree.masterId) syncMasterInstances(draft, tree.masterId);
     return any;
   });
   if (ok && newIds.length) {
@@ -500,10 +784,10 @@ function findParentLocal(root, id, parent = null) {
 export function copySelected() {
   const id = state.ui.selectedId;
   if (!id) return;
-  const page = activePage();
-  if (!page) return;
+  const root = treeRoot();
+  if (!root) return;
   let src = null;
-  walk(page.root, (n) => { if (n.id === id) src = n; });
+  walk(root, (n) => { if (n.id === id) src = n; });
   if (!src) return;
   setUi({ clipboard: JSON.parse(JSON.stringify(src)) });
   toast('Copied to clipboard');
@@ -525,29 +809,73 @@ export function pasteClipboard(parentId, index) {
 
 export function moveElement(id, dir) {
   commit(dir > 0 ? 'Move down' : 'Move up', (draft) => {
-    const page = draft.pages.find((p) => p.id === draft.activePageId);
-    if (!page) return false;
-    const parent = findParentLocal(page.root, id);
+    const tree = activeTree(draft);
+    if (!tree) return false;
+    const parent = findParentLocal(tree.root, id);
     if (!parent) return false;
     const i = parent.children.findIndex((c) => c.id === id);
     const j = i + dir;
     if (j < 0 || j >= parent.children.length) return false;
     const [node] = parent.children.splice(i, 1);
     parent.children.splice(j, 0, node);
+    if (tree.masterId) syncMasterInstances(draft, tree.masterId);
     return true;
   });
 }
 
-/** Update a single element in the active page. */
+/** Drag-move: relocate `id` under `parentId` at `index` (active tree). */
+export function moveElementTo(id, parentId, index) {
+  let moved = false;
+  const ok = commit('Move element', (draft) => {
+    const tree = activeTree(draft);
+    if (!tree || id === parentId) return false;
+    // cannot move into own descendant
+    let moving = null;
+    walk(tree.root, (n) => { if (n.id === id) moving = n; });
+    if (!moving) return false;
+    let isDesc = false;
+    walk(moving, (n) => { if (n.id === parentId) isDesc = true; });
+    if (isDesc) return false;
+
+    let node = null;
+    let oldParent = null;
+    let removedIndex = -1;
+    const rec = (n) => {
+      if (!n.children) return false;
+      const i = n.children.findIndex((c) => c.id === id);
+      if (i >= 0) { node = n.children[i]; oldParent = n; removedIndex = i; n.children.splice(i, 1); return true; }
+      return n.children.some(rec);
+    };
+    rec(tree.root);
+    if (!node || !oldParent) return false;
+    let parent = null;
+    const findP = (n) => { if (n.id === parentId) { parent = n; return; } if (n.children) n.children.forEach(findP); };
+    findP(tree.root);
+    if (!parent) return false;
+    let idx = index;
+    if (oldParent === parent && removedIndex < idx) idx -= 1;
+    idx = Math.max(0, Math.min(idx, parent.children.length));
+    parent.children.splice(idx, 0, node);
+    if (tree.masterId) syncMasterInstances(draft, tree.masterId);
+    moved = true;
+    return true;
+  });
+  if (ok && moved) select(id);
+  return ok;
+}
+
+/** Update a single element in the active tree (page or component master). */
 export function updateNode(id, recipe, { label = 'Edit element', coalesce = null } = {}) {
   return commit(label, (draft) => {
-    const page = draft.pages.find((p) => p.id === draft.activePageId);
-    if (!page) return false;
+    const tree = activeTree(draft);
+    if (!tree) return false;
     let target = null;
-    walk(page.root, (n) => { if (n.id === id) target = n; });
+    walk(tree.root, (n) => { if (n.id === id) target = n; });
     if (!target) return false;
     const res = recipe(target, draft);
-    return res === false ? false : true;
+    if (res === false) return false;
+    if (tree.masterId) syncMasterInstances(draft, tree.masterId);
+    return true;
   }, { coalesce });
 }
 

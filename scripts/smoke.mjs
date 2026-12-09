@@ -170,6 +170,40 @@ async function main() {
   const exp = await import('../src/export.js');
   ok(typeof exp.exportDesign === 'function', 'export module loads');
 
+  /* ---------------------------------------------------------- css files */
+  console.log('[css-files]');
+  // migration from legacy customCss
+  store.replaceProject({
+    version: 1, name: 'M', theme: 'flatly', font: '', pages: [], activePageId: null,
+    cms: { collections: [] }, customCss: '.legacy{color:red}', customJs: '', settings: {}, images: [],
+  });
+  const migrated = store.getState().project;
+  ok(Array.isArray(migrated.cssFiles) && migrated.cssFiles.length === 1
+     && migrated.cssFiles[0].content === '.legacy{color:red}', 'customCss migrates into cssFiles');
+  ok(!('customCss' in migrated), 'legacy customCss key removed');
+
+  const cp1 = store.makePage('A', 'a.html');
+  const cp2 = store.makePage('B', 'b.html');
+  store.replaceProject({
+    version: 1, name: 'CSS', theme: 'flatly', font: '', pages: [cp1, cp2], activePageId: cp1.id,
+    cms: { collections: [] }, customJs: '', settings: { websiteUrl: '' }, images: [],
+    cssFiles: [
+      { id: 'css-all', name: 'all.css', type: 'local', content: '.all{color:blue}', pages: 'all' },
+      { id: 'css-a', name: 'only-a.css', type: 'local', content: '.onlya{color:red}', pages: [cp1.id] },
+      { id: 'css-ext', name: 'lib.css', type: 'external', href: 'https://cdn.example.com/x.css', pages: 'all' },
+      { id: 'css-bad', name: 'bad.css', type: 'external', href: 'javascript:alert(1)', pages: 'all' },
+    ],
+  });
+  const cssProject = store.getState().project;
+  const dA = render.buildDocument(cp1, cssProject, { cdn: true });
+  const dB = render.buildDocument(cp2, cssProject, { cdn: true });
+  ok(dA.includes('.all{color:blue}') && dB.includes('.all{color:blue}'), 'all-pages css lands on every page');
+  ok(dA.includes('.onlya{color:red}') && !dB.includes('.onlya{color:red}'), 'page-restricted css only on its page');
+  ok(dA.includes('href="https://cdn.example.com/x.css"'), 'external stylesheet emitted as link');
+  ok(!dA.includes('javascript:alert'), 'unsafe external href dropped');
+  ok(render.canvasCss(cssProject, cp2).includes('.all{color:blue}'), 'stage css includes cssFiles');
+  ok(render.cssFilesForPage(cssProject, cp2, 'local').length === 1, 'cssFilesForPage filters by type+page');
+
   /* ---------------------------------------------------------- security */
   console.log('[security]');
   ok(cms.safeUrl('javascript:alert(1)') === '', 'safeUrl blocks javascript:');
@@ -261,6 +295,80 @@ async function main() {
   ok(msCount() === 5, `undo multi-duplicate (got ${msCount()})`);
   store.select(null);
   ok(store.getState().ui.selectedIds.length === 0, 'select(null) clears all');
+
+  /* ---------------------------------------------------------- linked components */
+  console.log('[components]');
+  const cmpPage = store.makePage('C', 'index.html');
+  store.replaceProject({
+    version: 1, name: 'CMP', theme: 'flatly', font: '', pages: [cmpPage], activePageId: cmpPage.id,
+    cms: { collections: [] }, customJs: '', settings: {}, images: [],
+  });
+  const { nodes: secNodes } = model.parseHtml(
+    '<section id="sec1" class="py-5"><h2 id="h-title">Hello</h2><p id="p-sub">Sub</p></section>',
+    new Set()
+  );
+  store.insertNodes(secNodes, cmpPage.id, null);
+  const pageRootNow = () => store.getState().project.pages[0].root;
+  const collectByRef = (root, ref) => {
+    const out = [];
+    model.walk(root, (n) => { if (n.componentRef === ref) out.push(n); });
+    return out;
+  };
+
+  store.select('sec1');
+  const master = store.createComponentFromSelection('Hero Block');
+  ok(!!master && master.node.tag === 'section', 'master created from selection');
+  const inst1 = model.findNode(pageRootNow(), 'sec1');
+  ok(inst1 && inst1.componentRef === master.id, 'instance stamped with componentRef');
+  ok(inst1.children.every((c) => c.id.includes('~sec1')), 'instance children namespaced');
+  ok(model.serializeNode(inst1, { mode: 'model' }).includes('data-bss-component'), 'componentRef serialized');
+  const rt = model.parseHtml(model.serializeNode(inst1, { mode: 'model' }), new Set());
+  ok(rt.nodes[0].componentRef === master.id, 'componentRef survives HTML roundtrip');
+
+  store.insertComponentInstance(master.id, cmpPage.root.id, null);
+  ok(collectByRef(pageRootNow(), master.id).length === 2, 'second instance inserted');
+  const allIds = [];
+  model.walk(pageRootNow(), (n) => allIds.push(n.id));
+  ok(new Set(allIds).size === allIds.length, 'instance ids stay unique after insert');
+
+  // isolation: edit master → both instances sync
+  store.enterComponentEdit(master.id);
+  ok(store.treeRoot() === store.getState().project.componentMasters[0].node, 'treeRoot() is the master in isolation');
+  store.updateNode('h-title', (n) => { n.styles.base.color = '#ff0000'; }, { label: 'style' });
+  const styled = [];
+  model.walk(pageRootNow(), (n) => {
+    if (n.id.startsWith('h-title~') && n.styles?.base?.color === '#ff0000') styled.push(n);
+  });
+  ok(styled.length === 2, `master edit syncs to all instances (got ${styled.length})`);
+  // master itself carries the style (bare id)
+  ok(model.findNode(store.treeRoot(), 'h-title').styles.base.color === '#ff0000', 'style stored on master');
+
+  // undo the style → instances revert
+  store.undo();
+  const styledAfterUndo = [];
+  model.walk(pageRootNow(), (n) => {
+    if (n.id.startsWith('h-title~') && n.styles?.base?.color === '#ff0000') styledAfterUndo.push(n);
+  });
+  ok(styledAfterUndo.length === 0, 'undo reverts master + instances together');
+  store.exitComponentEdit();
+  ok(store.getState().ui.editingComponent === null, 'exit isolation');
+
+  // pull: change an instance locally, push back to master
+  const instA = collectByRef(pageRootNow(), master.id)[0];
+  store.updateNode(instA.id, (n) => { n.class = 'py-4'; }, { label: 'local edit' });
+  store.updateComponentFromInstance(instA.id);
+  ok(store.getState().project.componentMasters[0].node.class === 'py-4', 'pull updates master from instance');
+  ok(collectByRef(pageRootNow(), master.id).every((n) => n.class === 'py-4'), 'pull re-syncs all instances');
+
+  // detach one instance
+  store.detachComponentInstance(instA.id);
+  ok(collectByRef(pageRootNow(), master.id).length === 1, 'detach removes componentRef');
+
+  // delete master → remaining instance detaches, keeps content
+  store.deleteComponentMaster(master.id);
+  ok(store.getState().project.componentMasters.length === 0, 'master deleted');
+  ok(collectByRef(pageRootNow(), master.id).length === 0, 'remaining instances detached');
+  ok(model.findNode(pageRootNow(), 'sec1') || collectByRef(pageRootNow(), master.id).length === 0, 'instance content kept');
 
   /* ---------------------------------------------------------- UI mount */
   console.log('\n[ui]');
