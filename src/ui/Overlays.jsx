@@ -8,7 +8,7 @@ import { findNode, serializeNode, uid } from '../model.js';
 import { TEMPLATES } from '../data/templates.js';
 import { applyTemplate } from '../toolbar/TopBar.jsx';
 import { buildDocument } from '../render.js';
-import { exportDesign, saveProjectFile } from '../export.js';
+import { exportDesign, saveProjectFile, openAllPages } from '../export.js';
 import { FIELD_TYPES, makeCollection, makeItem, mdToHtml } from '../cms.js';
 import { addImageByUrl } from '../panels/media.js';
 import { VIEWPORTS } from '../data/styleData.js';
@@ -324,14 +324,15 @@ function ExportDialog({ onClose }) {
             onClose();
             exportDesign({ cdn, minify, seo, sitemap, onlyPageId: pageOnly ? st.project.activePageId : null });
           }}>
-            <i className="bi bi-download"></i> Export HTML
+            <i className="bi bi-download"></i> {pageOnly ? 'Export HTML' : `Export ${st.project.pages.length} pages (.zip)`}
           </button>
         </>
       }
     >
       <p className="small text-secondary mb-3">
-        Writes the current page as a single self-contained HTML file with your theme, styles and scripts.
-        Multi-page designs export page by page.
+        {pageOnly
+          ? 'The active page is written as one self-contained HTML file with your theme, styles and scripts.'
+          : `${st.project.pages.length} pages are written into one .zip — index.html, about.html, … — each with your theme, styles and scripts inlined.`}
       </p>
       <label className="check-row">
         <input type="checkbox" checked={cdn} onChange={(e) => setCdn(e.target.checked)} />
@@ -343,7 +344,7 @@ function ExportDialog({ onClose }) {
       </label>
       <label className="check-row">
         <input type="checkbox" checked={pageOnly} onChange={(e) => setPageOnly(e.target.checked)} />
-        <span><b>Active page only</b><div className="small text-secondary">Otherwise export every page in the design</div></span>
+        <span><b>Active page only</b><div className="small text-secondary">Otherwise every page is exported, packed into a .zip</div></span>
       </label>
       <label className="check-row">
         <input type="checkbox" checked={seo} onChange={(e) => setSeo(e.target.checked)} />
@@ -361,6 +362,9 @@ function ExportDialog({ onClose }) {
         </div>
       )}
       <div className="export-alt">
+        <button className="btn-ghost w-100 mb-2" onClick={() => { onClose(); openAllPages(); }}>
+          <i className="bi bi-window-stack"></i> Open every page in new tabs
+        </button>
         <button className="btn-ghost w-100" onClick={() => { onClose(); saveProjectFile(); }}>
           <i className="bi bi-save"></i> Save project file (.rbsx) instead
         </button>

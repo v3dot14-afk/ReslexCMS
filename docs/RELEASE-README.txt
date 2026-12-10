@@ -26,7 +26,9 @@ last one reopens next time. Because of that:
 * Use the same browser on the same computer to find your designs again.
 * Clearing browser data deletes them — keep backups with
   File → Save Project As… (a .rbsx file you can move anywhere).
-* To open an exported site: File → Export HTML, then open the exported files.
+* To export the website: Ctrl+E → "Export N pages (.zip)". The archive holds
+  index.html, about.html, contact.html and so on — unzip it and open index.html;
+  the menus work between pages. "Active page only" exports a single .html file.
 
 
 WHAT'S INSIDE
@@ -51,9 +53,10 @@ NOTES
 * Web fonts (Google Fonts) need internet. Everything else works offline; the
   editor, all designs and all themes are inside the file.
 * Browsers block a few file-system features for pages opened from disk. The
-  app handles that: preview, export and export-to-browser all work. Only
-  "Open…" of an .rbsx file may ask you to confirm the file picker — that is
-  the browser protecting you, not an error.
+  app handles that: themes are bundled inside index.html, so the editor, preview
+  and export are fully styled offline.
+* Exporting several pages produces ONE .zip (browsers block "multiple downloads",
+  so separate files would silently fail). Unzip it before opening.
 * To run it from a web address instead, drop this folder on any static host.
 
 

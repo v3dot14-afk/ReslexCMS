@@ -1,6 +1,7 @@
 import chromium from '@sparticuz/chromium';
 import puppeteer from 'puppeteer-core';
 import fs from 'fs';
+import { execFileSync } from 'node:child_process';
 const DL = '/tmp/dl';
 fs.rmSync(DL, { recursive: true, force: true });
 fs.mkdirSync(DL, { recursive: true });
@@ -23,14 +24,31 @@ await page.evaluate(() => {
 });
 await new Promise(r => setTimeout(r, 400));
 await page.evaluate(() => {
-  Array.from(document.querySelectorAll('.modal-foot button')).find(b => b.textContent.includes('Export HTML')).click();
+  // multi-page designs download a .zip, single-page ones a plain .html file
+  const btn = Array.from(document.querySelectorAll('.modal-foot button'))
+    .find(b => /Export (.+pages \(\.zip\)|HTML)/.test(b.textContent));
+  btn.click();
 });
 await new Promise(r => setTimeout(r, 3500));
 const files = fs.readdirSync(DL);
 console.log('downloaded:', files);
-const f = files.find(x => x.endsWith('.html'));
-if (!f) { console.log('NO FILE'); process.exit(1); }
-const html = fs.readFileSync(DL + '/' + f, 'utf8');
+let html = null;
+const single = files.find(x => x.endsWith('.html'));
+if (single) html = fs.readFileSync(DL + '/' + single, 'utf8');
+else {
+  // multi-page export: unzip and read index.html
+  const zip = files.find(x => x.endsWith('.zip'));
+  if (zip) {
+    const out = DL + '/unzipped';
+    fs.rmSync(out, { recursive: true, force: true });
+    fs.mkdirSync(out, { recursive: true });
+    try { execFileSync('unzip', ['-o', '-q', DL + '/' + zip, '-d', out]); } catch { /* handled below */ }
+    const idx = fs.existsSync(out + '/index.html') ? out + '/index.html' : null;
+    if (idx) html = fs.readFileSync(idx, 'utf8');
+    console.log('zip entries:', fs.existsSync(out) ? fs.readdirSync(out) : []);
+  }
+}
+if (!html) { console.log('NO FILE'); process.exit(1); }
 console.log('size KB:', Math.round(html.length / 1024));
 console.log('has doctype:', html.startsWith('<!doctype html>'));
 console.log('inline theme (no /vendor link):', !html.includes('href="/vendor'));

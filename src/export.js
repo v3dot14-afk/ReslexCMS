@@ -2,9 +2,10 @@
 import { getState, toast, replaceProject, activePage } from './store.js';
 import { buildDocument, inlineAssets, siteBaseUrl } from './render.js';
 import { escapeHtml } from './model.js';
+import { makeZip } from './zip.js';
 
 function download(filename, content, type = 'text/plain') {
-  const blob = new Blob([content], { type });
+  const blob = content instanceof Blob ? content : new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -25,6 +26,12 @@ export function buildSitemap(project, siteUrl) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
+/**
+ * Export the design.
+ * - every page of the project (or just one with onlyPageId) is rendered
+ * - all pages → a .zip with index.html, about.html, … so nothing gets blocked
+ *   by the browser's "multiple downloads" prompt
+ */
 export async function exportDesign(options = {}) {
   const st = getState();
   const project = st.project;
@@ -35,25 +42,58 @@ export async function exportDesign(options = {}) {
   if (!cdn) {
     toast('Packaging CSS…', 'info', 1800);
     inline = await inlineAssets(project);
-    if (!inline.theme) inline = null; // fetch failed → fall back to links
+    if (!inline.theme) inline = null; // theme unavailable → fall back to links
   }
 
   const pages = onlyPageId ? project.pages.filter((p) => p.id === onlyPageId) : project.pages;
-  const first = pages[0];
-  const html = buildDocument(first, project, { cdn, minify, seo, inline });
+  if (!pages.length) {
+    toast('This design has no pages to export', 'error');
+    return;
+  }
 
   const slug = (project.name || 'design').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design';
-  download(`${slug}-${first.slug.replace(/\.html$/, '')}.html`, html, 'text/html');
-  toast(`Exported ${first.slug} (${(html.length / 1024).toFixed(0)} KB)`, 'success');
+  const built = pages.map((p) => ({
+    slug: p.slug,
+    html: buildDocument(p, project, { cdn, minify, seo, inline }),
+  }));
 
-  if (sitemap) {
+  if (built.length === 1) {
+    const one = built[0];
+    download(`${slug}-${one.slug.replace(/\.html$/, '')}.html`, one.html, 'text/html');
+    toast(`Exported ${one.slug} (${(one.html.length / 1024).toFixed(0)} KB)`, 'success');
+  } else {
+    const files = built.map((p) => ({ name: p.slug, data: p.html }));
     const base = siteBaseUrl(project);
-    if (!base) {
-      toast('Set the website URL in Settings to export sitemap.xml', 'error');
-    } else {
+    if (sitemap) {
+      if (base) files.push({ name: 'sitemap.xml', data: buildSitemap(project, base) });
+      else toast('Set the website URL in Settings to include sitemap.xml', 'info', 3000);
+    }
+    const zip = makeZip(files);
+    download(`${slug}.zip`, zip, 'application/zip');
+    const kb = built.reduce((n, p) => n + p.html.length, 0) / 1024;
+    toast(`Exported ${built.length} pages → ${slug}.zip (${kb.toFixed(0)} KB)`, 'success', 3500);
+  }
+
+  if (sitemap && built.length === 1) {
+    const base = siteBaseUrl(project);
+    if (!base) toast('Set the website URL in Settings to export sitemap.xml', 'error');
+    else {
       download('sitemap.xml', buildSitemap(project, base), 'application/xml');
       toast('sitemap.xml downloaded', 'success');
     }
+  }
+}
+
+/** Open every page in a new tab, one click → the whole site previewable. */
+export async function openAllPages() {
+  const st = getState();
+  if (!st.project) return;
+  const inline = await inlineAssets(st.project).catch(() => null);
+  for (const page of st.project.pages) {
+    const html = buildDocument(page, st.project, { inline });
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
   }
 }
 

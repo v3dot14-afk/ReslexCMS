@@ -97,7 +97,13 @@ async function embedFonts(css) {
  * fully self-contained.
  */
 export async function inlineAssets(project) {
-  const theme = await readLocalCss(localUrl(themeHref(project.theme)));
+  // themes ship inside the bundle: no fetch, no CSSOM, works from disk and offline
+  let theme = null;
+  try {
+    const mod = await import('./data/themeCss.js');
+    theme = mod.themeCssFor(themeSlug(project.theme));
+  } catch { theme = null; }
+  if (!theme) theme = await readLocalCss(localUrl(themeHref(project.theme)));
   let icons = null;
   try {
     // offline / file:// builds import the icon font as base64 at build time

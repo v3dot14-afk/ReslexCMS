@@ -12,9 +12,10 @@
     "test:export": "node scripts/export-test.mjs",
     "test:pages": "vite-node scripts/pages-check.mjs",
     "release": "npm run build && node scripts/build-release.mjs",
-    "release:check": "vite-node scripts/release-check.mjs",
+    "release:check": "vite-node scripts/release-check.mjs && vite-node scripts/export-site-check.mjs",
     "lint": "eslint .",
-    "icons": "node scripts/make-icon-css.mjs"
+    "icons": "node scripts/make-icon-css.mjs",
+    "themes": "node scripts/make-theme-css.mjs"
   },
   "repository": {
     "type": "git",

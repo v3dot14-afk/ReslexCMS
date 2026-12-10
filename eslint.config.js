@@ -19,6 +19,8 @@ const browserGlobals = {
   HTMLInputElement: 'readonly', HTMLTextAreaElement: 'readonly', HTMLIFrameElement: 'readonly',
   getSelection: 'readonly', scrollTo: 'readonly', open: 'readonly',
   CSS: 'readonly', process: 'readonly', globalThis: 'readonly',
+  TextEncoder: 'readonly', TextDecoder: 'readonly', Uint8Array: 'readonly', Uint32Array: 'readonly',
+  ArrayBuffer: 'readonly', DataView: 'readonly',
 };
 
 export default [

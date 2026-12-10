@@ -112,11 +112,12 @@ export const BEHAVIOR_JS = `
     if (!a) return;
     var href = a.getAttribute('href') || '';
     if (!/\.html?$/i.test(href) || a.target === '_blank') return;
+    // standalone page (exported site): let the browser navigate normally
+    if (!window.parent || window.parent === window) return;
+    // embedded (editor preview): ask the host to switch pages, stay in the frame
     e.preventDefault();
     try {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: 'bss:navigate', slug: href.split('/').pop() }, '*');
-      }
+      window.parent.postMessage({ type: 'bss:navigate', slug: href.split('/').pop() }, '*');
     } catch (err) { /* cross-origin frame — nothing to do */ }
   }, true);
 
