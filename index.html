@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sigil Web — EPUB редактор (WYSIWYG + Typora)</title>
+<style>
+:root{
+  --bg:#0b0e14; --bg2:#11151f; --panel:#151a26; --panel2:#1a2030; --line:#232b3d;
+  --text:#e8ecf4; --muted:#8b96ad; --accent:#7c5cff; --accent2:#00d4ff; --accent3:#ff5c8a;
+  --ok:#2ecc71; --warn:#f1c40f; --err:#e74c3c; --radius:14px;
+  --shadow:0 10px 40px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);overflow:hidden;font-size:14px}
+body.light{--bg:#f4f6fb;--bg2:#fff;--panel:#fff;--panel2:#eef1f8;--line:#dde3ef;--text:#1a2030;--muted:#5b6a85;--shadow:0 10px 30px rgba(30,40,80,.12)}
+button{font-family:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:6px 11px;font-size:13px;transition:.15s}
+button:hover{border-color:var(--accent);color:#fff;background:linear-gradient(135deg,var(--accent),#5a3ee0)}
+body.light button:hover{color:#fff}
+button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.12)}
+button.ghost{background:transparent;border-color:transparent}
+button.ghost:hover{background:var(--panel2);color:var(--text)}
+button.danger:hover{background:var(--err);border-color:var(--err)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:7px 10px;font-family:inherit;font-size:13px;outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.18)}
+textarea{font-family:Consolas,"Cascadia Code",monospace;line-height:1.55;resize:none}
+a{color:var(--accent2)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2c3650;border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+body.light ::-webkit-scrollbar-thumb{background:#c3cbdd}
+
+/* ===== Layout ===== */
+#app{display:flex;flex-direction:column;height:100vh}
+#titlebar{display:flex;align-items:center;gap:12px;padding:8px 14px;background:linear-gradient(90deg,#141a2a,#10141f);border-bottom:1px solid var(--line);flex-shrink:0}
+body.light #titlebar{background:#fff}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:.3px}
+.logo .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:19px;box-shadow:0 4px 16px rgba(124,92,255,.5)}
+.logo small{font-weight:500;color:var(--muted);font-size:11px;display:block;letter-spacing:1.5px;text-transform:uppercase}
+#bookTitleInput{background:transparent;border:none;font-size:15px;font-weight:600;max-width:320px}
+#bookTitleInput:focus{box-shadow:none;border-bottom:1px dashed var(--accent)}
+.titlebar-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.mode-switch{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
+.mode-switch button{border:none;background:transparent;padding:6px 12px;border-radius:8px;font-size:12.5px;color:var(--muted)}
+.mode-switch button.active{background:linear-gradient(135deg,var(--accent),#5a3ee0);color:#fff;font-weight:600}
+#menubar{display:flex;gap:2px;padding:4px 10px;background:var(--bg2);border-bottom:1px solid var(--line);flex-shrink:0;position:relative;z-index:50}
+.menu-item{position:relative}
+.menu-item>button{background:transparent;border:none;padding:6px 12px;border-radius:8px;color:var(--text)}
+.menu-item>button:hover,.menu-item.open>button{background:var(--panel2)}
+.dropdown{position:absolute;top:100%;left:0;min-width:260px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;display:none;z-index:100}
+.menu-item.open .dropdown{display:block}
+.dropdown button{display:flex;justify-content:space-between;width:100%;border:none;background:transparent;text-align:left;padding:8px 10px;border-radius:8px}
+.dropdown button:hover{background:linear-gradient(135deg,var(--accent),#5a3ee0);color:#fff}
+.dropdown button kbd{color:var(--muted);font-size:11px}
+.dropdown button:hover kbd{color:#ddd}
+.dropdown hr{border:none;border-top:1px solid var(--line);margin:5px 4px}
+#toolbar{display:flex;align-items:center;gap:4px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;flex-shrink:0}
+#toolbar .sep{width:1px;height:24px;background:var(--line);margin:0 5px}
+#toolbar button{padding:6px 9px;font-size:13px;min-width:34px}
+#toolbar button.active{background:linear-gradient(135deg,var(--accent),#5a3ee0);color:#fff;border-color:transparent}
+#toolbar select{width:auto;padding:5px 8px}
+#main{flex:1;display:flex;min-height:0}
+#sidebar{width:288px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#sidebar.hidden{display:none}
+.side-tabs{display:flex;border-bottom:1px solid var(--line)}
+.side-tabs button{flex:1;border:none;background:transparent;border-radius:0;padding:10px 4px;font-size:12px;color:var(--muted);border-bottom:2px solid transparent}
+.side-tabs button.active{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.side-panel{flex:1;overflow-y:auto;padding:10px;display:none}
+.side-panel.active{display:block}
+.tree-group{margin-bottom:14px}
+.tree-group h4{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:8px 4px 6px;display:flex;justify-content:space-between;align-items:center}
+.tree-group h4 button{padding:2px 8px;font-size:12px}
+.file-item{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:9px;cursor:pointer;border:1px solid transparent}
+.file-item:hover{background:var(--panel2)}
+.file-item.active{background:linear-gradient(135deg,rgba(124,92,255,.25),rgba(0,212,255,.15));border-color:var(--accent)}
+.file-item .ico{width:22px;text-align:center;flex-shrink:0}
+.file-item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.file-item .acts{display:none;gap:2px}
+.file-item:hover .acts{display:flex}
+.file-item .acts button{padding:2px 6px;font-size:11px}
+.toc-item{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:8px;cursor:pointer}
+.toc-item:hover{background:var(--panel2)}
+.toc-item.active{background:rgba(124,92,255,.22)}
+.toc-item .lvl{color:var(--muted);font-size:11px;flex-shrink:0}
+.toc-item .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toc-item .acts{display:none;gap:2px}
+.toc-item:hover .acts{display:flex}
+.toc-item .acts button{padding:1px 5px;font-size:11px}
+#center{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+#filetabs{display:flex;gap:4px;padding:6px 10px 0;overflow-x:auto;flex-shrink:0}
+.ftab{display:flex;align-items:center;gap:7px;padding:7px 13px;background:var(--panel);border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;font-size:12.5px;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.ftab.active{background:var(--panel2);color:var(--text);font-weight:600}
+.ftab .x{opacity:.5;padding:0 3px;border-radius:5px}
+.ftab .x:hover{opacity:1;background:var(--err);color:#fff}
+.ftab .dot{width:7px;height:7px;border-radius:50%;background:var(--warn);display:none}
+.ftab.dirty .dot{display:block}
+#editorWrap{flex:1;display:flex;min-height:0;border-top:1px solid var(--line);background:var(--panel2)}
+#bookView{flex:1;overflow-y:auto;padding:26px 20px;display:none}
+#bookView.visible{display:block}
+#editor{max-width:780px;margin:0 auto;min-height:70vh;background:#fff;color:#1c2433;border-radius:6px;padding:52px 60px;box-shadow:0 6px 30px rgba(0,0,0,.35);outline:none;line-height:1.75;font-size:17px;font-family:Georgia,"Times New Roman",serif}
+#editor h1{font-size:30px;margin:.6em 0 .4em;line-height:1.25}
+#editor h2{font-size:24px;margin:1em 0 .4em}
+#editor h3{font-size:20px;margin:1em 0 .35em}
+#editor h4,#editor h5,#editor h6{margin:.8em 0 .3em}
+#editor p{margin:.55em 0;text-align:justify}
+#editor img{max-width:100%;border-radius:6px}
+#editor blockquote{border-left:4px solid var(--accent);margin:1em 0;padding:.4em 1em;background:#f4f1ff;color:#444;font-style:italic}
+#editor pre{background:#141a26;color:#d6deeb;padding:16px;border-radius:10px;overflow-x:auto;font-family:Consolas,monospace;font-size:13px;line-height:1.5}
+#editor code{font-family:Consolas,monospace;background:#eef0f6;padding:2px 6px;border-radius:5px;font-size:.88em}
+#editor table{border-collapse:collapse;margin:1em auto;width:100%}
+#editor th,#editor td{border:1px solid #c9d2e3;padding:8px 12px;text-align:left}
+#editor th{background:#eef1fa}
+#editor .pagebreak{border:none;border-top:3px double #999;margin:2.2em 0;position:relative}
+#editor .pagebreak::after{content:"✂ page break";position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#fff;padding:0 10px;color:#999;font-size:12px;font-family:sans-serif}
+#editor .dropcap::first-letter{font-size:3.2em;float:left;line-height:.85;padding-right:8px;color:var(--accent);font-weight:bold}
+#editor .center{text-align:center}
+#editor .footnote{font-size:.82em;color:#666;border-top:1px solid #ccc;margin-top:2em;padding-top:.6em}
+#editor svg{max-width:100%}
+#codeView{flex:1;display:none;min-height:0}
+#codeView.visible{display:flex}
+#codeView textarea{flex:1;border:none;border-radius:0;font-size:13.5px;padding:16px}
+#lineNums{background:var(--bg2);color:var(--muted);text-align:right;padding:16px 8px;font-family:Consolas,monospace;font-size:13.5px;line-height:1.55;overflow:hidden;user-select:none;border-right:1px solid var(--line);min-width:52px}
+#splitView{flex:1;display:none;min-height:0}
+#splitView.visible{display:flex}
+#splitView #bookView{border-right:1px solid var(--line)}
+#splitView #codeView{display:flex;flex:1}
+#previewView{flex:1;display:none;overflow-y:auto;padding:30px;background:#3a4152}
+#previewView.visible{display:block}
+.page{background:#fff;color:#1c2433;width:640px;min-height:860px;margin:0 auto 26px;padding:64px 58px;box-shadow:0 10px 40px rgba(0,0,0,.5);border-radius:4px;font-family:Georgia,serif;line-height:1.75;font-size:16.5px;position:relative}
+.page .pnum{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:#999;font-size:12px;font-family:sans-serif}
+#typoraView{flex:1;display:none;overflow-y:auto;padding:40px 20px}
+#typoraView.visible{display:block}
+#typoraEditor{max-width:760px;margin:0 auto;min-height:75vh;background:transparent;color:var(--text);outline:none;line-height:1.9;font-size:17px;font-family:Georgia,serif;padding:10px 20px}
+#typoraEditor h1{font-size:32px;border-bottom:2px solid var(--line);padding-bottom:.3em;margin:.8em 0 .5em}
+#typoraEditor h2{font-size:25px;border-bottom:1px solid var(--line);padding-bottom:.25em;margin:1.1em 0 .5em}
+#typoraEditor h3{font-size:20px;margin:1em 0 .4em}
+#typoraEditor p{margin:.6em 0}
+#typoraEditor img{max-width:100%;border-radius:8px}
+#typoraEditor blockquote{border-left:4px solid var(--accent);padding:.3em 1em;color:var(--muted);font-style:italic}
+#typoraEditor pre{background:#0d1117;color:#d6deeb;padding:16px;border-radius:10px;overflow-x:auto;font-family:Consolas,monospace;font-size:13px}
+#typoraEditor code{font-family:Consolas,monospace;background:rgba(124,92,255,.18);padding:2px 6px;border-radius:5px;font-size:.88em}
+#typoraEditor table{border-collapse:collapse;margin:1em 0;width:100%}
+#typoraEditor th,#typoraEditor td{border:1px solid var(--line);padding:8px 12px}
+#typoraEditor .md-marker{color:var(--accent2);font-family:Consolas,monospace;font-size:.85em;opacity:.75}
+#typoraEditor .pagebreak{border-top:3px double var(--muted);margin:2em 0}
+body.typora #sidebar,body.typora #toolbar{display:none}
+body.typora #titlebar{background:transparent;border-bottom:none}
+body.typora .mode-switch button[data-mode="typora"]{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+#statusbar{display:flex;align-items:center;gap:16px;padding:6px 14px;background:var(--bg2);border-top:1px solid var(--line);font-size:12px;color:var(--muted);flex-shrink:0}
+#statusbar .right{margin-left:auto;display:flex;gap:14px;align-items:center}
+#welcome{position:absolute;inset:0;background:radial-gradient(1000px 600px at 20% 0%,rgba(124,92,255,.22),transparent),radial-gradient(800px 500px at 90% 100%,rgba(0,212,255,.14),transparent),var(--bg);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+.welcome-card{max-width:880px;width:100%;text-align:center}
+.welcome-card h1{font-size:44px;font-weight:900;letter-spacing:-.5px;margin:14px 0 6px;background:linear-gradient(90deg,#fff,var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+body.light .welcome-card h1{background:linear-gradient(90deg,#1a2030,var(--accent));-webkit-background-clip:text;background-clip:text}
+.welcome-card p{color:var(--muted);font-size:16px;max-width:640px;margin:0 auto 28px;line-height:1.6}
+.w-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;text-align:left}
+.w-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;cursor:pointer;transition:.18s}
+.w-card:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:var(--shadow)}
+.w-card .ic{font-size:30px;margin-bottom:10px}
+.w-card h3{font-size:15px;margin-bottom:5px}
+.w-card p{font-size:12.5px;color:var(--muted);margin:0;line-height:1.5}
+.w-recent{margin-top:22px;text-align:left}
+.w-recent h4{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px}
+.recent-item{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:6px;cursor:pointer}
+.recent-item:hover{border-color:var(--accent)}
+.recent-item small{color:var(--muted)}
+.modal-back{position:fixed;inset:0;background:rgba(4,6,12,.65);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:200;padding:16px}
+.modal-back.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);width:100%;max-width:560px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.modal.wide{max-width:760px}
+.modal header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal header h3{font-size:16px}
+.modal .body{padding:18px 20px;overflow-y:auto}
+.modal footer{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.6px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.toast{position:fixed;bottom:52px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--panel);border:1px solid var(--accent);color:var(--text);padding:11px 20px;border-radius:12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;z-index:300;font-size:13.5px;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{border-color:var(--err)}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;background:rgba(124,92,255,.2);color:var(--accent2);border:1px solid var(--accent)}
+.kbd-hint{font-size:11px;color:var(--muted)}
+.search-res{padding:8px 10px;border-radius:9px;cursor:pointer;margin-bottom:4px;border:1px solid transparent}
+.search-res:hover{background:var(--panel2)}
+.search-res .f{font-size:11px;color:var(--accent2)}
+.search-res .t{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+mark{background:#ffe58a;color:#111;border-radius:3px;padding:0 2px}
+.style-class{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:9px;cursor:pointer}
+.style-class:hover{background:var(--panel2)}
+.style-class code{color:var(--accent2);font-size:12.5px}
+.empty{color:var(--muted);text-align:center;padding:26px 10px;font-size:13px;line-height:1.6}
+.char-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.char-grid button{font-size:18px;padding:9px 0}
+@media(max-width:900px){#sidebar{width:230px}#editor{padding:30px 24px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ===== Titlebar ===== -->
+  <div id="titlebar">
+    <div class="logo"><div class="mark">📖</div><div>Sigil Web<small>EPUB Editor</small></div></div>
+    <input id="bookTitleInput" value="Без названия" title="Название книги">
+    <span class="badge" id="saveState">● сохранено</span>
+    <div class="titlebar-right">
+      <div class="mode-switch" id="modeSwitch">
+        <button data-mode="book" class="active" title="Book View — WYSIWYG (Ctrl+1)">📕 Book</button>
+        <button data-mode="code" title="Code View — исходный код (Ctrl+2)">&lt;/&gt; Code</button>
+        <button data-mode="split" title="Split View (Ctrl+3)">◧ Split</button>
+        <button data-mode="typora" title="Typora-режим: чистый WYSIWYG + Markdown (Ctrl+4)">✍ Typora</button>
+        <button data-mode="preview" title="Предпросмотр с постраничной разбивкой (Ctrl+5)">👁 Preview</button>
+      </div>
+      <button id="themeBtn" title="Светлая/тёмная тема">☀️</button>
+      <button id="exportBtn" class="primary" title="Экспорт в EPUB (Ctrl+E)">⬇ EPUB</button>
+    </div>
+  </div>
+
+  <!-- ===== Menubar ===== -->
+  <div id="menubar">
+    <div class="menu-item"><button data-menu="file">Файл</button><div class="dropdown" id="menu-file"></div></div>
+    <div class="menu-item"><button data-menu="edit">Правка</button><div class="dropdown" id="menu-edit"></div></div>
+    <div class="menu-item"><button data-menu="view">Вид</button><div class="dropdown" id="menu-view"></div></div>
+    <div class="menu-item"><button data-menu="insert">Вставка</button><div class="dropdown" id="menu-insert"></div></div>
+    <div class="menu-item"><button data-menu="format">Формат</button><div class="dropdown" id="menu-format"></div></div>
+    <div class="menu-item"><button data-menu="tools">Инструменты</button><div class="dropdown" id="menu-tools"></div></div>
+    <div class="menu-item"><button data-menu="help">Справка</button><div class="dropdown" id="menu-help"></div></div>
+    <span style="margin-left:auto;color:var(--muted);font-size:12px;padding:6px 8px" id="menuHint">Ctrl+S — сохранить · Ctrl+O — открыть EPUB · Ctrl+E — экспорт</span>
+  </div>
+
+  <!-- ===== Toolbar ===== -->
+  <div id="toolbar">
+    <button data-cmd="undo" title="Отменить (Ctrl+Z)">↩</button>
+    <button data-cmd="redo" title="Повторить (Ctrl+Y)">↪</button>
+    <span class="sep"></span>
+    <select id="blockSel" title="Стиль блока">
+      <option value="p">Абзац</option><option value="h1">Заголовок 1</option><option value="h2">Заголовок 2</option>
+      <option value="h3">Заголовок 3</option><option value="h4">Заголовок 4</option><option value="blockquote">Цитата</option>
+      <option value="pre">Код</option><option value="address">Адрес</option>
+    </select>
+    <button data-cmd="bold" title="Жирный (Ctrl+B)"><b>B</b></button>
+    <button data-cmd="italic" title="Курсив (Ctrl+I)"><i>I</i></button>
+    <button data-cmd="underline" title="Подчёркнутый (Ctrl+U)"><u>U</u></button>
+    <button data-cmd="strikeThrough" title="Зачёркнутый"><s>S</s></button>
+    <button data-cmd="superscript" title="Верхний индекс">x²</button>
+    <button data-cmd="subscript" title="Нижний индекс">x₂</button>
+    <span class="sep"></span>
+    <button data-cmd="insertUnorderedList" title="Маркированный список">• Список</button>
+    <button data-cmd="insertOrderedList" title="Нумерованный список">1. Список</button>
+    <button data-cmd="outdent" title="Уменьшить отступ">⇤</button>
+    <button data-cmd="indent" title="Увеличить отступ">⇥</button>
+    <span class="sep"></span>
+    <button data-cmd="justifyLeft" title="По левому краю">≡</button>
+    <button data-cmd="justifyCenter" title="По центру">≣</button>
+    <button data-cmd="justifyRight" title="По правому краю">≡</button>
+    <button data-cmd="justifyFull" title="По ширине">☰</button>
+    <span class="sep"></span>
+    <button id="tbLink" title="Ссылка (Ctrl+K)">🔗</button>
+    <button id="tbImage" title="Картинка">🖼</button>
+    <button id="tbTable" title="Таблица">▦</button>
+    <button id="tbPageBreak" title="Разрыв страницы">✂</button>
+    <button id="tbChar" title="Спецсимвол">Ω</button>
+    <button id="tbSvg" title="Вставить SVG">◈ SVG</button>
+    <span class="sep"></span>
+    <button id="tbSplit" title="Разбить страницу в месте курсора (Ctrl+Shift+S)">✂ Разбить</button>
+    <button id="tbClass" title="Применить CSS-класс">🎨 Класс</button>
+    <button id="tbClean" title="Очистить форматирование">⌫</button>
+  </div>
+
+  <!-- ===== Main ===== -->
+  <div id="main">
+    <aside id="sidebar">
+      <div class="side-tabs">
+        <button data-panel="browser" class="active">📁 Файлы</button>
+        <button data-panel="toc">☰ Оглавление</button>
+        <button data-panel="styles">🎨 Стили</button>
+        <button data-panel="search">🔍 Поиск</button>
+      </div>
+      <div class="side-panel active" id="panel-browser">
+        <div style="display:flex;gap:6px;margin-bottom:10px">
+          <button id="addFileBtn" style="flex:1">＋ Файл</button>
+          <button id="addImgBtn" style="flex:1">🖼 Картинка</button>
+          <button id="addCssBtn" style="flex:1">🎨 CSS</button>
+        </div>
+        <div id="browserTree"></div>
+      </div>
+      <div class="side-panel" id="panel-toc">
+        <div style="display:flex;gap:6px;margin-bottom:10px">
+          <button id="tocAutoBtn" style="flex:1" title="Перегенерировать оглавление из заголовков">⟳ Авто</button>
+          <button id="tocAddBtn" style="flex:1">＋ Раздел</button>
+        </div>
+        <div id="tocTree"></div>
+        <div class="empty" style="padding-top:6px">Клик — перейти к разделу.<br>Авто-оглавление строится из H1–H3 всех глав книги.</div>
+      </div>
+      <div class="side-panel" id="panel-styles">
+        <div class="field"><label>CSS-файл</label><select id="cssFileSel"></select></div>
+        <textarea id="cssEditor" rows="12" spellcheck="false" placeholder="/* CSS */&#10;p { line-height: 1.7; }"></textarea>
+        <div style="display:flex;gap:6px;margin:8px 0">
+          <button id="cssSaveBtn" style="flex:1">💾 Сохранить CSS</button>
+          <button id="cssFormatBtn">Форматировать</button>
+        </div>
+        <h4 style="font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:12px 0 6px">Классы в книге (клик — применить к выделению)</h4>
+        <div id="classList"></div>
+      </div>
+      <div class="side-panel" id="panel-search">
+        <div class="field"><label>Найти</label><input id="searchInput" placeholder="Текст для поиска…"></div>
+        <div class="field"><label>Заменить на</label><input id="replaceInput" placeholder="Замена (необязательно)"></div>
+        <div style="display:flex;gap:6px;margin-bottom:10px">
+          <button id="searchBtn" style="flex:1">🔍 Найти</button>
+          <button id="replaceBtn" style="flex:1">⇄ Заменить всё</button>
+        </div>
+        <div id="searchResults"></div>
+      </div>
+    </aside>
+
+    <section id="center">
+      <div id="filetabs"></div>
+      <div id="editorWrap">
+        <div id="bookView"><div id="editor" contenteditable="true" spellcheck="true"></div></div>
+        <div id="codeView"><div id="lineNums">1</div><textarea id="codeEditor" spellcheck="false"></textarea></div>
+        <div id="splitView"></div>
+        <div id="previewView"></div>
+        <div id="typoraView"><div id="typoraEditor" contenteditable="true" spellcheck="true"></div></div>
+      </div>
+      <!-- Welcome -->
+      <div id="welcome">
+        <div class="welcome-card">
+          <div style="font-size:56px">📖</div>
+          <h1>Sigil Web</h1>
+          <p>Полноценный редактор EPUB в одном HTML-файле: WYSIWYG Book View как в Sigil, Code View, Split View, режим Typora, импорт Markdown, авто-оглавление, разбиение страниц, SVG и CSS. Работает локально — без Node.js и интернета.</p>
+          <div class="w-grid">
+            <div class="w-card" id="wNew"><div class="ic">✨</div><h3>Новая книга</h3><p>Пустой EPUB-проект с обложкой, стилями и первой главой.</p></div>
+            <div class="w-card" id="wOpen"><div class="ic">📂</div><h3>Открыть EPUB</h3><p>Загрузить существующий .epub и редактировать его главы, CSS, картинки и SVG.</p></div>
+            <div class="w-card" id="wMd"><div class="ic">📝</div><h3>Импорт Markdown</h3><p>.md файл → книга: H1 становится главой, H2 — разделом оглавления.</p></div>
+            <div class="w-card" id="wSample"><div class="ic">🎁</div><h3>Демо-книга</h3><p>Готовая книга с несколькими главами, таблицей, SVG и стилями.</p></div>
+          </div>
+          <div class="w-recent" id="recentWrap" style="display:none"><h4>Недавние книги</h4><div id="recentList"></div></div>
+          <p class="kbd-hint" style="margin-top:20px">Просто откройте этот файл в браузере (двойной клик) — всё работает офлайн. Экспорт: Ctrl+E.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== Statusbar ===== -->
+  <div id="statusbar">
+    <span id="stFile">—</span>
+    <span id="stPos">строка 1, столбец 1</span>
+    <span id="stWords">0 слов</span>
+    <div class="right">
+      <span id="stMode">Book View</span>
+      <span id="stBook">Книга не открыта</span>
+      <button id="metaBtn" class="ghost" style="padding:3px 9px">⚙ Метаданные</button>
+      <button id="validateBtn" class="ghost" style="padding:3px 9px">✓ Проверка</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Hidden inputs ===== -->
+<input type="file" id="fileOpen" accept=".epub,application/epub+zip" style="display:none">
+<input type="file" id="fileMd" accept=".md,.markdown,.txt,text/markdown" style="display:none">
+<input type="file" id="fileImg" accept="image/*" style="display:none">
+<input type="file" id="fileSvg" accept=".svg,image/svg+xml" style="display:none">
+
+<!-- ===== Modals ===== -->
+<div class="modal-back" id="modalBack"><div class="modal" id="modalBox">
+  <header><h3 id="modalTitle">Диалог</h3><button class="ghost" id="modalClose">✕</button></header>
+  <div class="body" id="modalBody"></div>
+  <footer id="modalFoot"></footer>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Sigil Web — однофайловый EPUB-редактор (без зависимостей)
+   ZIP (STORE) + DecompressionStream, Markdown-парсер, WYSIWYG
+   ============================================================ */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const uid=()=>Math.random().toString(36).slice(2,9);
+const uuid=()=>{try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0,v=c==="x"?r:(r&0x3|0x8);return v.toString(16)})};
+const enc=new TextEncoder(), dec=new TextDecoder();
+function toast(msg,err){const t=$("#toast");t.textContent=msg;t.className="toast show"+(err?" err":"");clearTimeout(t._h);t._h=setTimeout(()=>t.className="toast",3200)}
+function download(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+function baseName(p){return p.split("/").pop()}
+function dirName(p){const i=p.lastIndexOf("/");return i>=0?p.slice(0,i+1):""}
+function extOf(p){const n=baseName(p);const i=n.lastIndexOf(".");return i>=0?n.slice(i+1).toLowerCase():""}
+function sanitizeFileName(s){return s.replace(/[\\/:*?"<>|]/g,"_").trim()||"chapter"}
+function debounce(fn,ms){let h;return(...a)=>{clearTimeout(h);h=setTimeout(()=>fn(...a),ms)}}
+
+/* ---------- CRC32 + ZIP STORE writer ---------- */
+const CRC_T=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(buf){let c=0xFFFFFFFF;for(let i=0;i<buf.length;i++)c=CRC_T[(c^buf[i])&0xFF]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipStore(files){ // files: [{name, data:Uint8Array}] — mimetype MUST be first
+  const chunks=[],central=[];let offset=0;
+  for(const f of files){
+    const nb=enc.encode(f.name),crc=crc32(f.data),size=f.data.length;
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);
+    lh.setUint16(8,0,true);lh.setUint16(10,0,true);lh.setUint16(12,0x21,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,size,true);lh.setUint32(22,size,true);
+    lh.setUint16(26,nb.length,true);lh.setUint16(28,0,true);
+    chunks.push(new Uint8Array(lh.buffer),nb,f.data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);
+    ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);ch.setUint16(12,0,true);ch.setUint16(14,0x21,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,size,true);ch.setUint32(24,size,true);
+    ch.setUint16(28,nb.length,true);ch.setUint32(42,offset,true);
+    central.push(new Uint8Array(ch.buffer),nb);
+    offset+=30+nb.length+size;
+  }
+  const cdSize=central.reduce((a,c)=>a+c.length,0);
+  const eo=new DataView(new ArrayBuffer(22));
+  eo.setUint32(0,0x06054b50,true);eo.setUint16(8,files.length,true);eo.setUint16(10,files.length,true);
+  eo.setUint32(12,cdSize,true);eo.setUint32(16,offset,true);
+  return new Blob([...chunks,...central,new Uint8Array(eo.buffer)],{type:"application/epub+zip"});
+}
+/* ---------- ZIP reader (STORE + DEFLATE via DecompressionStream) ---------- */
+async function inflateRaw(data){
+  if(!("DecompressionStream" in window)) throw new Error("Браузер не поддерживает DecompressionStream (нужен Chrome/Edge/Firefox)");
+  const ds=new DecompressionStream("deflate-raw");
+  const w=ds.writable.getWriter();w.write(data);w.close();
+  const r=ds.readable.getReader(),out=[];let total=0;
+  while(true){const{done,value}=await r.read();if(done)break;out.push(value);total+=value.length}
+  const res=new Uint8Array(total);let o=0;for(const c of out){res.set(c,o);o+=c.length}return res;
+}
+async function zipRead(arrayBuffer){
+  const buf=new Uint8Array(arrayBuffer),dv=new DataView(buf.buffer);
+  let eocd=-1;for(let i=buf.length-22;i>=Math.max(0,buf.length-66000);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
+  if(eocd<0)throw new Error("Не ZIP/EPUB файл");
+  const count=dv.getUint16(eocd+10,true),cdOff=dv.getUint32(eocd+16,true);
+  const files=new Map();let p=cdOff;
+  for(let n=0;n<count;n++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true);
+    const nlen=dv.getUint16(p+28,true),elen=dv.getUint16(p+30,true),clen=dv.getUint16(p+32,true);
+    const lho=dv.getUint32(p+42,true);
+    const name=dec.decode(buf.slice(p+46,p+46+nlen));
+    const lnlen=dv.getUint16(lho+26,true),lelen=dv.getUint16(lho+28,true);
+    const dataOff=lho+30+lnlen+lelen;
+    const raw=buf.slice(dataOff,dataOff+csize);
+    let data; if(method===0)data=raw; else if(method===8)data=await inflateRaw(raw); else throw new Error("Неподдерживаемый метод ZIP: "+method);
+    files.set(name,data); p+=46+nlen+elen+clen;
+  }
+  return files;
+}
+
+/* ---------- XHTML helpers ---------- */
+function xhtmlDoc(title,bodyHtml,cssHref){
+  return `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">\n<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ru" lang="ru">\n<head>\n<title>${esc(title)}</title>\n<meta http-equiv="Content-Type" content="application/xhtml+xml; charset=utf-8" />\n${cssHref?`<link rel="stylesheet" type="text/css" href="${esc(cssHref)}" />`:""}\n</head>\n<body>\n${bodyHtml}\n</body>\n</html>\n`;
+}
+function extractBody(xhtml){
+  const m=xhtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);return m?m[1].trim():"<p></p>";
+}
+function extractTitle(xhtml,fallback){
+  const m=xhtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);return m?m[1].replace(/<!\[CDATA\[|\]\]>/g,"").trim():(fallback||"Глава");
+}
+function formatHTML(src){
+  // лёгкий pretty-printer для XHTML
+  let s=src.replace(/>\s+</g,"><");
+  const blockTags=["html","head","body","div","p","h1","h2","h3","h4","h5","h6","ul","ol","li","table","tr","td","th","thead","tbody","blockquote","pre","section","article","header","footer","nav","figure","figcaption","svg","title","meta","link"];
+  s=s.replace(/<\/?([a-zA-Z][\w-]*)/g,(m,t)=>"\n<"+(m[1]==="<"?"":"")+t);
+  // проще: разбиваем по тегам
+  const parts=src.split(/(<[^>]+>)/g).filter(Boolean);
+  let out="",depth=0;
+  for(const part of parts){
+    const isTag=part.startsWith("<");
+    if(isTag){
+      const close=/^<\//.test(part),self=/\/>$/.test(part)||/^<(meta|link|br|hr|img|input|col|area|base|wbr)/i.test(part);
+      if(close)depth=Math.max(0,depth-1);
+      out+="\n"+"  ".repeat(depth)+part.trim();
+      if(!close&&!self&&!/^<\?(xml|!DOCTYPE)/i.test(part)&&!/^<!--/.test(part))depth++;
+    }else{
+      const t=part.trim();if(t)out+="\n"+"  ".repeat(depth)+t;
+    }
+  }
+  return out.trim()+"\n";
+}
+
+/* ---------- Markdown → HTML ---------- */
+function mdInline(t){
+  t=esc(t);
+  t=t.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,'<img src="$2" alt="$1" />');
+  t=t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,'<a href="$2">$1</a>');
+  t=t.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/__([^_]+)__/g,"<strong>$1</strong>");
+  t=t.replace(/\*([^*]+)\*/g,"<em>$1</em>").replace(/_([^_]+)_/g,"<em>$1</em>");
+  t=t.replace(/~~([^~]+)~~/g,"<del>$1</del>");
+  t=t.replace(/`([^`]+)`/g,"<code>$1</code>");
+  t=t.replace(/==([^=]+)==/g,"<mark>$1</mark>");
+  return t;
+}
+function mdToHtml(md){
+  const lines=md.replace(/\r\n?/g,"\n").split("\n");
+  let html="",i=0,inCode=false,codeBuf="",inList=null,inTable=false;
+  const closeList=()=>{if(inList){html+=inList==="ul"?"</ul>\n":"</ol>\n";inList=null}};
+  const closeTable=()=>{if(inTable){html+="</tbody></table>\n";inTable=false}};
+  while(i<lines.length){
+    const line=lines[i];
+    if(/^```/.test(line)){ if(!inCode){inCode=true;codeBuf="";closeList();closeTable()} else {inCode=false;html+=`<pre>${esc(codeBuf)}</pre>\n`} i++;continue }
+    if(inCode){codeBuf+=line+"\n";i++;continue}
+    if(/^\s*$/.test(line)){closeList();closeTable();i++;continue}
+    let m;
+    if(m=line.match(/^(#{1,6})\s+(.*)/)){closeList();closeTable();const l=m[1].length;html+=`<h${l}>${mdInline(m[2].trim())}</h${l}>\n`;i++;continue}
+    if(m=line.match(/^\s*([-*_])(\s*\1){2,}\s*$/)){closeList();closeTable();html+='<hr class="pagebreak" />\n';i++;continue}
+    if(m=line.match(/^>\s?(.*)/)){closeList();closeTable();html+=`<blockquote><p>${mdInline(m[1])}</p></blockquote>\n`;i++;continue}
+    if(/^\|.*\|\s*$/.test(line)){
+      closeList();
+      const cells=line.trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+      if(/^\|?[\s:|-]+\|?$/.test(line)&&cells.every(c=>/^:?-{1,}:?$/.test(c))){i++;continue}
+      if(!inTable){html+="<table><tbody>\n";inTable=true}
+      html+="<tr>"+cells.map(c=>`<td>${mdInline(c)}</td>`).join("")+"</tr>\n";i++;continue;
+    }
+    closeTable();
+    if(m=line.match(/^\s*[-*+]\s+(.*)/)){if(inList!=="ul"){closeList();html+="<ul>\n";inList="ul"}html+=`<li>${mdInline(m[1])}</li>\n`;i++;continue}
+    if(m=line.match(/^\s*\d+[.)]\s+(.*)/)){if(inList!=="ol"){closeList();html+="<ol>\n";inList="ol"}html+=`<li>${mdInline(m[1])}</li>\n`;i++;continue}
+    if(m=line.match(/^\s*-\s+\[([ xX])\]\s+(.*)/)){if(inList!=="ul"){closeList();html+="<ul>\n";inList="ul"}html+=`<li>${m[1]===" "?"☐":"☑"} ${mdInline(m[2])}</li>\n`;i++;continue}
+    html+=`<p>${mdInline(line.trim())}</p>\n`;i++;
+  }
+  closeList();closeTable();if(inCode)html+=`<pre>${esc(codeBuf)}</pre>\n`;
+  return html.trim();
+}
+function htmlToMd(html){
+  const div=document.createElement("div");div.innerHTML=html;
+  const walk=(node)=>{
+    if(node.nodeType===3)return node.textContent;
+    if(node.nodeType!==1)return "";
+    const t=node.tagName.toLowerCase(),inner=[...node.childNodes].map(walk).join("");
+    switch(t){
+      case "h1":return "\n# "+inner.trim()+"\n";case "h2":return "\n## "+inner.trim()+"\n";
+      case "h3":return "\n### "+inner.trim()+"\n";case "h4":return "\n#### "+inner.trim()+"\n";
+      case "h5":return "\n##### "+inner.trim()+"\n";case "h6":return "\n###### "+inner.trim()+"\n";
+      case "p":return "\n"+inner.trim()+"\n";case "br":return "\n";
+      case "strong":case "b":return "**"+inner+"**";case "em":case "i":return "*"+inner+"*";
+      case "del":case "s":return "~~"+inner+"~~";case "code":return "`"+inner+"`";
+      case "a":return `[${inner}](${node.getAttribute("href")||""})`;
+      case "img":return `![${node.getAttribute("alt")||""}](${node.getAttribute("src")||""})`;
+      case "li":return "- "+inner.trim()+"\n";case "ul":case "ol":return "\n"+inner+"\n";
+      case "blockquote":return "\n> "+inner.trim().replace(/\n/g,"\n> ")+"\n";
+      case "pre":return "\n```\n"+node.textContent+"\n```\n";
+      case "hr":return "\n---\n";case "div":case "section":case "article":return inner;
+      default:return inner;
+    }
+  };
+  return [...div.childNodes].map(walk).join("").replace(/\n{3,}/g,"\n\n").trim()+"\n";
+}
+
+/* ============================================================
+   Модель книги
+   ============================================================ */
+let book=null; // {meta:{}, files:[{id,name,href,type,content,spine}], toc:[{id,title,href,frag,level}], coverId, dirty}
+let openTabs=[]; // file ids
+let currentId=null;
+let mode="book"; // book|code|split|typora|preview
+let typoraSource=false;
+
+function newBook(meta={}){
+  const now=new Date().toISOString().slice(0,10);
+  book={
+    meta:{title:meta.title||"Моя книга",creator:meta.creator||"",language:"ru",identifier:"urn:uuid:"+uuid(),description:meta.description||"",publisher:"",date:now,rights:"",subject:"",contributor:"",sourceLanguage:"ru",...meta},
+    files:[],toc:[],coverId:null,dirty:false
+  };
+  addFile("Text/chapter-1.xhtml","xhtml",xhtmlDoc("Глава 1","<h1>Глава 1</h1>\n<p>Начните писать здесь. Это WYSIWYG-редактор в стиле Sigil Book View.</p>\n<p>Выберите режим <b>Typora</b> вверху, чтобы редактировать как в Typora — чистый лист, Markdown-ярлыки (# + пробел, - + пробел, **жирный**) и переключение в исходный Markdown.</p>","../Styles/style.css"),true);
+  addFile("Styles/style.css","css","/* Sigil Web — стили книги */\nbody { font-family: Georgia, serif; line-height: 1.7; margin: 5%; }\nh1 { font-size: 1.8em; text-align: center; }\nh2 { font-size: 1.4em; }\np { text-align: justify; }\nblockquote { font-style: italic; margin: 1em 2em; }\n.dropcap::first-letter { font-size: 3em; float: left; line-height: .85; padding-right: .1em; }\n.center { text-align: center; }\n.footnote { font-size: .85em; color: #555; }\n");
+  addFile("Images/cover.svg","svg",`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#00d4ff"/></linearGradient></defs><rect width="600" height="900" fill="url(#g)"/><text x="300" y="430" font-family="Georgia,serif" font-size="52" fill="#fff" text-anchor="middle">${esc(book.meta.title)}</text><text x="300" y="500" font-family="Georgia,serif" font-size="26" fill="#e8ecf4" text-anchor="middle">${esc(book.meta.creator||"")}</text></svg>`);
+  book.coverId=book.files.find(f=>f.name==="Images/cover.svg").id;
+  rebuildTocFromHeadings();
+  openFile(book.files[0].id);
+  refreshAll();
+}
+function addFile(name,type,content,spine=false){
+  const f={id:uid(),name,href:name,type,content,spine};
+  book.files.push(f);return f;
+}
+function fileById(id){return book.files.find(f=>f.id===id)}
+function spineFiles(){return book.files.filter(f=>f.spine)}
+function cssFiles(){return book.files.filter(f=>f.type==="css")}
+function imageFiles(){return book.files.filter(f=>["image","svg"].includes(f.type))}
+function xhtmlFiles(){return book.files.filter(f=>f.type==="xhtml")}
+
+/* ---------- EPUB импорт ---------- */
+async function importEpub(arrayBuffer,filename){
+  const zip=await zipRead(arrayBuffer);
+  const getText=n=>zip.has(n)?dec.decode(zip.get(n)):"";
+  const container=getText("META-INF/container.xml");
+  let opfPath="OEBPS/content.opf";
+  const cm=container.match(/full-path="([^"]+)"/);if(cm)opfPath=cm[1];
+  const opfText=getText(opfPath);
+  if(!opfText)throw new Error("Не найден OPF ("+opfPath+")");
+  const opfDir=dirName(opfPath);
+  const parser=new DOMParser();
+  const opfDoc=parser.parseFromString(opfText,"text/xml");
+  const meta={title:"",creator:"",language:"ru",identifier:"urn:uuid:"+uuid(),description:"",publisher:"",date:"",rights:"",subject:"",contributor:"",sourceLanguage:""};
+  const getMeta=(tag)=>{
+    try{const el=opfDoc.querySelector(tag);if(el&&el.textContent.trim())return el.textContent.trim()}catch(e){}
+    const local=tag.split(":").pop();
+    const els=opfDoc.getElementsByTagName(tag);
+    if(els.length)return els[0].textContent.trim();
+    const all=opfDoc.getElementsByTagName("*");
+    for(let i=0;i<all.length;i++){if(all[i].localName===local)return all[i].textContent.trim()}
+    return "";
+  };
+  meta.title=getMeta("dc\\:title")||opfDoc.getElementsByTagName("dc:title")[0]?.textContent||"Без названия";
+  meta.creator=getMeta("dc\\:creator")||opfDoc.getElementsByTagName("dc:creator")[0]?.textContent||"";
+  meta.language=getMeta("dc\\:language")||opfDoc.getElementsByTagName("dc:language")[0]?.textContent||"ru";
+  meta.identifier=getMeta("dc\\:identifier")||opfDoc.getElementsByTagName("dc:identifier")[0]?.textContent||meta.identifier;
+  meta.description=getMeta("dc\\:description")||opfDoc.getElementsByTagName("dc:description")[0]?.textContent||"";
+  meta.publisher=getMeta("dc\\:publisher")||opfDoc.getElementsByTagName("dc:publisher")[0]?.textContent||"";
+  meta.date=getMeta("dc\\:date")||opfDoc.getElementsByTagName("dc:date")[0]?.textContent||"";
+  meta.rights=getMeta("dc\\:rights")||opfDoc.getElementsByTagName("dc:rights")[0]?.textContent||"";
+  meta.subject=getMeta("dc\\:subject")||opfDoc.getElementsByTagName("dc:subject")[0]?.textContent||"";
+  meta.contributor=getMeta("dc\\:contributor")||opfDoc.getElementsByTagName("dc:contributor")[0]?.textContent||"";
+  // manifest
+  const manifest={};
+  opfDoc.querySelectorAll("manifest > item").forEach(it=>{
+    const id=it.getAttribute("id"),href=it.getAttribute("href"),mt=it.getAttribute("media-type")||"",props=it.getAttribute("properties")||"";
+    manifest[id]={href,mt,props};
+  });
+  const spineIds=[...opfDoc.querySelectorAll("spine > itemref")].map(el=>el.getAttribute("idref"));
+  book={meta,files:[],toc:[],coverId:null,dirty:false};
+  const mimeToType=(mt,href)=>{
+    if(mt.includes("xhtml")||mt.includes("html"))return "xhtml";
+    if(mt.includes("css"))return "css";
+    if(mt.includes("svg"))return "svg";
+    if(mt.startsWith("image/"))return "image";
+    if(mt.includes("font")||/\.(woff2?|ttf|otf)$/i.test(href))return "font";
+    if(mt.includes("ncx"))return "ncx";
+    if(mt.includes("nav"))return "nav";
+    return "misc";
+  };
+  for(const [id,m] of Object.entries(manifest)){
+    const full=opfDir+m.href;
+    if(!zip.has(full))continue;
+    const data=zip.get(full);
+    const type=mimeToType(m.mt,m.href);
+    let content="";
+    if(["xhtml","css","svg","ncx","nav","misc"].includes(type))content=dec.decode(data);
+    if(type==="image"||type==="font"){
+      // base64 без spread на больших файлах
+      let bin="";const chunk=0x8000;for(let i=0;i<data.length;i+=chunk)bin+=String.fromCharCode.apply(null,data.subarray(i,i+chunk));
+      content="data:"+m.mt+";base64,"+btoa(bin);
+    }
+    const f=addFile(m.href,type,content,spineIds.includes(id));
+    f._manifestId=id;
+    if(m.props.includes("cover-image"))book.coverId=f.id;
+  }
+  // TOC из NCX
+  const ncxFile=book.files.find(f=>f.type==="ncx");
+  if(ncxFile){
+    const ncxDoc=parser.parseFromString(ncxFile.content,"text/xml");
+    ncxDoc.querySelectorAll("navMap > navPoint").forEach(np=>{
+      const label=np.querySelector("navLabel text")?.textContent||"Раздел";
+      const src=np.querySelector("content")?.getAttribute("src")||"";
+      const [href,frag]=src.split("#");
+      book.toc.push({id:uid(),title:label,href,frag:frag||"",level:0});
+    });
+  }
+  // TOC из NAV (EPUB3)
+  if(!book.toc.length){
+    const navFile=book.files.find(f=>f.type==="nav");
+    if(navFile){
+      const navDoc=parser.parseFromString(navFile.content,"text/html");
+      let links=[];try{links=[...navDoc.querySelectorAll("nav a")]}catch(e){links=[...navDoc.getElementsByTagName("a")]}
+      links.forEach(a=>{
+        const href=a.getAttribute("href")||"";const [h,frag]=href.split("#");
+        book.toc.push({id:uid(),title:a.textContent.trim(),href:h,frag:frag||"",level:0});
+      });
+    }
+  }
+  if(!book.toc.length)rebuildTocFromHeadings();
+  if(!book.coverId){const cov=imageFiles()[0];if(cov)book.coverId=cov.id}
+  if(!spineFiles().length&&xhtmlFiles().length)xhtmlFiles().forEach(f=>f.spine=true);
+  const first=spineFiles()[0]||xhtmlFiles()[0]||book.files[0];
+  if(first)openFile(first.id);
+  refreshAll();
+  toast("EPUB открыт: "+filename+" ("+book.files.length+" файлов)");
+}
+
+/* ---------- EPUB экспорт ---------- */
+function buildEpubBlob(){
+  if(!book)throw new Error("Нет книги");
+  const opfDir="OEBPS/";
+  const cssHref=cssFiles()[0]?.href||"Styles/style.css";
+  // OPF
+  const manifestItems=book.files.map(f=>{
+    const mt={xhtml:"application/xhtml+xml",css:"text/css",svg:"image/svg+xml",image:f.href.endsWith(".png")?"image/png":f.href.endsWith(".gif")?"image/gif":f.href.endsWith(".webp")?"image/webp":"image/jpeg",font:f.href.endsWith(".woff2")?"font/woff2":f.href.endsWith(".woff")?"font/woff":"application/vnd.ms-opentype",ncx:"application/x-dtbncx+xml",nav:"application/xhtml+xml",misc:"application/octet-stream"}[f.type]||"application/octet-stream";
+    const props=(f.id===book.coverId?" properties=\"cover-image\"":"")+(f.type==="nav"?" properties=\"nav\"":"");
+    return `    <item id="file-${f.id}" href="${esc(f.href)}" media-type="${mt}"${props}/>`;
+  }).join("\n");
+  const spineItems=spineFiles().map(f=>`    <itemref idref="file-${f.id}"/>`).join("\n");
+  const guide=book.coverId?`\n  <guide><reference type="cover" title="Обложка" href="${esc(fileById(book.coverId).href)}"/></guide>`:"";
+  const opf=`<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="BookID" version="3.0" xml:lang="${esc(book.meta.language||"ru")}">\n  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n    <dc:identifier id="BookID">${esc(book.meta.identifier)}</dc:identifier>\n    <dc:title>${esc(book.meta.title)}</dc:title>\n    ${book.meta.creator?`<dc:creator>${esc(book.meta.creator)}</dc:creator>`:""}\n    <dc:language>${esc(book.meta.language||"ru")}</dc:language>\n    ${book.meta.description?`<dc:description>${esc(book.meta.description)}</dc:description>`:""}\n    ${book.meta.publisher?`<dc:publisher>${esc(book.meta.publisher)}</dc:publisher>`:""}\n    ${book.meta.date?`<dc:date>${esc(book.meta.date)}</dc:date>`:""}\n    ${book.meta.rights?`<dc:rights>${esc(book.meta.rights)}</dc:rights>`:""}\n    ${book.meta.subject?`<dc:subject>${esc(book.meta.subject)}</dc:subject>`:""}\n    ${book.meta.contributor?`<dc:contributor>${esc(book.meta.contributor)}</dc:contributor>`:""}\n    <meta property="dcterms:modified">${esc(book.meta.date||new Date().toISOString().slice(0,10))}T00:00:00Z</meta>\n  </metadata>\n  <manifest>\n${manifestItems}\n    <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>\n    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>\n  </manifest>\n  <spine toc="ncx">\n${spineItems}\n  </spine>${guide}\n</package>\n`;
+  // NCX
+  const ncxPoints=book.toc.map((t,i)=>`    <navPoint id="navpoint-${i+1}" playOrder="${i+1}">\n      <navLabel><text>${esc(t.title)}</text></navLabel>\n      <content src="${esc(t.href)}${t.frag?"#"+esc(t.frag):""}"/>\n    </navPoint>`).join("\n");
+  const ncx=`<?xml version="1.0" encoding="UTF-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">\n  <head><meta name="dtb:uid" content="${esc(book.meta.identifier)}"/><meta name="dtb:depth" content="1"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head>\n  <docTitle><text>${esc(book.meta.title)}</text></docTitle>\n  <navMap>\n${ncxPoints||'    <navPoint id="navpoint-1" playOrder="1"><navLabel><text>'+esc(book.meta.title)+'</text></navLabel><content src="'+esc(spineFiles()[0]?.href||"")+'"/></navPoint>'}\n  </navMap>\n</ncx>\n`;
+  // NAV
+  const navItems=book.toc.map(t=>`      <li><a href="${esc(t.href)}${t.frag?"#"+esc(t.frag):""}">${esc(t.title)}</a></li>`).join("\n");
+  const nav=`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${esc(book.meta.language||"ru")}" xml:lang="${esc(book.meta.language||"ru")}">\n<head><title>Оглавление</title></head>\n<body>\n<nav epub:type="toc"><h1>Оглавление</h1><ol>\n${navItems}\n</ol></nav>\n</body>\n</html>\n`;
+  const container=`<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">\n  <rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>\n</container>\n`;
+  const files=[];
+  files.push({name:"mimetype",data:enc.encode("application/epub+zip")});
+  files.push({name:"META-INF/container.xml",data:enc.encode(container)});
+  files.push({name:opfDir+"content.opf",data:enc.encode(opf)});
+  files.push({name:opfDir+"toc.ncx",data:enc.encode(ncx)});
+  files.push({name:opfDir+"nav.xhtml",data:enc.encode(nav)});
+  for(const f of book.files){
+    let data;
+    if(f.type==="image"||f.type==="font"){
+      const m=f.content.match(/^data:[^;]+;base64,(.*)$/s);
+      if(m){const bin=atob(m[1]);data=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)data[i]=bin.charCodeAt(i)}
+      else data=enc.encode(f.content);
+    }else data=enc.encode(f.content);
+    files.push({name:opfDir+f.href,data});
+  }
+  return zipStore(files);
+}
+function exportEpub(){
+  if(!book)return toast("Сначала откройте или создайте книгу",true);
+  syncEditorToFile();
+  const blob=buildEpubBlob();
+  download(sanitizeFileName(book.meta.title||"book")+".epub",blob);
+  book.dirty=false;updateSaveState();
+  saveRecent(book.meta.title);
+  toast("EPUB сохранён: "+sanitizeFileName(book.meta.title)+".epub");
+}
+
+/* ---------- Markdown импорт ---------- */
+function importMarkdown(mdText,filename){
+  const titleGuess=(filename||"book").replace(/\.(md|markdown|txt)$/i,"");
+  const lines=mdText.split("\n");
+  // заголовок из первой H1
+  let metaTitle=titleGuess;
+  const h1=mdText.match(/^#\s+(.+)/m);if(h1)metaTitle=h1[1].trim();
+  book={meta:{title:metaTitle,creator:"",language:"ru",identifier:"urn:uuid:"+uuid(),description:"Импортировано из Markdown",publisher:"",date:new Date().toISOString().slice(0,10),rights:"",subject:"",contributor:"",sourceLanguage:"ru"},files:[],toc:[],coverId:null,dirty:true};
+  addFile("Styles/style.css","css","body { font-family: Georgia, serif; line-height: 1.7; margin: 5%; }\nh1 { font-size: 1.8em; text-align: center; }\nh2 { font-size: 1.4em; }\np { text-align: justify; }\nblockquote { font-style: italic; margin: 1em 2em; }\ntable { border-collapse: collapse; width: 100%; }\nth, td { border: 1px solid #999; padding: 6px 10px; }\n");
+  // разбиение по H1 → главы
+  const chapters=[];let cur={title:"Введение",md:""};
+  for(const line of lines){
+    const m=line.match(/^#\s+(.*)/);
+    if(m&&cur.md.trim()){chapters.push(cur);cur={title:m[1].trim(),md:""}}
+    else if(m&&!cur.md.trim()&&chapters.length===0){cur.title=m[1].trim()}
+    else cur.md+=line+"\n";
+  }
+  if(cur.md.trim()||!chapters.length)chapters.push(cur);
+  chapters.forEach((ch,idx)=>{
+    const href=`Text/chapter-${idx+1}.xhtml`;
+    const body=mdToHtml(ch.md)||"<p></p>";
+    const withH1=body.startsWith("<h1")?body:`<h1>${esc(ch.title)}</h1>\n`+body;
+    addFile(href,"xhtml",xhtmlDoc(ch.title,withH1,"../Styles/style.css"),true);
+  });
+  addFile("Images/cover.svg","svg",`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#00d4ff"/></linearGradient></defs><rect width="600" height="900" fill="url(#g)"/><text x="300" y="450" font-family="Georgia,serif" font-size="48" fill="#fff" text-anchor="middle">${esc(metaTitle)}</text></svg>`);
+  book.coverId=book.files.find(f=>f.type==="svg").id;
+  rebuildTocFromHeadings();
+  openFile(spineFiles()[0].id);
+  refreshAll();
+  toast("Markdown импортирован: "+chapters.length+" глав(ы)");
+}
+
+/* ---------- Оглавление ---------- */
+function rebuildTocFromHeadings(){
+  if(!book)return;
+  book.toc=[];
+  for(const f of spineFiles()){
+    const body=extractBody(f.content);
+    const div=document.createElement("div");div.innerHTML=body;
+    div.querySelectorAll("h1,h2,h3").forEach((h,idx)=>{
+      if(!h.id)h.id="h-"+uid().slice(0,6);
+      // обновим контент файла с id
+      // (сохраним id в DOM при следующем sync; здесь только TOC)
+      book.toc.push({id:uid(),title:h.textContent.trim()||"Без названия",href:f.href,frag:h.id,level:parseInt(h.tagName[1])-1});
+    });
+    if(!div.querySelector("h1,h2,h3"))book.toc.push({id:uid(),title:extractTitle(f.content,baseName(f.href)),href:f.href,frag:"",level:0});
+  }
+  renderToc();
+}
+function renderToc(){
+  const el=$("#tocTree");if(!book){el.innerHTML='<div class="empty">Книга не открыта</div>';return}
+  if(!book.toc.length){el.innerHTML='<div class="empty">Оглавление пусто.<br>Нажмите «⟳ Авто».</div>';return}
+  el.innerHTML=book.toc.map((t,i)=>`
+    <div class="toc-item ${currentId&&fileById(currentId)?.href===t.href?"active":""}" data-i="${i}" style="padding-left:${8+t.level*16}px" title="${esc(t.href)}${t.frag?"#"+esc(t.frag):""}">
+      <span class="lvl">${"H"+(t.level+1)}</span><span class="t">${esc(t.title)}</span>
+      <span class="acts">
+        <button data-act="up" title="Выше">↑</button><button data-act="down" title="Ниже">↓</button>
+        <button data-act="promote" title="Повысить уровень">⇤</button><button data-act="demote" title="Понизить уровень">⇥</button>
+        <button data-act="rename" title="Переименовать">✎</button><button data-act="del" title="Удалить">✕</button>
+      </span>
+    </div>`).join("");
+  el.querySelectorAll(".toc-item").forEach(item=>{
+    item.addEventListener("click",e=>{
+      const act=e.target.closest("button")?.dataset.act;
+      const i=+item.dataset.i;
+      if(act){e.stopPropagation();tocAction(i,act);return}
+      const t=book.toc[i];
+      const f=book.files.find(x=>x.href===t.href);
+      if(f){openFile(f.id);if(t.frag)setTimeout(()=>scrollToFragment(t.frag),80)}
+    });
+  });
+}
+function tocAction(i,act){
+  const t=book.toc[i];if(!t)return;
+  if(act==="del")book.toc.splice(i,1);
+  if(act==="up"&&i>0){[book.toc[i-1],book.toc[i]]=[book.toc[i],book.toc[i-1]]}
+  if(act==="down"&&i<book.toc.length-1){[book.toc[i+1],book.toc[i]]=[book.toc[i],book.toc[i+1]]}
+  if(act==="promote")t.level=Math.max(0,t.level-1);
+  if(act==="demote")t.level=Math.min(2,t.level+1);
+  if(act==="rename"){const v=prompt("Название раздела:",t.title);if(v)t.title=v}
+  book.dirty=true;renderToc();updateSaveState();
+}
+function scrollToFragment(frag){
+  const ed=mode==="typora"?$("#typoraEditor"):$("#editor");
+  const el=ed.querySelector("#"+CSS.escape(frag))||ed.querySelector(`[id="${frag}"]`);
+  if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.style.background="#fff3a3";setTimeout(()=>el.style.background="",1200)}
+}
+
+/* ---------- Браузер файлов ---------- */
+function renderBrowser(){
+  const el=$("#browserTree");if(!book){el.innerHTML='<div class="empty">Книга не открыта</div>';return}
+  const groups=[
+    {title:"Текст (XHTML)",icon:"📄",files:xhtmlFiles()},
+    {title:"Картинки и SVG",icon:"🖼",files:imageFiles()},
+    {title:"Стили (CSS)",icon:"🎨",files:cssFiles()},
+    {title:"Шрифты",icon:"🔤",files:book.files.filter(f=>f.type==="font")},
+    {title:"Прочее",icon:"📦",files:book.files.filter(f=>!["xhtml","css","image","svg","font"].includes(f.type))},
+  ];
+  el.innerHTML=groups.map(g=>`
+    <div class="tree-group"><h4>${g.icon} ${g.title} <span>${g.files.length}</span></h4>
+    ${g.files.map(f=>`<div class="file-item ${f.id===currentId?"active":""}" data-id="${f.id}">
+      <span class="ico">${f.type==="svg"?"◈":f.type==="css"?"🎨":f.type==="image"?"🖼":f.type==="font"?"🔤":"📄"}</span>
+      <span class="nm" title="${esc(f.href)}">${esc(baseName(f.href))}${f.spine?' <span style="color:var(--accent2);font-size:10px">● spine</span>':""}</span>
+      <span class="acts">
+        <button data-act="rename" title="Переименовать">✎</button>
+        <button data-act="dup" title="Дублировать">⧉</button>
+        <button data-act="spine" title="Вкл/выкл в spine">${f.spine?"⊖":"⊕"}</button>
+        <button data-act="del" title="Удалить">✕</button>
+      </span></div>`).join("")||'<div class="empty" style="padding:8px">— пусто —</div>'}
+    </div>`).join("");
+  el.querySelectorAll(".file-item").forEach(item=>{
+    item.addEventListener("click",e=>{
+      const act=e.target.closest("button")?.dataset.act;
+      const f=fileById(item.dataset.id);if(!f)return;
+      if(act){e.stopPropagation();fileAction(f,act);return}
+      openFile(f.id);
+    });
+    item.addEventListener("dblclick",()=>{const f=fileById(item.dataset.id);if(f&&f.type==="svg")openSvgEditor(f)});
+  });
+}
+function fileAction(f,act){
+  if(act==="del"){
+    if(!confirm("Удалить файл "+f.href+"?"))return;
+    syncEditorToFile();
+    book.files=book.files.filter(x=>x.id!==f.id);
+    book.toc=book.toc.filter(t=>t.href!==f.href);
+    openTabs=openTabs.filter(id=>id!==f.id);
+    if(currentId===f.id)currentId=openTabs[0]||book.files[0]?.id||null;
+    if(currentId)openFile(currentId);else refreshAll();
+  }
+  if(act==="rename"){
+    const v=prompt("Новое имя файла (путь):",f.href);if(!v)return;
+    const old=f.href;f.href=v;f.name=v;
+    book.toc.forEach(t=>{if(t.href===old)t.href=v});
+    book.dirty=true;refreshAll();
+  }
+  if(act==="dup"){
+    const nf=addFile(f.href.replace(/(\.[^.]+)$/,"-copy$1"),f.type,f.content,f.spine);
+    book.dirty=true;refreshAll();openFile(nf.id);
+  }
+  if(act==="spine"){f.spine=!f.spine;book.dirty=true;refreshAll()}
+}
+
+/* ---------- Вкладки и открытие файлов ---------- */
+function openFile(id){
+  if(!book)return;
+  syncEditorToFile();
+  currentId=id;
+  if(!openTabs.includes(id))openTabs.push(id);
+  const f=fileById(id);if(!f)return;
+  $("#stFile").textContent=f.href;
+  $("#bookTitleInput").value=book.meta.title;
+  renderTabs();renderBrowser();renderToc();
+  loadFileIntoEditors(f);
+  updateStatus();
+}
+function renderTabs(){
+  const el=$("#filetabs");
+  el.innerHTML=openTabs.map(id=>{
+    const f=fileById(id);if(!f)return"";
+    return `<div class="ftab ${id===currentId?"active":""} ${book.dirty?"dirty":""}" data-id="${id}">
+      <span class="dot"></span><span>${esc(baseName(f.href))}</span><span class="x" data-x="${id}">✕</span></div>`;
+  }).join("");
+  el.querySelectorAll(".ftab").forEach(t=>{
+    t.addEventListener("click",e=>{
+      if(e.target.dataset.x){openTabs=openTabs.filter(x=>x!==e.target.dataset.x);if(currentId===e.target.dataset.x&&openTabs.length)openFile(openTabs[openTabs.length-1]);else renderTabs();return}
+      openFile(t.dataset.id);
+    });
+  });
+}
+function loadFileIntoEditors(f){
+  const code=$("#codeEditor");
+  if(f.type==="xhtml"){
+    code.value=f.content;
+    const body=extractBody(f.content);
+    const ed=$("#editor");
+    ed.innerHTML=resolveImagesForDisplay(body,f);
+    applyBookCssToEditor();
+    const ted=$("#typoraEditor");
+    ted.innerHTML=resolveImagesForDisplay(body,f);
+    applyBookCssToTypora();
+    updateLineNums();
+    if(mode==="preview")renderPreview();
+  }else if(f.type==="css"){
+    code.value=f.content;
+    $("#editor").innerHTML=`<p style="font-family:sans-serif;color:#888">CSS-файл. Редактируйте в панели «🎨 Стили» или в Code View.</p>`;
+    $("#typoraEditor").innerHTML=`<p>CSS-файл</p>`;
+  }else if(f.type==="svg"){
+    code.value=f.content;
+    $("#editor").innerHTML=`<div style="text-align:center;padding:20px">${f.content}</div><p style="text-align:center;font-family:sans-serif;color:#888">Двойной клик по SVG в браузере файлов — редактор SVG.</p>`;
+    $("#typoraEditor").innerHTML=f.content;
+  }else if(f.type==="image"){
+    code.value="<!-- Бинарный файл: "+f.href+" -->";
+    $("#editor").innerHTML=`<div style="text-align:center"><img src="${f.content}" style="max-width:100%"></div>`;
+    $("#typoraEditor").innerHTML=`<img src="${f.content}">`;
+  }else{
+    code.value=f.content;
+    $("#editor").innerHTML=`<pre>${esc(f.content.slice(0,4000))}</pre>`;
+    $("#typoraEditor").innerHTML=`<pre>${esc(f.content.slice(0,4000))}</pre>`;
+  }
+  updateLineNums();
+}
+function resolveImagesForDisplay(bodyHtml,curFile){
+  // <img src="Images/x.jpg"> → data URL из файлов книги (для отображения в редакторе)
+  const div=document.createElement("div");div.innerHTML=bodyHtml;
+  div.querySelectorAll("img").forEach(img=>{
+    const src=img.getAttribute("src")||"";
+    if(src.startsWith("data:"))return;
+    const resolved=resolveHref(src,curFile.href);
+    const f=book.files.find(x=>x.href===resolved);
+    if(f&&(f.type==="image"||f.type==="svg"))img.setAttribute("src",f.content);
+  });
+  return div.innerHTML;
+}
+function resolveHref(src,fromHref){
+  if(src.startsWith("../"))return src.slice(3);
+  if(src.startsWith("./"))return src.slice(2);
+  const dir=dirName(fromHref);
+  if(dir&&!src.includes("/"))return dir+src;
+  return src;
+}
+function applyBookCssToEditor(){
+  // инжектим CSS книги в <style> редактора
+  let styleEl=$("#editorStyle");
+  if(!styleEl){styleEl=document.createElement("style");styleEl.id="editorStyle";document.head.appendChild(styleEl)}
+  styleEl.textContent=cssFiles().map(f=>f.content).join("\n")+"\n#editor{font-family:Georgia,serif}";
+}
+function applyBookCssToTypora(){
+  let styleEl=$("#typoraStyle");
+  if(!styleEl){styleEl=document.createElement("style");styleEl.id="typoraStyle";document.head.appendChild(styleEl)}
+  styleEl.textContent=cssFiles().map(f=>f.content).join("\n");
+}
+
+/* ---------- Синхронизация редактор → файл ---------- */
+const syncEditorToFile=()=>{
+  if(!book||!currentId)return;
+  const f=fileById(currentId);if(!f||f.type!=="xhtml")return;
+  if(mode==="code"){f.content=$("#codeEditor").value;book.dirty=true;ret=$("#codeEditor").value;book.dirty=true;return}
+  if(mode==="typora"){
+    if(typoraSource){f.content=xhtmlDoc(extractTitle(f.content,f.href),mdToHtml($("#typoraEditor").textContent),cssFiles()[0]?resolveCssHref(f):null)}
+    else f.content=xhtmlDoc(extractTitle(f.content,f.href),unresolveImages($("#typoraEditor").innerHTML,f),cssFiles()[0]?resolveCssHref(f):null);
+    book.dirty=true;return;
+  }
+  // book / split / preview
+  const html=unresolveImages($("#editor").innerHTML,f);
+  f.content=xhtmlDoc(extractTitle(f.content,f.href),html,cssFiles()[0]?resolveCssHref(f):null);
+  book.dirty=true;
+};
+function resolveCssHref(f){
+  const css=cssFiles()[0];if(!css)return null;
+  const dir=dirName(f.href);
+  if(dir==="Text/"||dir==="Text")return "../"+css.href;
+  return css.href;
+}
+function unresolveImages(html,curFile){
+  const div=document.createElement("div");div.innerHTML=html;
+  div.querySelectorAll("img").forEach(img=>{
+    const src=img.getAttribute("src")||"";
+    if(src.startsWith("data:")){
+      const f=book.files.find(x=>x.content===src);
+      if(f)img.setAttribute("src",f.href);
+    }
+  });
+  // убрать служебные стили редактора
+  div.querySelectorAll("[style]").forEach(el=>{
+    const s=el.getAttribute("style")||"";
+    if(s.includes("background: rgb(255, 243")||s.includes("background:#fff3a3"))el.removeAttribute("style");
+  });
+  return div.innerHTML;
+}
+const debouncedSync=debounce(()=>{syncEditorToFile();updateStatus();updateSaveState();autosave()},350);
+const debouncedToc=debounce(()=>{rebuildTocFromHeadings();autosave()},1200);
+
+/* ---------- Режимы ---------- */
+function setMode(m){
+  mode=m;
+  $$("#modeSwitch button").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
+  document.body.classList.toggle("typora",m==="typora");
+  $("#bookView").classList.toggle("visible",m==="book");
+  $("#codeView").classList.toggle("visible",m==="code");
+  $("#splitView").classList.toggle("visible",m==="split");
+  $("#previewView").classList.toggle("visible",m==="preview");
+  $("#typoraView").classList.toggle("visible",m==="typora");
+  if(m==="split"){
+    // splitView содержит bookView+codeView как flex-дети: переносим узлы
+    const sv=$("#splitView");
+    if(!sv.contains($("#bookView")))sv.appendChild($("#bookView"));
+    if(!sv.contains($("#codeView")))sv.appendChild($("#codeView"));
+    $("#bookView").style.display="block";$("#codeView").style.display="flex";
+    $("#bookView").style.flex="1";$("#codeView").style.flex="1";
+  }else{
+    const wrap=$("#editorWrap");
+    if(m==="book"){wrap.insertBefore($("#bookView"),$("#codeView"));$("#bookView").style.display="block";$("#codeView").style.display="none"}
+    if(m==="code"){wrap.insertBefore($("#codeView"),$("#bookView"));$("#codeView").style.display="flex";$("#bookView").style.display="none"}
+    if(m==="preview"||m==="typora"){$("#bookView").style.display="none";$("#codeView").style.display="none"}
+  }
+  if(m==="typora")enterTypora();
+  if(m==="preview")renderPreview();
+  $("#stMode").textContent={book:"Book View (WYSIWYG)",code:"Code View",split:"Split View",typora:typoraSource?"Typora · исходник MD":"Typora · WYSIWYG",preview:"Preview"}[m];
+  if(book&&currentId)loadFileIntoEditors(fileById(currentId));
+}
+function enterTypora(){
+  const f=fileById(currentId);if(!f||f.type!=="xhtml")return;
+  const ted=$("#typoraEditor");
+  if(typoraSource)ted.textContent=htmlToMd(extractBody(f.content));
+  else ted.innerHTML=resolveImagesForDisplay(extractBody(f.content),f);
+  applyBookCssToTypora();
+  toast("Typora-режим: # + пробел = H1, - + пробел = список, Ctrl+/ — исходный Markdown");
+}
+function toggleTyporaSource(){
+  const f=fileById(currentId);if(!f)return;
+  syncEditorToFile();
+  typoraSource=!typoraSource;
+  const ted=$("#typoraEditor");
+  if(typoraSource){ted.textContent=htmlToMd(extractBody(f.content));ted.setAttribute("contenteditable","true")}
+  else ted.innerHTML=resolveImagesForDisplay(extractBody(f.content),f);
+  $("#stMode").textContent=typoraSource?"Typora · исходник MD":"Typora · WYSIWYG";
+  toast(typoraSource?"Исходный Markdown (Ctrl+/ — обратно в WYSIWYG)":"WYSIWYG Typora");
+}
+
+/* ---------- Preview с постраничной разбивкой ---------- */
+function renderPreview(){
+  const pv=$("#previewView");
+  if(!book||!currentId){pv.innerHTML='<div class="empty">Нет файла</div>';return}
+  const f=fileById(currentId);
+  if(f.type!=="xhtml"){pv.innerHTML=`<div class="page">${esc(f.content.slice(0,2000))}</div>`;return}
+  const body=resolveImagesForDisplay(extractBody(f.content),f);
+  // разбивка по pagebreak и по объёму (~2600 символов на страницу)
+  const chunks=[];
+  const parts=body.split(/<hr[^>]*class="[^"]*pagebreak[^"]*"[^>]*>/i);
+  for(const part of parts){
+    // режем длинные блоки по абзацам
+    const paras=part.match(/<[^>]+>[\s\S]*?<\/[^>]+>|[^<]+/g)||[part];
+    let cur="";
+    for(const p of paras){
+      if((cur+p).length>2600&&cur){chunks.push(cur);cur=p}else cur+=p;
+    }
+    if(cur)chunks.push(cur);
+  }
+  pv.innerHTML=chunks.map((c,i)=>`<div class="page">${c}<div class="pnum">${i+1} / ${chunks.length}</div></div>`).join("");
+}
+
+/* ---------- Статус, счётчики ---------- */
+function updateStatus(){
+  if(!book){$("#stBook").textContent="Книга не открыта";return}
+  $("#stBook").textContent=book.meta.title+" · "+book.files.length+" файлов · "+spineFiles().length+" глав";
+  const ed=mode==="typora"?$("#typoraEditor"):$("#editor");
+  const text=ed.innerText||"";
+  const words=text.trim()?text.trim().split(/\s+/).length:0;
+  $("#stWords").textContent=words+" слов · "+text.length+" симв.";
+  // позиция курсора
+  const sel=window.getSelection();
+  if(sel.rangeCount){
+    const range=sel.getRangeAt(0);
+    const pre=range.cloneRange();pre.selectNodeContents(ed);pre.setEnd(range.startContainer,range.startOffset);
+    const txt=pre.toString();const lines=txt.split("\n");
+    $("#stPos").textContent="строка "+lines.length+", столбец "+(lines[lines.length-1].length+1);
+  }
+}
+function updateSaveState(){$("#saveState").textContent=book&&book.dirty?"● несохранённые изменения":"● сохранено";$("#saveState").style.color=book&&book.dirty?"var(--warn)":"var(--ok)"}
+function updateLineNums(){
+  const code=$("#codeEditor");const n=code.value.split("\n").length;
+  $("#lineNums").textContent=Array.from({length:n},(_,i)=>i+1).join("\n");
+  $("#lineNums").scrollTop=code.scrollTop;
+}
+
+/* ---------- Автосохранение / недавние ---------- */
+function autosave(){
+  if(!book)return;
+  try{localStorage.setItem("sigilweb-autosave",JSON.stringify(book))}catch(e){}
+}
+function saveRecent(title){
+  try{
+    const r=JSON.parse(localStorage.getItem("sigilweb-recent")||"[]");
+    const item={title:title||"Без названия",date:new Date().toLocaleString("ru-RU")};
+    const filtered=r.filter(x=>x.title!==item.title);filtered.unshift(item);
+    localStorage.setItem("sigilweb-recent",JSON.stringify(filtered.slice(0,6)));
+    renderRecent();
+  }catch(e){}
+}
+function renderRecent(){
+  try{
+    const r=JSON.parse(localStorage.getItem("sigilweb-recent")||"[]");
+    $("#recentWrap").style.display=r.length?"block":"none";
+    $("#recentList").innerHTML=r.map(x=>`<div class="recent-item" data-t="${esc(x.title)}"><span>📕 ${esc(x.title)}</span><small>${esc(x.date)}</small></div>`).join("");
+    $("#recentList").querySelectorAll(".recent-item").forEach(el=>el.addEventListener("click",()=>{
+      const saved=localStorage.getItem("sigilweb-autosave");
+      if(saved){book=JSON.parse(saved);book.meta.title=el.dataset.t;openTabs=[];currentId=null;const first=spineFiles()[0]||book.files[0];if(first)openFile(first.id);refreshAll();$("#welcome").style.display="none";toast("Книга восстановлена из автосохранения")}
+    }));
+  }catch(e){}
+}
+function refreshAll(){
+  $("#welcome").style.display=book?"none":"flex";
+  $("#bookTitleInput").value=book?book.meta.title:"Без названия";
+  renderTabs();renderBrowser();renderToc();renderCssPanel();updateStatus();updateSaveState();
+  if(book&&currentId)loadFileIntoEditors(fileById(currentId));
+}
+
+/* ---------- CSS-панель ---------- */
+function renderCssPanel(){
+  const sel=$("#cssFileSel");
+  const css=cssFiles();
+  sel.innerHTML=css.map(f=>`<option value="${f.id}">${esc(f.href)}</option>`).join("")||'<option value="">— нет CSS —</option>';
+  if(css.length)$("#cssEditor").value=fileById(sel.value)?.content||css[0].content;
+  renderClassList();
+}
+function renderClassList(){
+  const el=$("#classList");
+  const allCss=cssFiles().map(f=>f.content).join("\n");
+  const classes=[...new Set([...allCss.matchAll(/\.([\w-]+)/g)].map(m=>m[1]))];
+  el.innerHTML=classes.length?classes.map(c=>`<div class="style-class" data-c="${esc(c)}"><code>.${esc(c)}</code><span style="color:var(--muted);font-size:11px">применить →</span></div>`).join(""):'<div class="empty">Классов пока нет. Добавьте правила в CSS выше.</div>';
+  el.querySelectorAll(".style-class").forEach(item=>item.addEventListener("click",()=>applyClassToSelection(item.dataset.c)));
+}
+function applyClassToSelection(cls){
+  const ed=mode==="typora"?$("#typoraEditor"):$("#editor");
+  const sel=window.getSelection();
+  if(!sel.rangeCount||sel.isCollapsed)return toast("Выделите текст для применения класса",true);
+  const range=sel.getRangeAt(0);
+  const span=document.createElement("span");span.className=cls;
+  try{range.surroundContents(span)}catch(e){span.appendChild(range.extractContents());range.insertNode(span)}
+  debouncedSync();toast("Класс ."+cls+" применён");
+}
+
+/* ---------- WYSIWYG команды ---------- */
+function exec(cmd,val=null){document.execCommand(cmd,false,val);(mode==="typora"?$("#typoraEditor"):$("#editor")).focus();debouncedSync()}
+function setBlock(tag){
+  if(["h1","h2","h3","h4","blockquote","pre","address"].includes(tag))exec("formatBlock",tag);
+  else exec("formatBlock","p");
+  $("#blockSel").value=tag;
+}
+function insertHtml(html){
+  const ed=mode==="typora"?$("#typoraEditor"):$("#editor");
+  ed.focus();
+  if(document.queryCommandSupported("insertHTML"))document.execCommand("insertHTML",false,html);
+  else ed.innerHTML+=html;
+  debouncedSync();
+}
+function insertPageBreak(){insertHtml('<hr class="pagebreak" /><p><br></p>');toast("Разрыв страницы вставлен")}
+function insertTable(){
+  openModal("Вставить таблицу",`
+    <div class="field-row">
+      <div class="field"><label>Строк</label><input id="mRows" type="number" value="3" min="1" max="20"></div>
+      <div class="field"><label>Столбцов</label><input id="mCols" type="number" value="3" min="1" max="10"></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mHead" checked style="width:auto"> Первая строка — заголовок</label>`,
+    [{label:"Отмена"},{label:"Вставить",primary:true,fn:()=>{
+      const r=+$("#mRows").value||3,c=+$("#mCols").value||3,head=$("#mHead").checked;
+      let t="<table><tbody>";
+      for(let i=0;i<r;i++){t+="<tr>";for(let j=0;j<c;j++)t+=head&&i===0?`<th>Заголовок</th>`:`<td>Ячейка</td>`;t+="</tr>"}
+      t+="</tbody></table><p><br></p>";insertHtml(t);
+    }}]);
+}
+function insertLink(){
+  openModal("Вставить ссылку",`
+    <div class="field"><label>Текст</label><input id="mLinkText" placeholder="Текст ссылки"></div>
+    <div class="field"><label>URL</label><input id="mLinkUrl" placeholder="https://example.com"></div>`,
+    [{label:"Отмена"},{label:"Вставить",primary:true,fn:()=>{
+      const url=$("#mLinkUrl").value.trim();if(!url)return;
+      const text=$("#mLinkText").value.trim()||url;
+      insertHtml(`<a href="${esc(url)}">${esc(text)}</a>`);
+    }}]);
+}
+function insertImage(){
+  openModal("Вставить картинку",`
+    <div class="field"><label>Файл с компьютера</label><input type="file" id="mImgFile" accept="image/*"></div>
+    <div class="field"><label>Или URL</label><input id="mImgUrl" placeholder="https://…/image.jpg"></div>
+    <div class="field"><label>Альтернативный текст</label><input id="mImgAlt" placeholder="Описание"></div>`,
+    [{label:"Отмена"},{label:"Вставить",primary:true,fn:async()=>{
+      const file=$("#mImgFile").files[0];const url=$("#mImgUrl").value.trim();const alt=$("#mImgAlt").value.trim();
+      if(file){
+        const dataUrl=await readAsDataUrl(file);
+        const ext=extOf(file.name)||"jpg";
+        const href="Images/"+sanitizeFileName(file.name.replace(/\.[^.]+$/,""))+"."+ext;
+        addFile(href,"image",dataUrl);
+        insertHtml(`<img src="${href}" alt="${esc(alt)}" />`);refreshAll();
+      }else if(url){insertHtml(`<img src="${esc(url)}" alt="${esc(alt)}" />`)}
+      else return toast("Выберите файл или укажите URL",true);
+    }}]);
+}
+function readAsDataUrl(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)})}
+function insertSpecialChar(){
+  const chars=["—","–","«","»","„","“","”","‘","’","…","•","№","§","©","®","™","€","£","¥","°","±","×","÷","½","¼","¾","←","→","↑","↓","↔","★","☆","♥","♠","♣","♦","✓","✗","⚠","℗","№","‹","›","«","»","„","‚","‹","›","«","»"];
+  openModal("Специальные символы",`<div class="char-grid">${[...new Set(chars)].map(c=>`<button data-c="${c}">${c}</button>`).join("")}</div>`,[{label:"Закрыть"}]);
+  $$("#modalBody .char-grid button").forEach(b=>b.addEventListener("click",()=>{insertHtml(esc(b.dataset.c));closeModal()}));
+}
+function insertSvg(){
+  openModal("Вставить SVG",`
+    <div class="field"><label>Файл .svg</label><input type="file" id="mSvgFile" accept=".svg,image/svg+xml"></div>
+    <div class="field"><label>Или вставьте код SVG</label><textarea id="mSvgCode" rows="6" placeholder="<svg …>…</svg>"></textarea></div>`,
+    [{label:"Отмена"},{label:"Вставить",primary:true,fn:async()=>{
+      const file=$("#mSvgFile").files[0];const code=$("#mSvgCode").value.trim();
+      let svg=code;
+      if(file){svg=await file.text();const href="Images/"+sanitizeFileName(file.name);addFile(href,"svg",svg);insertHtml(`<img src="${href}" alt="SVG" />`);refreshAll();return}
+      if(svg){insertHtml(svg);toast("SVG вставлен")}
+      else return toast("Выберите файл или вставьте код",true);
+    }}]);
+}
+function openSvgEditor(f){
+  openModal("Редактор SVG — "+f.href,`
+    <div style="text-align:center;background:#fff;border-radius:10px;padding:14px;margin-bottom:12px">${f.content}</div>
+    <div class="field"><label>Код SVG</label><textarea id="mSvgEdit" rows="10" spellcheck="false">${esc(f.content)}</textarea></div>`,
+    [{label:"Закрыть"},{label:"Сохранить SVG",primary:true,fn:()=>{f.content=$("#mSvgEdit").value;book.dirty=true;refreshAll();toast("SVG сохранён")}}],true);
+}
+
+/* ---------- Разбиение страниц ---------- */
+function splitAtCursor(){
+  if(!book||!currentId)return toast("Нет открытой главы",true);
+  syncEditorToFile();
+  const f=fileById(currentId);if(f.type!=="xhtml")return toast("Разбиение доступно только для XHTML",true);
+  const ed=$("#editor");
+  const sel=window.getSelection();
+  let beforeHtml,afterHtml;
+  if(sel.rangeCount&&ed.contains(sel.anchorNode)){
+    const range=sel.getRangeAt(0);
+    const pre=range.cloneRange();pre.selectNodeContents(ed);pre.setEnd(range.startContainer,range.startOffset);
+    const tmp=document.createElement("div");tmp.appendChild(pre.cloneContents());beforeHtml=tmp.innerHTML;
+    const post=range.cloneRange();post.selectNodeContents(ed);post.setStart(range.endContainer,range.endOffset);
+    const tmp2=document.createElement("div");tmp2.appp2.innerHTML;
+  }else{
+    const body=extractBody(f.content);
+    const half=Math.floor(body.length/2);
+    beforeHtml=body.slice(0,half);afterHtml=body.slice(half);
+  }
+  if(!afterHtml.trim())return toast("Курсор в конце главы — нечего разбивать",true);
+  // новая глава
+  const idx=book.files.indexOf(f);
+  const newName=f.href.replace(/(\.xhtml)$/i,"-2$1");
+  const nf=addFile(newName,"xhtml",xhtmlDoc("Продолжение",afterHtml||"<p></p>",resolveCssHref(f)),true);
+  // addFile добавил в конец — переместим сразу после исходной главы
+  book.files.splice(book.files.indexOf(nf),1);book.files.splice(idx+1,0,nf);
+  f.content=xhtmlDoc(extractTitle(f.content,f.href),beforeHtml||"<p></p>",resolveCssHref(f));
+  book.dirty=true;rebuildTocFromHeadings();refreshAll();openFile(nf.id);
+  toast("Страница разбита: создана "+newName);
+}
+function splitByHeadings(){
+  if(!book||!currentId)return toast("Нет открытой главы",true);
+  syncEditorToFile();
+  const f=fileById(currentId);if(f.type!=="xhtml")return;
+  const body=extractBody(f.content);
+  const div=document.createElement("div");div.innerHTML=body;
+  const heads=[...div.querySelectorAll("h1,h2")];
+  if(heads.length<2)return toast("Нужно минимум 2 заголовка H1/H2 для разбиения",true);
+  const base=f.href.replace(/\.xhtml$/i,"");
+  const created=[];
+  heads.forEach((h,i)=>{
+    let html=h.outerHTML;let sib=h.nextSibling;
+    while(sib&&!(sib.nodeType===1&&/^H[12]$/.test(sib.tagName))){html+=sib.outerHTML||sib.textContent||"";sib=sib.nextSibling}
+    const nf=addFile(`${base}-${i+1}.xhtml`,"xhtml",xhtmlDoc(h.textContent.trim(),html,resolveCssHref(f)),true);
+    created.push(nf);
+  });
+  // удалить исходник, вставить новые на его место
+  const idx=book.files.indexOf(f);
+  book.files=book.files.filter(x=>x.id!==f.id);
+  created.forEach((nf,i)=>{const pos=book.files.indexOf(nf);book.files.splice(pos,1);book.files.splice(idx+i,0,nf)});
+  openTabs=openTabs.filter(id=>id!==f.id);
+  book.dirty=true;rebuildTocFromHeadings();refreshAll();openFile(created[0].id);
+  toast("Разбито на "+created.length+" глав по заголовкам");
+}
+function mergeWithNext(){
+  if(!book||!currentId)return;
+  syncEditorToFile();
+  const spine=spineFiles();const i=spine.findIndex(f=>f.id===currentId);
+  if(i<0||i>=spine.length-1)return toast("Нет следующей главы для слияния",true);
+  const cur=spine[i],next=spine[i+1];
+  cur.content=xhtmlDoc(extractTitle(cur.content,cur.href),extractBody(cur.content)+"\n"+extractBody(next.content),resolveCssHref(cur));
+  book.files=book.files.filter(f=>f.id!==next.id);
+  openTabs=openTabs.filter(id=>id!==next.id);
+  book.dirty=true;rebuildTocFromHeadings();refreshAll();openFile(cur.id);
+  toast("Главы объединены");
+}
+
+/* ---------- Поиск и замена ---------- */
+function doSearch(){
+  const q=$("#searchInput").value.trim();const res=$("#searchResults");
+  if(!q){res.innerHTML="";return}
+  const out=[];
+  for(const f of book.files){
+    if(f.type!=="xhtml")continue;
+    const text=f.content.replace(/<[^>]+>/g," ");
+    let idx=0,count=0;
+    while((idx=text.indexOf(q,idx))>=0){count++;idx+=q.length}
+    if(count)out.push({f,count,snippet:text.slice(Math.max(0,text.indexOf(q)-40),text.indexOf(q)+q.length+40)});
+  }
+  res.innerHTML=out.length?out.map(o=>`<div class="search-res" data-id="${o.f.id}"><div class="f">📄 ${esc(o.f.href)} · ${o.count} совп.</div><div class="t">…${esc(o.snippet)}…</div></div>`).join(""):'<div class="empty">Ничего не найдено</div>';
+  res.querySelectorAll(".search-res").forEach(el=>el.addEventListener("click",()=>openFile(el.dataset.id)));
+}
+function doReplace(){
+  const q=$("#searchInput").value,rep=$("#replaceInput").value;
+  if(!q)return toast("Введите текст для поиска",true);
+  syncEditorToFile();
+  let total=0;
+  for(const f of book.files){
+    if(f.type!=="xhtml")continue;
+    const before=f.content;f.content=f.content.split(q).join(rep);
+    if(f.content!==before)total+=before.split(q).length-1;
+  }
+  book.dirty=true;refreshAll();toast("Заменено вхождений: "+total);
+}
+
+/* ---------- Метаданные ---------- */
+function openMetadata(){
+  if(!book)return toast("Книга не открыта",true);
+  const m=book.meta;
+  openModal("Метаданные книги (как в Sigil)",`
+    <div class="field"><label>Название (dc:title)</label><input id="mmTitle" value="${esc(m.title)}"></div>
+    <div class="field"><label>Автор (dc:creator)</label><input id="mmCreator" value="${esc(m.creator)}"></div>
+    <div class="field-row">
+      <div class="field"><label>Язык (dc:language)</label><input id="mmLang" value="${esc(m.language)}"></div>
+      <div class="field"><label>Дата (dc:date)</label><input id="mmDate" value="${esc(m.date)}" placeholder="2026-12-10"></div>
+    </div>
+    <div class="field"><label>Идентификатор (dc:identifier)</label><input id="mmId" value="${esc(m.identifier)}"></div>
+    <div class="field"><label>Описание (dc:description)</label><textarea id="mmDesc" rows="3">${esc(m.description)}</textarea></div>
+    <div class="field-row">
+      <div class="field"><label>Издатель</label><input id="mmPub" value="${esc(m.publisher)}"></div>
+      <div class="field"><label>Тема</label><input id="mmSubj" value="${esc(m.subject)}"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Права</label><input id="mmRights" value="${esc(m.rights)}"></div>
+      <div class="field"><label>Соавтор</label><input id="mmContrib" value="${esc(m.contributor)}"></div>
+    </div>
+    <div class="field"><label>Обложка</label><select id="mmCover">${imageFiles().map(f=>`<option value="${f.id}" ${f.id===book.coverId?"selected":""}>${esc(f.href)}</option>`).join("")}</select></div>`,
+    [{label:"Отмена"},{label:"Сохранить",primary:true,fn:()=>{
+      m.title=$("#mmTitle").value;m.creator=$("#mmCreator").value;m.language=$("#mmLang").value||"ru";
+      m.date=$("#mmDate").value;m.identifier=$("#mmId").value;m.description=$("#mmDesc").value;
+      m.publisher=$("#mmPub").value;m.subject=$("#mmSubj").value;m.rights=$("#mmRights").value;
+      m.contributor=$("#mmContrib").value;book.coverId=$("#mmCover").value||book.coverId;
+      book.dirty=true;$("#bookTitleInput").value=m.title;updateStatus();updateSaveState();autosave();
+      toast("Метаданные сохранены");
+    }}],true);
+}
+
+/* ---------- Проверка XHTML ---------- */
+function validateBook(){
+  if(!book)return toast("Книга не открыта",true);
+  syncEditorToFile();
+  const parser=new DOMParser();const problems=[];
+  for(const f of xhtmlFiles()){
+    const doc=parser.parseFromString(f.content,"text/xml");
+    const err=doc.querySelector("parsererror");
+    if(err)problems.push(f.href+": "+(err.textContent||"ошибка XML").slice(0,180));
+    if(!/<html[^>]*xmlns/.test(f.content))problems.push(f.href+": нет xmlns");
+    if(!/<head/.test(f.content))problems.push(f.href+": нет <head>");
+  }
+  if(!book.meta.title)problems.push("Пустое название книги");
+  if(!book.meta.identifier)problems.push("Нет идентификатора");
+  if(!spineFiles().length)problems.push("Spine пуст — нет глав в порядке чтения");
+  if(!book.toc.length)problems.push("Оглавление пусто");
+  openModal("Проверка книги",problems.length?`<div style="color:var(--warn)">⚠ Найдено проблем: ${problems.length}</div><ul style="margin:12px 0 0 20px;line-height:1.7">${problems.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`:`<div style="color:var(--ok);font-size:16px">✓ Ошибок не найдено. Книга готова к экспорту.</div><p style="color:var(--muted);margin-top:10px">Файлов: ${book.files.length} · Глав в spine: ${spineFiles().length} · Разделов оглавления: ${book.toc.length}</p>`,[{label:"OK",primary:true}]);
+}
+
+/* ---------- Модалка ---------- */
+function openModal(title,bodyHtml,buttons,wide=false){
+  $("#modalTitle").textContent=title;
+  $("#modalBody").innerHTML=bodyHtml;
+  $("#modalBox").className="modal"+(wide?" wide":"");
+  const foot=$("#modalFoot");foot.innerHTML="";
+  buttons.forEach(b=>{
+    const btn=document.createElement("button");btn.textContent=b.label;if(b.primary)btn.className="primary";
+    btn.addEventListener("click",async()=>{if(b.fn){const r=await b.fn();if(r===false)return}closeModal()});
+    foot.appendChild(btn);
+  });
+  $("#modalBack").classList.add("open");
+}
+function closeModal(){$("#modalBack").classList.remove("open")}
+
+/* ---------- Меню ---------- */
+const MENUS={
+  file:[
+    {label:"Новая книга",key:"Ctrl+N",fn:()=>{newBook();toast("Новая книга создана")}},
+    {label:"Открыть EPUB…",key:"Ctrl+O",fn:()=>$("#fileOpen").click()},
+    {label:"Импорт Markdown (.md)…",key:"",fn:()=>$("#fileMd").click()},
+    {label:"Демо-книга",key:"",fn:()=>loadSample()},
+    "hr",
+    {label:"Сохранить (автосохранение + экспорт)",key:"Ctrl+S",fn:()=>{autosave();toast("Автосохранение выполнено. Для файла — Экспорт EPUB")}},
+    {label:"Экспорт в EPUB…",key:"Ctrl+E",fn:exportEpub},
+    {label:"Скачать главу как .xhtml",key:"",fn:()=>{if(!book)return;syncEditorToFile();const f=fileById(currentId);if(f)download(baseName(f.href),new Blob([f.content],{type:"application/xhtml+xml"}))}},
+  ],
+  edit:[
+    {label:"Отменить",key:"Ctrl+Z",fn:()=>exec("undo")},
+    {label:"Повторить",key:"Ctrl+Y",fn:()=>exec("redo")},
+    "hr",
+    {label:"Найти…",key:"Ctrl+F",fn:()=>activatePanel("search")},
+    {label:"Заменить…",key:"Ctrl+H",fn:()=>{activatePanel("search");$("#replaceInput").focus()}},
+    "hr",
+    {label:"Выделить всё",key:"Ctrl+A",fn:()=>exec("selectAll")},
+    {label:"Очистить форматирование",key:"",fn:()=>exec("removeFormat")},
+  ],
+  view:[
+    {label:"Book View (WYSIWYG)",key:"Ctrl+1",fn:()=>setMode("book")},
+    {label:"Code View",key:"Ctrl+2",fn:()=>setMode("code")},
+    {label:"Split View",key:"Ctrl+3",fn:()=>setMode("split")},
+    {label:"Typora-режим",key:"Ctrl+4",fn:()=>setMode("typora")},
+    {label:"Preview (постранично)",key:"Ctrl+5",fn:()=>setMode("preview")},
+    "hr",
+    {label:"Светлая / тёмная тема",key:"",fn:toggleTheme},
+    {label:"Показать/скрыть панель файлов",key:"",fn:()=>$("#sidebar").classList.toggle("hidden")},
+  ],
+  insert:[
+    {label:"Заголовок 1",key:"Ctrl+Alt+1",fn:()=>setBlock("h1")},
+    {label:"Заголовок 2",key:"Ctrl+Alt+2",fn:()=>setBlock("h2")},
+    {label:"Заголовок 3",key:"Ctrl+Alt+3",fn:()=>setBlock("h3")},
+    "hr",
+    {label:"Картинка…",key:"",fn:insertImage},
+    {label:"Ссылка…",key:"Ctrl+K",fn:insertLink},
+    {label:"Таблица…",key:"",fn:insertTable},
+    {label:"SVG…",key:"",fn:insertSvg},
+    {label:"Спецсимвол…",key:"",fn:insertSpecialChar},
+    {label:"Разрыв страницы",key:"",fn:insertPageBreak},
+    {label:"Горизонтальная линия",key:"",fn:()=>insertHtml("<hr /><p><br></p>")},
+  ],
+  format:[
+    {label:"Жирный",key:"Ctrl+B",fn:()=>exec("bold")},
+    {label:"Курсив",key:"Ctrl+I",fn:()=>exec("italic")},
+    {label:"Подчёркнутый",key:"Ctrl+U",fn:()=>exec("underline")},
+    {label:"Зачёркнутый",key:"",fn:()=>exec("strikeThrough")},
+    "hr",
+    {label:"Маркированный список",key:"",fn:()=>exec("insertUnorderedList")},
+    {label:"Нумерованный список",key:"",fn:()=>exec("insertOrderedList")},
+    "hr",
+    {label:"По левому краю",key:"",fn:()=>exec("justifyLeft")},
+    {label:"По центру",key:"",fn:()=>exec("justifyCenter")},
+    {label:"По ширине",key:"",fn:()=>exec("justifyFull")},
+    "hr",
+    {label:"Применить CSS-класс…",key:"",fn:()=>{activatePanel("styles");toast("Выделите текст и кликните класс в панели стилей")}},
+  ],
+  tools:[
+    {label:"Метаданные книги…",key:"",fn:openMetadata},
+    {label:"Проверка XHTML…",key:"",fn:validateBook},
+    {label:"Авто-оглавление из заголовков",key:"",fn:()=>{rebuildTocFromHeadings();toast("Оглавление перегенерировано")}},
+    {label:"Разбить страницу в месте курсора",key:"Ctrl+Shift+S",fn:splitAtCursor},
+    {label:"Разбить по заголовкам H1/H2",key:"",fn:splitByHeadings},
+    {label:"Объединить с следующей главой",key:"",fn:mergeWithNext},
+    {label:"Форматировать HTML (Code View)",key:"",fn:()=>{const c=$("#codeEditor");c.value=formatHTML(c.value);syncEditorToFile();updateLineNums()}},
+    "hr",
+    {label:"Статистика книги",key:"",fn:showStats},
+  ],
+  help:[
+    {label:"Горячие клавиши",key:"",fn:showShortcuts},
+    {label:"О программе",key:"",fn:()=>openModal("О Sigil Web",`<p style="line-height:1.7">Sigil Web — однофайловый EPUB-редактор в духе Sigil: Book View (WYSIWYG), Code View, Split View, Book Browser, Book Navigator, метаданные, стили, поиск/замена, разбиение страниц, SVG, проверка XHTML, экспорт/импорт EPUB и Markdown.</p><p style="line-height:1.7;margin-top:10px">Дополнительно — <b>Typora-режим</b>: чистый лист без панелей, Markdown-ярлыки при вводе и переключение в исходный Markdown (Ctrl+/).</p><p style="line-height:1.7;margin-top:10px;color:var(--muted)">Работает полностью офлайн: просто откройте index.html в браузере. Без Node.js, без CDN, без сборки.</p>`,[{label:"OK",primary:true}])},
+  ],
+};
+function buildMenus(){
+  for(const [name,items] of Object.entries(MENUS)){
+    const dd=$("#menu-"+name);if(!dd)continue;
+    dd.innerHTML=items.map((it,i)=>it==="hr"?"<hr>":`<button data-i="${i}"><span>${esc(it.label)}</span><kbd>${esc(it.key||"")}</kbd></button>`).join("");
+    dd.querySelectorAll("button").forEach(btn=>btn.addEventListener("click",()=>{const it=items[+btn.dataset.i];closeMenus();it.fn&&it.fn()}));
+  }
+  $$(".menu-item>button").forEach(btn=>{
+    btn.addEventListener("click",e=>{
+      e.stopPropagation();
+      const item=btn.parentElement;const was=item.classList.contains("open");
+      closeMenus();if(!was)item.classList.add("open");
+    });
+  });
+  document.addEventListener("click",closeMenus);
+}
+function closeMenus(){$$(".menu-item").forEach(m=>m.classList.remove("open"))}
+function showStats(){
+  if(!book)return;
+  syncEditorToFile();
+  let words=0,chars=0;
+  for(const f of xhtmlFiles()){const t=extractBody(f.content).replace(/<[^>]+>/g," ");words+=t.trim()?t.trim().split(/\s+/).length:0;chars+=t.length}
+  openModal("Статистика книги",`<p style="line-height:1.9">📄 Файлов: <b>${book.files.length}</b><br>📖 Глав в spine: <b>${spineFiles().length}</b><br>☰ Разделов оглавления: <b>${book.toc.length}</b><br>🖼 Картинок/SVG: <b>${imageFiles().length}</b><br>🎨 CSS-файлов: <b>${cssFiles().length}</b><br>✍ Слов: <b>${words.toLocaleString("ru-RU")}</b><br>🔤 Символов: <b>${chars.toLocaleString("ru-RU")}</b></p>`,[{label:"OK",primary:true}]);
+}
+function showShortcuts(){
+  openModal("Горячие клавиши",`<table style="width:100%;border-collapse:collapse;line-height:2">
+  ${[["Ctrl+S","Автосохранение"],["Ctrl+O","Открыть EPUB"],["Ctrl+E","Экспорт EPUB"],["Ctrl+N","Новая книга"],["Ctrl+B / I / U","Жирный / курсив / подчёркнутый"],["Ctrl+K","Ссылка"],["Ctrl+F / H","Поиск / замена"],["Ctrl+1…5","Book / Code / Split / Typora / Preview"],["Ctrl+/","Typora: исходный Markdown ⇄ WYSIWYG"],["Ctrl+Alt+1…3","Заголовки H1–H3"],["Ctrl+Enter","Разрыв страницы"],["# + пробел (Typora)","Заголовок H1"],["- + пробел (Typora)","Маркированный список"],["**текст** (Typora)","Жирный"]].map(r=>`<tr><td style="border-bottom:1px solid var(--line)"><kbd>${r[0]}</kbd></td><td style="border-bottom:1px solid var(--line)">${r[1]}</td></tr>`).join("")}</table>`,[{label:"OK",primary:true}]);
+}
+
+/* ---------- Демо-книга ---------- */
+function loadSample(){
+  newBook({title:"Путешествие по Sigil Web",creator:"ReslexCMS",description:"Демо-книга редактора Sigil Web"});
+  const f1=fileById(currentId);
+  f1.content=xhtmlDoc("Глава 1",`<h1>Глава 1. Добро пожаловать</h1>
+<p class="dropcap">Sigil Web — это полноценный редактор EPUB, который работает прямо в браузере, без установки и без Node.js. Откройте этот файл двойным кликом — и редактируйте книги.</p>
+<h2>Что умеет редактор</h2>
+<ul><li><b>Book View</b> — WYSIWYG как в Sigil: форматирование, таблицы, картинки, SVG.</li><li><b>Code View</b> — исходный XHTML с номерами строк.</li><li><b>Split View</b> — редактор и код рядом.</li><li><b>Typora-режим</b> — чистый лист, Markdown-ярлыки, исходный Markdown по Ctrl+/.</li><li><b>Preview</b> — постраничный просмотр с нумерацией.</li></ul>
+<blockquote><p>«Лучший редактор — тот, который не мешает писать.»</p></blockquote>
+<p>Попробуйте выделить этот текст и нажать <b>Ctrl+B</b>, вставить таблицу через меню <i>Вставка → Таблица</i> или разбить страницу кнопкой <b>✂ Разбить</b>.</p>`,resolveCssHref(f1));
+  const f2=addFile("Text/chapter-2.xhtml","xhtml",xhtmlDoc("Глава 2",`<h1>Глава 2. Markdown и EPUB</h1>
+<p>Импортируйте файл <b>.md</b> через меню <i>Файл → Импорт Markdown</i>: каждый заголовок первого уровня станет отдельной главой, а второго — пунктом оглавления.</p>
+<h2>Таблица стилей</h2>
+<table><tbody><tr><th>Режим</th><th>Назначение</th></tr><tr><td>Book</td><td>WYSIWYG-редактирование</td></tr><tr><td>Code</td><td>Исходный XHTML</td></tr><tr><td>Split</td><td>Оба сразу</td></tr><tr><td>Typora</td><td>Чистый лист + Markdown</td></tr><tr><td>Preview</td><td>Постраничный просмотр</td></tr></tbody></table>
+<hr class="pagebreak" />
+<h2>SVG внутри книги</h2>
+<p>SVG можно вставлять как картинку или как инлайн-код. Пример схемы:</p>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120"><rect x="10" y="30" width="90" height="60" rx="10" fill="#7c5cff"/><rect x="220" y="30" width="90" height="60" rx="10" fill="#00d4ff"/><line x1="100" y1="60" x2="220" y2="60" stroke="#333" stroke-width="3" marker-end="url(#a)"/><defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#333"/></marker></defs><text x="55" y="66" fill="#fff" text-anchor="middle" font-family="sans-serif" font-size="14">MD</text><text x="265" y="66" fill="#fff" text-anchor="middle" font-family="sans-serif" font-size="14">EPUB</text></svg>
+<p>Экспорт в EPUB — кнопка <b>⬇ EPUB</b> вверху или <b>Ctrl+E</b>. Открытие EPUB — <b>Ctrl+O</b>.</p>`,resolveCssHref(f1)),true);
+  const f3=addFile("Text/chapter-3.xhtml","xhtml",xhtmlDoc("Глава 3",`<h1>Глава 3. Оглавление и разбиение</h1>
+<p>Панель <b>☰ Оглавление</b> строится автоматически из заголовков H1–H3. Кнопка <b>⟳ Авто</b> перегенерирует её в любой момент.</p>
+<p>Разбиение страниц: поставьте курсор в нужное место и нажмите <b>✂ Разбить</b> — глава разделится на две. Или используйте <i>Инструменты → Разбить по заголовкам</i>, чтобы разрезать главу по H1/H2.</p>
+<p class="center"><i>— Конец демо-книги —</i></p>`,resolveCssHref(f1)),true);
+  // переставить spine-порядок: f1, f2, f3
+  book.files=book.files.filter(f=>f.id!==f2.id&&f.id!==f3.id);
+  const i1=book.files.indexOf(f1);book.files.splice(i1+1,0,f2,f3);
+  rebuildTocFromHeadings();refreshAll();openFile(f1.id);
+  toast("Демо-книга загружена");
+}
+
+/* ---------- Typora Markdown-ярлыки ---------- */
+function typoraAutoFormat(e){
+  if(mode!=="typora"||typoraSource)return;
+  if(e.key!==" ")return;
+  const ed=$("#typoraEditor");
+  const sel=window.getSelection();if(!sel.rangeCount)return;
+  const range=sel.getRangeAt(0);
+  // текст текущей строки до курсора
+  const pre=range.cloneRange();pre.selectNodeContents(ed);pre.setEnd(range.startContainer,range.startOffset);
+  const text=pre.toString();const line=text.slice(text.lastIndexOf("\n")+1);
+  const map={"#":"h1","##":"h2","###":"h3","####":"h4","-":"ul","*":"ul","+":"ul","1.":"ol",">":"blockquote"};
+  const key=line.trim();
+  if(!(key in map))return;
+  e.preventDefault();
+  // удалить маркер из текстового узла перед курсором
+  const node=range.startContainer;
+  let n=node;while(n&&n.nodeType!==3)n=n.firstChild;
+  if(n){
+    try{
+      const idx=n.textContent.lastIndexOf(key);
+      if(idx>=0){
+        const r=document.createRange();r.setStart(n,idx);r.setEnd(n,idx+key.length);
+        r.deleteContents();
+      }
+    }catch(err){}
+  }
+  const tag=map[key];
+  if(tag==="ul")exec("insertUnorderedList");
+  else if(tag==="ol")exec("insertOrderedList");
+  else exec("formatBlock",tag);
+  debouncedSync();
+}
+
+/* ---------- Панели ---------- */
+function activatePanel(name){
+  $$(".side-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.panel===name));
+  $$(".side-panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));
+  $("#sidebar").classList.remove("hidden");
+  if(name==="search")$("#searchInput").focus();
+}
+function toggleTheme(){document.body.classList.toggle("light");$("#themeBtn").textContent=document.body.classList.contains("light")?"🌙":"☀️"}
+
+/* ---------- События ---------- */
+function bindEvents(){
+  // режимы
+  $$("#modeSwitch button").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
+  $("#themeBtn").addEventListener("click",toggleTheme);
+  $("#exportBtn").addEventListener("click",exportEpub);
+  // панели
+  $$(".side-tabs button").forEach(b=>b.addEventListener("click",()=>activatePanel(b.dataset.panel)));
+  // тулбар
+  $$("#toolbar [data-cmd]").forEach(b=>b.addEventListener("click",()=>exec(b.dataset.cmd)));
+  $("#blockSel").addEventListener("change",e=>setBlock(e.target.value));
+  $("#tbLink").addEventListener("click",insertLink);
+  $("#tbImage").addEventListener("click",insertImage);
+  $("#tbTable").addEventListener("click",insertTable);
+  $("#tbPageBreak").addEventListener("click",insertPageBreak);
+  $("#tbChar").addEventListener("click",insertSpecialChar);
+  $("#tbSvg").addEventListener("click",insertSvg);
+  $("#tbSplit").addEventListener("click",splitAtCursor);
+  $("#tbClass").addEventListener("click",()=>{activatePanel("styles");toast("Выделите текст и кликните класс")});
+  $("#tbClean").addEventListener("click",()=>exec("removeFormat"));
+  // редакторы
+  $("#editor").addEventListener("input",()=>{debouncedSync();debouncedToc()});
+  $("#editor").addEventListener("keyup",updateStatus);
+  $("#editor").addEventListener("click",updateStatus);
+  $("#typoraEditor").addEventListener("input",()=>{debouncedSync();debouncedToc()});
+  $("#typoraEditor").addEventListener("keydown",typoraAutoFormat);
+  $("#typoraEditor").addEventListener("keyup",updateStatus);
+  $("#codeEditor").addEventListener("input",()=>{syncEditorToFile();updateLineNums();updateStatus();autosave()});
+  $("#codeEditor").addEventListener("scroll",updateLineNums);
+  // браузер файлов
+  $("#addFileBtn").addEventListener("click",()=>{
+    if(!book)return toast("Книга не открыта",true);
+    const n=prompt("Имя файла (например Text/chapter-2.xhtml):","Text/chapter-"+(xhtmlFiles().length+1)+".xhtml");
+    if(!n)return;
+    const f=addFile(n,"xhtml",xhtmlDoc("Новая глава","<h1>Новая глава</h1>\n<p></p>",resolveCssHref({href:n})),true);
+    book.dirty=true;rebuildTocFromHeadings();refreshAll();openFile(f.id);
+  });
+  $("#addImgBtn").addEventListener("click",()=>$("#fileImg").click());
+  $("#addCssBtn").addEventListener("click",()=>{
+    if(!book)return toast("Книга не открыта",true);
+    const f=addFile("Styles/style-"+(cssFiles().length+1)+".css","css","/* новый стиль */\n");
+    book.dirty=true;refreshAll();openFile(f.id);activatePanel("styles");
+  });
+  // TOC
+  $("#tocAutoBtn").addEventListener("click",()=>{rebuildTocFromHeadings();toast("Оглавление перегенерировано из заголовков")});
+  $("#tocAddBtn").addEventListener("click",()=>{
+    if(!book)return;
+    const t=prompt("Название раздела:","Новый раздел");if(!t)return;
+    const cur=fileById(currentId);
+    book.toc.push({id:uid(),title:t,href:cur?cur.href:(spineFiles()[0]?.href||""),frag:"",level:0});
+    book.dirty=true;renderToc();
+  });
+  // CSS
+  $("#cssFileSel").addEventListener("change",e=>{const f=fileById(e.target.value);if(f)$("#cssEditor").value=f.content});
+  $("#cssSaveBtn").addEventListener("click",()=>{
+    const f=fileById($("#cssFileSel").value);if(!f)return;
+    f.content=$("#cssEditor").value;book.dirty=true;applyBookCssToEditor();applyBookCssToTypora();renderClassList();updateSaveState();autosave();toast("CSS сохранён");
+  });
+  $("#cssFormatBtn").addEventListener("click",()=>{$("#cssEditor").value=$("#cssEditor").value.replace(/}\s*/g,"}\n").replace(/{\s*/g," {\n  ").replace(/;\s*/g,";\n  ")+"\n"});
+  // поиск
+  $("#searchBtn").addEventListener("click",doSearch);
+  $("#replaceBtn").addEventListener("click",doReplace);
+  $("#searchInput").addEventListener("keydown",e=>{if(e.key==="Enter")doSearch()});
+  // метаданные / проверка
+  $("#metaBtn").addEventListener("click",openMetadata);
+  $("#validateBtn").addEventListener("click",validateBook);
+  $("#bookTitleInput").addEventListener("change",e=>{if(book){book.meta.title=e.target.value;book.dirty=true;updateStatus();updateSaveState();autosave()}});
+  // welcome
+  $("#wNew").addEventListener("click",()=>{newBook();toast("Новая книга")});
+  $("#wOpen").addEventListener("click",()=>$("#fileOpen").click());
+  $("#wMd").addEventListener("click",()=>$("#fileMd").click());
+  $("#wSample").addEventListener("click",loadSample);
+  // файлы
+  $("#fileOpen").addEventListener("change",async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{const buf=await file.arrayBuffer();await importEpub(buf,file.name)}catch(err){toast("Ошибка открытия EPUB: "+err.message,true)}
+    e.target.value="";
+  });
+  $("#fileMd").addEventListener("change",async e=>{
+    const file=e.target.files[0];if(!file)return;
+    const text=await file.text();importMarkdown(text,file.name);e.target.value="";
+  });
+  $("#fileImg").addEventListener("change",async e=>{
+    const file=e.target.files[0];if(!file||!book)return;
+    const dataUrl=await readAsDataUrl(file);
+    const href="Images/"+sanitizeFileName(file.name);
+    addFile(href,"image",dataUrl);book.dirty=true;refreshAll();
+    insertHtml(`<img src="${href}" alt="" />`);toast("Картинка добавлена: "+href);e.target.value="";
+  });
+  // модалка
+  $("#modalClose").addEventListener("click",closeModal);
+  $("#modalBack").addEventListener("click",e=>{if(e.target.id==="modalBack")closeModal()});
+  // клавиатура
+  document.addEventListener("keydown",e=>{
+    const inField=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"");
+    const ctrl=e.ctrlKey||e.metaKey;
+    if(ctrl&&e.shiftKey&&e.key.toLowerCase()==="s"){e.preventDefault();splitAtCursor()}
+    else if(ctrl&&e.key.toLowerCase()==="s"){e.preventDefault();autosave();toast("Автосохранение выполнено")}
+    else if(ctrl&&e.key.toLowerCase()==="o"){e.preventDefault();$("#fileOpen").click()}
+    else if(ctrl&&e.key.toLowerCase()==="e"){e.preventDefault();exportEpub()}
+    else if(ctrl&&e.key.toLowerCase()==="n"){e.preventDefault();newBook()}
+    else if(ctrl&&e.key==="1")setMode("book");
+    else if(ctrl&&e.key==="2")setMode("code");
+    else if(ctrl&&e.key==="3")setMode("split");
+    else if(ctrl&&e.key==="4")setMode("typora");
+    else if(ctrl&&e.key==="5")setMode("preview");
+    else if(ctrl&&e.key==="/"){e.preventDefault();if(mode==="typora")toggleTyporaSource()}
+    else if(ctrl&&e.key.toLowerCase()==="k"){e.preventDefault();insertLink()}
+    else if(ctrl&&e.key.toLowerCase()==="f"){e.preventDefault();activatePanel("search")}
+    else if(ctrl&&e.key.toLowerCase()==="h"){e.preventDefault();activatePanel("search");$("#replaceInput").focus()}
+    else if(ctrl&&e.key==="Enter"){e.preventDefault();insertPageBreak()}
+    else if(ctrl&&e.altKey&&e.key==="1"){e.preventDefault();setBlock("h1")}
+    else if(ctrl&&e.altKey&&e.key==="2"){e.preventDefault();setBlock("h2")}
+    else if(ctrl&&e.altKey&&e.key==="3"){e.preventDefault();setBlock("h3")}
+    else if(ctrl&&e.key.toLowerCase()==="b"&&!inField){/* execCommand обработает contenteditable */}
+    if(e.key==="Escape")closeModal();
+  });
+  window.addEventListener("beforeunload",()=>autosave());
+}
+
+/* ---------- Init ---------- */
+buildMenus();
+bindEvents();
+renderRecent();
+refreshAll();
+// восстановить автосохранение, если есть
+try{
+  const saved=localStorage.getItem("sigilweb-autosave");
+  if(saved){
+    const parsed=JSON.parse(saved);
+    if(parsed&&parsed.files&&parsed.files.length){
+      // не открываем молча — показываем welcome с недавними; но если пользователь захочет — клик по recent восстановит
+    }
+  }
+}catch(e){}
+</script>
+</body>
+</html>
+
+  }
+}catch(e){}
+</script>
+</body>
+</html>
