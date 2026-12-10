@@ -4,7 +4,8 @@
 
 ### Быстрый старт
 
-1. Скачайте `reslex-studio-1.0.0.zip` ниже и распакуйте в любую папку.
+1. Скачайте архив: [`release/reslex-studio-1.0.0.zip`](https://github.com/v3dot14-afk/ReslexCMS/raw/arena/1e7ba933-reslexcms/release/reslex-studio-1.0.0.zip)
+   (1.3 МБ, SHA256 рядом — `release/reslex-studio-1.0.0.zip.sha256`) и распакуйте в любую папку.
 2. Нужен Node.js (LTS) — https://nodejs.org (он используется только как локальный веб-сервер).
 3. Запустите:
    - **Windows** — двойной клик `start-windows.bat`
@@ -33,4 +34,4 @@
 `scripts/release-check.mjs` — 13/13 в Chromium против собранного релиза, включая прогон с
 полностью отключённой сетью. Smoke 128/128, pages 14/14, features 12/12, browser-check 0 ошибок.
 
-SHA256 архива: см. asset `reslex-studio-1.0.0.zip.sha256`.
+SHA256 архива: `14c3fdcc6e7d83824df9bf898d2fefc7d667249d655b35f77db73a11a141b0f6`.
