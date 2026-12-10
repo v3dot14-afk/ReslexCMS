@@ -6,6 +6,8 @@ import {
   findParent, VOID_TAGS,
 } from '../model.js';
 import { CLASS_PRESETS, SPACING_SIZES, SPACING_SIDES, ENTRANCE_ANIMATIONS, HOVER_EFFECTS, TAG_OPTIONS, INPUT_TYPES } from '../data/styleData.js';
+import ValueCombo from '../ui/ValueCombo.jsx';
+import { OPTION_SUGGESTIONS, CLASS_SUGGESTIONS, ID_SUGGESTIONS } from '../data/valueSuggestions.js';
 
 /* ------------------------------------------------------------------ small widgets */
 
@@ -66,6 +68,7 @@ export default function OptionsPanel() {
 
   return (
     <div className="panel panel-options">
+      <ClassIdeas />
       <div className="opt-breadcrumb" title={path.map((n) => n.tag || 'text').join(' › ')}>
         {path.map((n, i) => (
           <React.Fragment key={n.id}>
@@ -139,10 +142,12 @@ function ElementOptions({ node }) {
   const upd = (recipe, label = 'Edit options', coalesce = null) =>
     updateNode(node.id, recipe, { label, coalesce });
 
+  // typing a URL must be one undo step, not one per keystroke
   const setAttr = (name, value) => upd((n) => {
+    if (!n.attrs) n.attrs = {};
     if (value === '' || value == null) delete n.attrs[name];
     else n.attrs[name] = value;
-  }, `Edit ${name}`);
+  }, `Edit ${name}`, `attr-${node.id}-${name}`);
 
   const attr = (name) => node.attrs?.[name];
 
@@ -173,19 +178,21 @@ function ElementOptions({ node }) {
             onChange={(e) => upd((n) => { n.label = e.target.value; }, 'Rename label', 'label')} />
         </Row>
         <Row label="Id">
-          <input className="form-control form-control-sm" value={node.attrs?.id || ''} placeholder={node.id}
-            onChange={(e) => {
-              const v = e.target.value.trim();
-              if (v && !/^[\w-]+$/.test(v)) return;
-              upd((n) => { if (v) n.attrs.id = v; else delete n.attrs.id; }, 'Edit id', 'id');
+          <ValueCombo value={node.attrs?.id || ''} options={ID_SUGGESTIONS} placeholder={node.id}
+            title="Common section ids"
+            onChange={(v) => {
+              const val = v.trim();
+              if (val && !/^[\w-]+$/.test(val)) return;
+              upd((n) => { if (val) n.attrs.id = val; else delete n.attrs.id; }, 'Edit id', 'id');
             }} />
         </Row>
 
         {node.tag === 'a' && (
           <>
             <Row label="Link">
-              <input className="form-control form-control-sm" value={attr('href') ?? ''} placeholder="https:// or #anchor"
-                onChange={(e) => setAttr('href', e.target.value)} />
+              <ValueCombo value={attr('href') ?? ''} options={hrefOptions(st.project)} placeholder="page, #anchor or https://"
+                title="Pages of this design and common links"
+                onChange={(v) => setAttr('href', v)} />
             </Row>
             <Row label="Target">
               <select className="form-select form-select-sm" value={attr('target') || ''} onChange={(e) => setAttr('target', e.target.value)}>
@@ -200,8 +207,9 @@ function ElementOptions({ node }) {
           <>
             <Row label="Source">
               <div className="opt-inline">
-                <input className="form-control form-control-sm" value={attr('src') || ''} placeholder="data:image/… or https://…"
-                  onChange={(e) => setAttr('src', e.target.value)} />
+                <ValueCombo value={attr('src') || ''} options={imageOptions(st.project)} placeholder="data:image/… or https://…"
+                  title="Images already in this design"
+                  onChange={(v) => setAttr('src', v)} />
                 <button className="btn-mini" title="Pick from images" onClick={() => openDialog('pickImage', { targetId: node.id })}><i className="bi bi-images"></i></button>
               </div>
             </Row>
@@ -328,7 +336,8 @@ function ElementOptions({ node }) {
         <div className="class-input-row">
           <input
             className="form-control form-control-sm"
-            placeholder="Add class… (Enter)"
+            placeholder="Add class… (Enter or ↓ for ideas)"
+            list="bss-class-ideas"
             value={classInput}
             onChange={(e) => setClassInput(e.target.value)}
             onKeyDown={(e) => {
@@ -500,5 +509,28 @@ function AttrsEditor({ node, upd }) {
         }}><i className="bi bi-plus"></i></button>
       </div>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ field suggestions */
+
+/** Pages of the current design + the usual link targets. */
+function hrefOptions(project) {
+  const pages = (project?.pages || []).map((p) => p.slug);
+  return [...pages, ...(OPTION_SUGGESTIONS.href || [])];
+}
+
+/** Images already used in the design (shortened so the list stays readable). */
+function imageOptions(project) {
+  const list = (project?.images || []).map((i) => i.src).filter(Boolean);
+  return list.slice(0, 40);
+}
+
+/** Class-name ideas rendered once as a datalist for the class field. */
+export function ClassIdeas() {
+  return (
+    <datalist id="bss-class-ideas">
+      {CLASS_SUGGESTIONS.map((c) => <option key={c} value={c} />)}
+    </datalist>
   );
 }

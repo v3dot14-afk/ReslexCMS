@@ -275,6 +275,10 @@ export default function Canvas() {
     const stage = doc.getElementById('bss-stage');
     if (stage) {
       stage.innerHTML = renderPageBody(pg, project);
+      // broken images fall back to a visible placeholder instead of a blank box
+      if (iframe.contentWindow && iframe.contentWindow.__bssImageScan) {
+        iframe.contentWindow.__bssImageScan(stage);
+      }
     }
 
     doc.documentElement.scrollLeft = sx;

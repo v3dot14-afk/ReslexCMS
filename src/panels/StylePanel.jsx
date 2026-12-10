@@ -3,6 +3,9 @@ import { useState } from 'react';
 import { useStore, updateNode, setUi, treeRoot } from '../store.js';
 import { findNode, BREAKPOINTS } from '../model.js';
 import { STYLE_GROUPS } from '../data/styleData.js';
+import FontPicker from '../ui/FontPicker.jsx';
+import ValueCombo from '../ui/ValueCombo.jsx';
+import { VALUE_SUGGESTIONS } from '../data/valueSuggestions.js';
 
 export default function StylePanel() {
   const st = useStore();
@@ -124,8 +127,39 @@ function countSet(group, values) {
 }
 
 function PropRow({ prop, value, placeholder, onChange }) {
+  const [fontOpen, setFontOpen] = useState(false);
   if (prop.type === 'multi') {
     return <MultiProp prop={prop} value={value} onChange={onChange} />;
+  }
+  if (prop.fonts) {
+    return (
+      <div className="style-row style-row-font">
+        <span className="style-name" title={prop.key}>{prop.label}</span>
+        <div className="style-input-wrap font-field">
+          <input
+            className="form-control form-control-sm"
+            value={value}
+            placeholder={placeholder || prop.placeholder || ''}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          <button
+            className="font-field-btn"
+            title="Pick a font (installed, web, system)"
+            onClick={() => setFontOpen(true)}
+          ><i className="bi bi-chevron-down"></i></button>
+          {value && <button className="style-x" title="Clear" onClick={() => onChange('')}><i className="bi bi-x"></i></button>}
+          {fontOpen && (
+            <FontPicker
+              value={value}
+              title="Font family"
+              fitTo="right"
+              onChange={(stack) => onChange(stack)}
+              onClose={() => setFontOpen(false)}
+            />
+          )}
+        </div>
+      </div>
+    );
   }
   return (
     <div className="style-row">
@@ -147,12 +181,22 @@ function PropRow({ prop, value, placeholder, onChange }) {
           </div>
         ) : (
           <div className="style-text-wrap">
-            <input
-              className="form-control form-control-sm"
-              value={value}
-              placeholder={placeholder || prop.placeholder || ''}
-              onChange={(e) => onChange(e.target.value)}
-            />
+            {VALUE_SUGGESTIONS[prop.key] ? (
+              <ValueCombo
+                value={value}
+                options={VALUE_SUGGESTIONS[prop.key]}
+                placeholder={placeholder || prop.placeholder || ''}
+                onChange={onChange}
+                title={`Ready-made values for ${prop.label.toLowerCase()}`}
+              />
+            ) : (
+              <input
+                className="form-control form-control-sm"
+                value={value}
+                placeholder={placeholder || prop.placeholder || ''}
+                onChange={(e) => onChange(e.target.value)}
+              />
+            )}
             {value && <button className="style-x" onClick={() => onChange('')}><i className="bi bi-x"></i></button>}
           </div>
         )}

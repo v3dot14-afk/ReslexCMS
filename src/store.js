@@ -1,6 +1,7 @@
 // Reslex Studio — central store (project + UI state + history).
 import { useSyncExternalStore } from 'react';
 import { collectIds, uid, walk, isText, VOID_TAGS } from './model.js';
+import { adoptProjectImages } from './ui/imageRuntime.js';
 
 const HISTORY_LIMIT = 80;
 const AUTOSAVE_KEY = 'reslex-studio-autosave-v1';
@@ -173,6 +174,9 @@ export function commit(label, recipe, options = {}) {
   const draft = JSON.parse(JSON.stringify(prev));
   const result = recipe(draft);
   if (result === false) return false;
+  // an image typed into "Source" also lands in the media library, so undo/redo
+  // and the image picker keep working after the node is rebuilt
+  adoptProjectImages(draft);
 
   const now = Date.now();
   let past = state.past;
@@ -877,6 +881,25 @@ export function updateNode(id, recipe, { label = 'Edit element', coalesce = null
     if (tree.masterId) syncMasterInstances(draft, tree.masterId);
     return true;
   }, { coalesce });
+}
+
+/** Update several nodes of the active tree in one undo step. */
+export function updateNodeBatch(ids, recipe, label = 'Edit elements') {
+  const wanted = new Set(ids || []);
+  if (!wanted.size) return false;
+  return commit(label, (draft) => {
+    const tree = activeTree(draft);
+    if (!tree) return false;
+    let touched = 0;
+    walk(tree.root, (n) => {
+      if (!wanted.has(n.id)) return;
+      recipe(n, draft);
+      touched++;
+    });
+    if (!touched) return false;
+    if (tree.masterId) syncMasterInstances(draft, tree.masterId);
+    return true;
+  });
 }
 
 /** Update any node across all pages (for library ops). */

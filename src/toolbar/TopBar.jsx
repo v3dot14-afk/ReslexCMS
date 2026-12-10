@@ -4,7 +4,8 @@ import {
   useStore, setUi, undo, redo, jumpToHistory, toast, openDialog,
   replaceProject, autosave, commit,
 } from '../store.js';
-import { THEMES, VIEWPORTS, GOOGLE_FONTS } from '../data/styleData.js';
+import { THEMES, VIEWPORTS } from '../data/styleData.js';
+import FontPicker from '../ui/FontPicker.jsx';
 import { saveProjectFile, openProjectFile, copyExportHtml, openInBrowser } from '../export.js';
 import { deleteSelected, duplicateSelected, copySelected, cutSelected, pasteClipboard } from '../store.js';
 import { templateByKey } from '../data/templates.js';
@@ -107,45 +108,28 @@ function ThemeMenu() {
 function FontMenu() {
   const st = useStore();
   const [open, setOpen] = useState(false);
-  const [q, setQ] = useState('');
   const ref = useRef(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [open]);
-
-  const list = GOOGLE_FONTS.filter((f) => f.toLowerCase().includes(q.toLowerCase()));
+  const setFont = (value) => commit('Change font', (d) => { d.font = value; });
 
   return (
     <div className="menu-root" ref={ref}>
-      <button className={`tool-btn ${st.project?.font ? 'is-on' : ''}`} title="Google Fonts" onClick={() => setOpen(!open)}>
+      <button className={`tool-btn ${st.project?.font ? 'is-on' : ''}`} title="Font for the whole design" onClick={() => setOpen(!open)}>
         <i className="bi bi-fonts"></i>
         <span className="tool-btn-text">{st.project?.font || 'Font'}</span>
       </button>
       {open && (
-        <div className="menu-drop font-drop">
-          <input className="form-control form-control-sm" placeholder="Search fonts…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
-          <div className="font-list">
-            {list.map((f) => (
-              <button key={f} className={`font-item ${st.project?.font === f ? 'is-active' : ''}`}
-                style={{ fontFamily: `'${f}', sans-serif` }}
-                onClick={() => {
-                  setOpen(false);
-                  const val = st.project?.font === f ? '' : f;
-                  commit('Change font', (d) => { d.font = val; });
-                }}>
-                {f}
-                {st.project?.font === f && <i className="bi bi-check2"></i>}
-              </button>
-            ))}
-          </div>
-          {st.project?.font && (
-            <button className="btn-mini w-100" onClick={() => { setOpen(false); commit('Remove font', (d) => { d.font = ''; }); }}>
-              <i className="bi bi-x-circle"></i> Remove custom font
-            </button>
-          )}
+        <FontPicker
+          title={st.ui.selectedId ? 'Font — design or selection' : 'Font for the whole design'}
+          value={st.project?.font || ''}
+          onChange={(stack) => setFont(stack)}
+          onClose={() => setOpen(false)}
+        />
+      )}
+      {open && st.project?.font && (
+        <div className="font-menu-foot">
+          <button className="btn-mini w-100" onClick={() => { setOpen(false); setFont(''); }}>
+            <i className="bi bi-x-circle"></i> Remove custom font
+          </button>
         </div>
       )}
     </div>

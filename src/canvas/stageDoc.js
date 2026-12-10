@@ -4,6 +4,8 @@
 // Asset paths are resolved against `window.__RESLEX_BASE__` (set in index.html),
 // so the same markup works for "/", "./" and a sub-folder deployment.
 
+import { IMAGE_RUNTIME } from '../ui/imageRuntime.js';
+
 const STAGE_STYLE = `
       /* Stage editing chrome — never exported */
       html { scroll-behavior: auto; }
@@ -54,6 +56,7 @@ export const STAGE_SRCDOC = `<!doctype html>
   <body>
     <div id="bss-stage"></div>
     <div id="bss-overlay"></div>
+    <script>${IMAGE_RUNTIME}<\/script>
     <script>
       // Guard: the stage is a design surface — block real navigation, keep it inert.
       document.addEventListener('click', function (e) {

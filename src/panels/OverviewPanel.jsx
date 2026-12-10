@@ -47,6 +47,9 @@ const LayerRow = React.memo(function LayerRow({ node, depth, selectedIds, expand
         {hasElChildren ? (
           <button
             className={`layer-twist ${isOpen ? 'open' : ''}`}
+            title={isOpen ? 'Collapse' : 'Expand'}
+            aria-label={isOpen ? 'Collapse' : 'Expand'}
+            aria-expanded={isOpen}
             onClick={(e) => { e.stopPropagation(); toggle(node.id); }}
           >
             <i className="bi bi-chevron-right"></i>
@@ -101,10 +104,15 @@ export default function OverviewPanel() {
 
   const expanded = st.ui.expandedLayers;
 
+  // Collapse by setting the key to false; expanding removes the key again so the
+  // "expanded by default" behaviour keeps working after a project switch.
   const toggle = useCallback((id) => {
-    setUi((ui) => ({
-      expandedLayers: { ...ui.expandedLayers, [id]: ui.expandedLayers[id] === false },
-    }));
+    setUi((ui) => {
+      const next = { ...ui.expandedLayers };
+      if (next[id] === false) delete next[id];
+      else next[id] = false;
+      return { expandedLayers: next };
+    });
   }, []);
 
   const onContext = useCallback((e, id) => {

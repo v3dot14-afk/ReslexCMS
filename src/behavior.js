@@ -1,3 +1,5 @@
+import { IMAGE_RUNTIME } from './ui/imageRuntime.js';
+
 // Built-in component behaviors — injected into the stage and into exports.
 
 export const BEHAVIOR_CSS = `
@@ -132,4 +134,4 @@ export const BEHAVIOR_JS = `
     }
   });
 })();
-`;
+${IMAGE_RUNTIME}`;

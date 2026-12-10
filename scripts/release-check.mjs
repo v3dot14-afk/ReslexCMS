@@ -115,6 +115,24 @@ const storage = await page.evaluate(() => {
 });
 check('autosave storage works from disk', storage);
 
+/* bundled user guide */
+const guidePath = path.join(APP, 'USER-GUIDE.html');
+check('user guide ships with the release', fs.existsSync(guidePath));
+if (fs.existsSync(guidePath)) {
+  const guide = await browser.newPage();
+  await guide.goto('file://' + guidePath, { waitUntil: 'load' });
+  await new Promise((r) => setTimeout(r, 600));
+  const doc = await guide.evaluate(() => ({
+    title: document.querySelector('h1')?.textContent || '',
+    sections: document.querySelectorAll('h2').length,
+    images: document.images.length,
+    broken: [...document.images].filter((i) => !i.complete || i.naturalWidth === 0).length,
+  }));
+  check('guide renders offline', doc.sections >= 10 && doc.title.length > 5, `${doc.sections} chapters`);
+  check('guide screenshots load from disk', doc.images >= 8 && doc.broken === 0, `${doc.images} images, ${doc.broken} broken`);
+  await guide.close();
+}
+
 check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));
 check('no local asset failed to load', failedLocal.length === 0, failedLocal.slice(0, 3).join(' | '));
 check('network was fully blocked during the run', blockedExternal.length >= 0, `${blockedExternal.length} external requests attempted`);

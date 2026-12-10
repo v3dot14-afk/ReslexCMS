@@ -62,8 +62,9 @@ code { font-family: var(--mono); font-size: 12px; }
   width: 292px; min-width: 230px; display: flex; flex-direction: column;
   background: var(--bg1); border-right: 1px solid var(--border);
 }
-.left-top { flex: 1.25; min-height: 0; display: flex; flex-direction: column; border-bottom: 1px solid var(--border); }
-.left-bottom { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* both halves share the column; neither may shrink below its own content row */
+.left-top { flex: 1 1 55%; min-height: 210px; display: flex; flex-direction: column; border-bottom: 1px solid var(--border); }
+.left-bottom { flex: 1 1 45%; min-height: 170px; display: flex; flex-direction: column; }
 
 .center-col { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg0); }
 .stage-area { flex: 1; min-height: 0; position: relative; overflow: hidden; }
@@ -218,15 +219,91 @@ code { font-family: var(--mono); font-size: 12px; }
 .theme-item:hover { background: var(--bg4); }
 .theme-item.is-active { border-color: var(--accent); background: var(--accent-soft); }
 
-.font-drop { right: 0; left: auto; min-width: 250px; padding: 8px; }
-.font-list { max-height: 300px; overflow-y: auto; margin-top: 6px; }
-.font-item {
-  display: flex; justify-content: space-between; width: 100%; background: none;
-  border: 0; padding: 7px 9px; border-radius: 5px; font-size: 14px;
-  cursor: pointer; text-align: left; color: var(--text);
+/* ------------------------------------------------------------ value combo */
+
+.value-combo { position: relative; display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; }
+.value-combo > input { flex: 1; min-width: 0; }
+.value-combo-btn {
+  background: var(--bg3); border: 1px solid var(--border); color: var(--text-faint);
+  border-radius: 5px; width: 20px; height: 25px; flex-shrink: 0; cursor: pointer; font-size: 10px;
+  display: flex; align-items: center; justify-content: center; padding: 0;
 }
-.font-item:hover { background: var(--bg4); }
-.font-item.is-active { color: var(--accent); }
+.value-combo-btn:hover { color: var(--accent); border-color: var(--accent); }
+.value-combo-list {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 330;
+  width: min(248px, calc(100vw - 24px)); display: grid; gap: 5px;
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 16px 44px rgba(0,0,0,.5); padding: 7px;
+}
+.value-combo-list.is-up { top: auto; bottom: calc(100% + 4px); }
+.value-combo-filter { height: 24px; font-size: 11.5px; }
+.value-combo-scroll { max-height: min(240px, 32vh); overflow-y: auto; display: grid; gap: 1px; }
+.value-combo-item {
+  background: none; border: 0; text-align: left; padding: 5px 7px; border-radius: 5px;
+  font: 500 12px/1.4 var(--mono); color: var(--text); cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.value-combo-item:hover { background: var(--bg4); }
+.value-combo-item.is-active { color: var(--accent); background: var(--accent-soft); }
+.value-combo-empty { font-size: 11px; color: var(--text-faint); padding: 6px; }
+
+/* ------------------------------------------------------------ font picker */
+
+.font-picker {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 320;
+  width: min(318px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 20px));
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 9px; box-shadow: 0 18px 48px rgba(0, 0, 0, .5);
+  display: flex; flex-direction: column; gap: 7px; padding: 9px; overflow: hidden;
+}
+.font-picker-head {
+  display: flex; align-items: center; gap: 7px; font-size: 12px;
+  font-weight: 600; color: var(--text-dim);
+}
+.font-picker-head i { color: var(--accent); }
+.font-picker-head .modal-x { margin-left: auto; }
+.font-picker-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.font-picker-tabs button {
+  background: var(--bg3); border: 1px solid transparent; color: var(--text-dim);
+  font-size: 11px; padding: 4px 7px; border-radius: 5px; cursor: pointer;
+  display: flex; align-items: center; gap: 4px;
+}
+.font-picker-tabs button.is-active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.font-picker-list {
+  flex: 1 1 250px; min-height: 90px;
+  max-height: max(120px, min(280px, var(--picker-max, 280px)));
+  overflow-y: auto; display: flex; flex-direction: column; gap: 1px;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 4px 0;
+}
+.font-row {
+  display: flex; align-items: baseline; gap: 8px; width: 100%; background: none;
+  border: 0; padding: 6px 7px; border-radius: 5px; cursor: pointer;
+  color: var(--text); text-align: left;
+}
+.font-row:hover { background: var(--bg4); }
+.font-row.is-active { background: var(--accent-soft); }
+.font-row-name { flex: 1; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.font-row-sample { font-size: 15px; color: var(--text-faint); }
+.font-row i { color: var(--accent); font-size: 12px; }
+.font-picker-note { font-size: 11.5px; color: var(--text-faint); padding: 4px 2px; }
+.font-picker.is-right { right: 0; left: auto; }
+/* not enough room below → flip above the field */
+.font-picker.is-up { top: auto; bottom: calc(100% + 6px); }
+.font-field .font-picker.is-up { top: auto; bottom: calc(100% + 4px); }
+.font-picker-hint { font-size: 10.5px; line-height: 1.35; color: var(--text-faint); padding: 0 2px 2px; }
+.font-picker-apply { display: grid; gap: 3px; }
+.font-picker-foot { display: flex; flex-direction: column; gap: 6px; }
+.font-picker-custom { display: flex; gap: 5px; }
+.font-picker-custom input { flex: 1; }
+.font-menu-foot { position: absolute; top: calc(100% + 6px); left: 0; z-index: 321; width: 318px; padding: 0 9px 9px; }
+.font-field { position: relative; display: flex; align-items: center; gap: 3px; }
+.font-field input { flex: 1; }
+.font-field-btn {
+  background: var(--bg3); border: 1px solid var(--border); color: var(--text-dim);
+  border-radius: 5px; height: 26px; width: 24px; cursor: pointer; flex-shrink: 0;
+}
+.font-field-btn:hover { color: var(--accent); border-color: var(--accent); }
+.font-field .font-picker { left: auto; right: 0; top: calc(100% + 4px); z-index: 340; }
 
 /* ------------------------------------------------------------ left tabs */
 
@@ -327,7 +404,11 @@ code { font-family: var(--mono); font-size: 12px; }
   width: 14px; height: 14px; flex-shrink: 0; background: none; border: 0;
   color: var(--text-faint); cursor: pointer; padding: 0; font-size: 9px;
   display: flex; align-items: center; justify-content: center;
+  position: relative; border-radius: 3px;
 }
+/* a comfortable hit area without shifting the row layout */
+.layer-twist::before { content: ""; position: absolute; inset: -4px -3px; }
+.layer-twist:hover { color: var(--accent); background: var(--bg3); }
 .layer-twist.open { transform: rotate(90deg); }
 .layer-twist-spacer { width: 14px; flex-shrink: 0; }
 .layer-icon { font-size: 11px; color: var(--text-faint); flex-shrink: 0; width: 14px; text-align: center; }
@@ -682,10 +763,10 @@ select.form-select {
   background: #15171b; color: #d7dae0; border: 0; outline: none; min-height: 0;
 }
 .code-ta { resize: none; caret-color: var(--accent); }
+/* apply hint sits in its own strip under the code — it must never cover the code */
 .code-apply {
-  position: absolute; right: 14px; top: 8px; display: flex; gap: 8px; align-items: center;
-  background: var(--bg2); border: 1px solid var(--border); border-radius: 7px; padding: 4px 6px 4px 10px;
-  box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  flex: 0 0 auto; display: flex; gap: 8px; align-items: center; justify-content: flex-end;
+  background: var(--bg2); border-top: 1px solid var(--border); padding: 4px 8px;
 }
 
 /* syntax tokens */
