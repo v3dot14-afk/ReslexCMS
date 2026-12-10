@@ -13,6 +13,7 @@ import { canvasCss, renderPageBody, themeHref } from '../render.js';
 import { fontLinkHref } from '../data/styleData.js';
 import { componentByKey, blockByKey } from '../data/registry.js';
 import { getDragPayload } from '../dragState.js';
+import { STAGE_SRCDOC, localUrl } from './stageDoc.js';
 
 const DRAG_TYPE = 'application/x-reslex-builder';
 
@@ -253,13 +254,18 @@ export default function Canvas() {
     const sy = doc.documentElement.scrollTop;
 
     const themeEl = doc.getElementById('bss-theme');
-    if (themeEl) themeEl.setAttribute('href', themeHref(project.theme));
+    if (themeEl) themeEl.setAttribute('href', localUrl(themeHref(project.theme)));
+
+    const iconsEl = doc.getElementById('bss-icons');
+    if (iconsEl && !iconsEl.getAttribute('href')) {
+      iconsEl.setAttribute('href', localUrl('vendor/css/bootstrap-icons.min.css'));
+    }
 
     const fontsEl = doc.getElementById('bss-fonts');
     if (fontsEl) {
       const href = project.font ? fontLinkHref(project.font) : '';
-      if (href) fontsEl.setAttribute('href', href);
-      else fontsEl.removeAttribute('href');
+      if (href && fontsEl.getAttribute('href') !== href) fontsEl.setAttribute('href', href);
+      else if (!href) fontsEl.removeAttribute('href');
     }
 
     const gen = doc.getElementById('bss-generated');
@@ -862,7 +868,7 @@ export default function Canvas() {
           ref={iframeRef}
           title="Stage"
           className="stage-iframe"
-          src="/canvas.html"
+          srcDoc={STAGE_SRCDOC}
           style={{ width: `${iframeWidth}px` }}
         />
       </div>

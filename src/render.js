@@ -1,6 +1,7 @@
 // Page builders: stage document, preview and export.
 import { serializeNode, generateCss, escapeHtml } from './model.js';
 import { BEHAVIOR_CSS, BEHAVIOR_JS } from './behavior.js';
+import { localUrl } from './canvas/stageDoc.js';
 import { fontLinkHref } from './data/styleData.js';
 
 /** Theme ids come from user files too — never trust them in a URL/path. */
@@ -33,8 +34,45 @@ async function fetchText(url) {
   }
 }
 
+/**
+ * Read a stylesheet that ships with the app as *text*.
+ * fetch() is blocked for local files (file:// launches), so fall back to a
+ * same-origin <link> and harvest its CSS rules — relative url()s inside are
+ * rewritten to the absolute file location so fonts still resolve.
+ */
+async function readLocalCss(url) {
+  const text = await fetchText(url);
+  if (text) return text;
+  if (typeof document === 'undefined') return null;
+  try {
+    const abs = new URL(url, document.baseURI).href;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = abs;
+    const loaded = new Promise((resolve) => {
+      link.onload = resolve;
+      link.onerror = resolve;
+      setTimeout(resolve, 4000);
+    });
+    document.head.appendChild(link);
+    await loaded;
+    const rules = link.sheet ? Array.from(link.sheet.cssRules) : [];
+    link.remove();
+    if (!rules.length) return null;
+    const base = abs.slice(0, abs.lastIndexOf('/') + 1);
+    return rules
+      .map((r) => r.cssText)
+      .join('\n')
+      .replace(/url\((["']?)(?!data:|https?:|\/)([^)"']+)\1\)/g, (m, q, u) => `url("${base}${u}")`);
+  } catch {
+    return null;
+  }
+}
+
 async function embedFonts(css) {
   if (!css) return css;
+  // a pre-inlined copy (see src/ui/iconCss.js) is already base64 — leave it alone
+  if (css.includes('data:font/woff')) return css;
   const urls = Array.from(css.matchAll(/url\((["']?)([^)"']+)\1\)/g)).map((m) => m[2]);
   let out = css;
   for (const u of urls) {
@@ -59,9 +97,17 @@ async function embedFonts(css) {
  * fully self-contained.
  */
 export async function inlineAssets(project) {
-  const theme = await fetchText(themeHref(project.theme));
-  let icons = await fetchText('/vendor/css/bootstrap-icons.min.css');
-  if (icons) icons = await embedFonts(icons);
+  const theme = await readLocalCss(localUrl(themeHref(project.theme)));
+  let icons = null;
+  try {
+    // offline / file:// builds import the icon font as base64 at build time
+    const mod = await import('./ui/iconCss.js');
+    icons = mod.INLINE_ICON_CSS || null;
+  } catch { icons = null; }
+  if (!icons) {
+    icons = await readLocalCss(localUrl('vendor/css/bootstrap-icons.min.css'));
+    if (icons) icons = await embedFonts(icons);
+  }
   return { theme, icons };
 }
 
@@ -175,7 +221,7 @@ export function buildDocument(page, project, opts = {}) {
       : `<link rel="stylesheet" href="${cdn ? CDN.bootstrap(project.theme) : themeHref(project.theme)}">`,
     inline?.icons
       ? `<style>\n${inline.icons}\n</style>`
-      : `<link rel="stylesheet" href="${cdn ? CDN.icons : '/vendor/css/bootstrap-icons.min.css'}">`,
+      : `<link rel="stylesheet" href="${cdn ? CDN.icons : localUrl('vendor/css/bootstrap-icons.min.css')}">`,
     fontCss ? `<link rel="stylesheet" href="${fontCss}">` : '',
     ...extLinks,
     `<style>${nl}${[BEHAVIOR_CSS, generateCss(page.root), localCssText(project, page)].filter(Boolean).join(nl)}${nl}</style>`,

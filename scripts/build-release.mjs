@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds the desktop release: a self-contained folder + a zip you can hand out.
-//   release/Reslex-Studio/         ← unzip and run start.*
+//   release/Reslex-Studio/         ← unzip, open index.html
 //   release/reslex-studio-<ver>.zip
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -31,51 +31,8 @@ async function copyDir(from, to) {
   }
 }
 
-const LAUNCHERS = {
-  'start-windows.bat': `@echo off\r
-setlocal\r
-cd /d "%~dp0"\r
-title Reslex Studio\r
-where node >nul 2>nul\r
-if errorlevel 1 (\r
-  echo.\r
-  echo   Node.js was not found on this computer.\r
-  echo   Install the LTS version from https://nodejs.org and run this file again.\r
-  echo.\r
-  pause\r
-  exit /b 1\r
-)\r
-start "" http://127.0.0.1:8080/\r
-node serve.mjs --port 8080\r
-pause\r
-`,
-  'start-macos.command': `#!/bin/sh
-cd "$(dirname "$0")" || exit 1
-if ! command -v node >/dev/null 2>&1; then
-  echo ""
-  echo "  Node.js was not found. Install the LTS version from https://nodejs.org"
-  echo "  and run this file again."
-  echo ""
-  read -r _
-  exit 1
-fi
-( sleep 1; open "http://127.0.0.1:8080/" ) &
-node serve.mjs --port 8080
-`,
-  'start-linux.sh': `#!/bin/sh
-cd "$(dirname "$0")" || exit 1
-if ! command -v node >/dev/null 2>&1; then
-  echo ""
-  echo "  Node.js was not found. Install it with your package manager"
-  echo "  (for example: sudo apt install nodejs) and run this file again."
-  echo ""
-  exit 1
-fi
-( sleep 1; xdg-open "http://127.0.0.1:8080/" >/dev/null 2>&1 || true ) &
-node serve.mjs --port 8080
-`,
-};
-
+// The release is a plain folder: double-click index.html. No server, no Node.
+// README-FIRST is written in plain text so it opens on any machine.
 async function main() {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     console.error('dist/ is missing — run `npm run build` first.');
@@ -86,18 +43,13 @@ async function main() {
   rmrf(OUT);
   await fsp.mkdir(APP, { recursive: true });
 
-  // 1. the web app
-  await copyDir(DIST, APP);
-  log('copied production build (dist/ → release/Reslex-Studio/)');
+  // 1. the single-file app
+  await fsp.copyFile(path.join(DIST, 'index.html'), path.join(APP, 'index.html'));
+  log('copied the single-file app (dist/index.html)');
 
-  // 2. launcher + server
-  await fsp.copyFile(path.join(ROOT, 'scripts', 'serve.mjs'), path.join(APP, 'serve.mjs'));
-  for (const [name, body] of Object.entries(LAUNCHERS)) {
-    const file = path.join(APP, name);
-    await fsp.writeFile(file, body);
-    if (!name.endsWith('.bat')) await fsp.chmod(file, 0o755);
-  }
-  log('added launchers: start-windows.bat, start-macos.command, start-linux.sh');
+  // 2. vendor stylesheets it loads relative to itself (canvas theme + icons)
+  await copyDir(path.join(DIST, 'vendor'), path.join(APP, 'vendor'));
+  log('copied vendor themes & icon fonts');
 
   // 3. docs
   await fsp.copyFile(path.join(ROOT, 'docs', 'RELEASE-README.txt'), path.join(APP, 'README.txt'));
@@ -134,8 +86,8 @@ async function main() {
   log(`folder: release/Reslex-Studio (${mb(size(APP))})`);
   if (fs.existsSync(zipPath)) log(`archive: release/${zipName} (${mb(fs.statSync(zipPath).size)})`);
   console.log('');
-  console.log('  Run it: double-click start-windows.bat / start-macos.command / start-linux.sh');
-  console.log('  Or:     node serve.mjs   (inside the folder, then open http://127.0.0.1:8080)\n');
+  console.log('  Run it: unzip the archive and double-click index.html — no server, no Node');
+  console.log('');
 }
 
 main().catch((e) => {

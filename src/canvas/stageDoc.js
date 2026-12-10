@@ -1,15 +1,10 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Stage</title>
-    <link id="bss-theme" rel="stylesheet" href="/vendor/css/bootstrap.min.css" />
-    <link id="bss-icons" rel="stylesheet" href="/vendor/css/bootstrap-icons.min.css" />
-    <link id="bss-fonts" rel="stylesheet" />
-    <style id="bss-generated"></style>
-    <style id="bss-runtime"></style>
-    <style>
+// The stage document, inlined so the app can run straight from disk (file://)
+// as well as from a web server. Kept in sync with public/canvas.html.
+//
+// Asset paths are resolved against `window.__RESLEX_BASE__` (set in index.html),
+// so the same markup works for "/", "./" and a sub-folder deployment.
+
+const STAGE_STYLE = `
       /* Stage editing chrome — never exported */
       html { scroll-behavior: auto; }
       body { min-height: 100vh; }
@@ -34,7 +29,26 @@
       [data-bss-loop] > .bss-loop-badge { position: absolute; }
       .bss-reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
       .bss-reveal.bss-revealed { opacity: 1; transform: none; }
-      @media (prefers-reduced-motion: reduce) { .bss-reveal { opacity: 1; transform: none; transition: none; } }
+      @media (prefers-reduced-motion: reduce) { .bss-reveal { opacity: 1; transform: none; transition: none; } }`;
+
+/** Absolute URL for a bundled asset (works from disk, from a server, and in a sub-folder). */
+export function localUrl(relPath) {
+  const base = typeof window !== 'undefined' && window.__RESLEX_BASE__ ? window.__RESLEX_BASE__ : './';
+  return new URL(String(relPath).replace(/^\//, ''), new URL(base, window.location.href)).href;
+}
+
+export const STAGE_SRCDOC = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stage</title>
+    <link id="bss-theme" rel="stylesheet" />
+    <link id="bss-icons" rel="stylesheet" />
+    <link id="bss-fonts" rel="stylesheet" />
+    <style id="bss-generated"></style>
+    <style id="bss-runtime"></style>
+    <style>${STAGE_STYLE}
     </style>
   </head>
   <body>
@@ -49,4 +63,4 @@
       document.addEventListener('submit', function (e) { e.preventDefault(); }, true);
     </script>
   </body>
-</html>
+</html>`;

@@ -1,83 +1,77 @@
-RESLEX STUDIO 1.0.0 — DESKTOP RELEASE
-=====================================
+RESLEX STUDIO 1.0.0
+===================
 
-A visual website builder for Bootstrap 5 that runs entirely in your browser.
-Everything you need is in this folder: no installation, no internet connection
-required, no account. Your designs are saved in the browser on your computer.
-
-
-QUICK START
------------
-
-1. Install Node.js once (LTS version): https://nodejs.org
-   Node.js is only used as a tiny local web server — the app itself runs in
-   your browser.
-
-2. Start the app:
-     Windows .......... double-click  start-windows.bat
-     macOS ............ double-click  start-macos.command
-                        (first time: right-click → Open, if macOS blocks it)
-     Linux ............ run            ./start-linux.sh
-
-3. Your browser opens at http://127.0.0.1:8080/ — that's it.
-
-Keep the console window open while you work. Close it (or press Ctrl+C) to stop
-the app. Nothing is uploaded anywhere: the server only reads files from this
-folder on 127.0.0.1.
+A visual website builder for Bootstrap 5 that runs in your browser.
+It is a single HTML file: double-click it and the app opens. No installation,
+no Node.js, no command line, no server, no account, no internet connection.
+All your designs are stored in the browser on your computer.
 
 
-WHY NOT JUST OPEN index.html?
------------------------------
-
-The editor renders your page inside an iframe and reads its styles to draw
-selection outlines and smart guides. Browsers block that for files opened
-directly from disk (file://), so the app needs a local address — that's what
-the one-click launchers above give you.
-
-
-USING THE APP
--------------
-
-* New design (Ctrl+N) — 55 multi-page designs in 12 categories. Pick a design,
-  then tick the pages you want: Home is always included, add About, Contact and
-  the category page as needed. Every page ships with a working menu.
-* Stage — click to select, drag from the left panel to insert, double-click
-  text to edit, Alt+click a menu link to jump to that page.
-* Smart guides — pink lines appear while dragging to show when the new element
-  lines up with its neighbours.
-* Pages — panel on the left (Design tab): add, duplicate, reorder, rename.
-* Export (Ctrl+E) — self-contained HTML per page, or the whole site with a
-  sitemap. Open the exported index.html anywhere, or upload it to any host.
-* Save — designs autosave in this browser. Use File → Save Project As… for a
-  .rbsx file you can back up or move to another computer.
-
-
-REQUIREMENTS
+HOW TO START
 ------------
 
-* Node.js 18 or newer (only to serve the files).
-* A modern browser: Chrome, Edge, Firefox or Safari (last two versions).
-* Windows 10/11, macOS 11+, or any modern Linux desktop.
+1. Unzip the archive (or use the folder as-is).
+2. Double-click   index.html
+   The app opens in your default browser. That's all.
+
+That's it — there is nothing to install and nothing to run in a terminal.
+
+
+WHERE YOUR WORK IS SAVED
+------------------------
+
+Designs autosave in the browser (local storage) every few seconds, and the
+last one reopens next time. Because of that:
+
+* Use the same browser on the same computer to find your designs again.
+* Clearing browser data deletes them — keep backups with
+  File → Save Project As… (a .rbsx file you can move anywhere).
+* To open an exported site: File → Export HTML, then open the exported files.
+
+
+WHAT'S INSIDE
+-------------
+
+* Smart guides — pink lines while dragging show when elements line up
+* 55 multi-page designs in 12 categories; pick which pages to build
+  (Home is always included, add About, Contact and the category page)
+* Working menus: Alt+click a menu link in the editor to jump to that page,
+  and the Preview follows links like a real website
+* 195 components, 32 blocks, 28 themes, 57 Google Fonts
+* Visual style editor with breakpoints, linked components, multiple CSS files
+* CMS collections with loops and field binding
+* Export self-contained HTML (Ctrl+E) — open it anywhere or upload to any host
+
+
+NOTES
+-----
+
+* Tested in Chrome, Edge and Firefox. Safari may restrict some downloads —
+  if Export does nothing, try Chrome or Edge.
+* Web fonts (Google Fonts) need internet. Everything else works offline; the
+  editor, all designs and all themes are inside the file.
+* Browsers block a few file-system features for pages opened from disk. The
+  app handles that: preview, export and export-to-browser all work. Only
+  "Open…" of an .rbsx file may ask you to confirm the file picker — that is
+  the browser protecting you, not an error.
+* To run it from a web address instead, drop this folder on any static host.
 
 
 TROUBLESHOOTING
 ---------------
 
-Port already in use
-  The launcher automatically picks the next free port (8080, 8081, …). The
-  address it prints in the console is the one to use.
+Nothing happens on double-click
+  Your system may open .html in an editor. Right-click → Open with → your browser.
 
-"Node.js was not found"
-  Install the LTS build from https://nodejs.org, then run the launcher again
-  (on Windows, close and reopen the window so PATH is refreshed).
+Blank page
+  Use a recent Chrome, Edge or Firefox. Very old browsers are not supported.
 
-Blank page or "Failed to load"
-  Make sure you opened the address printed in the console
-  (http://127.0.0.1:8080/) and not the file directly.
+Icons look like empty squares
+  The icon font failed to load — reload the page (Ctrl+R).
 
-Designs disappeared
-  Projects live in this browser's local storage. Clearing site data or using a
-  different browser hides them — keep backups with File → Save Project As…
+Designs are gone
+  Designs live in this browser's local storage. Another browser, another
+  profile, or cleared site data means a different (empty) storage.
 
 
 VERSION

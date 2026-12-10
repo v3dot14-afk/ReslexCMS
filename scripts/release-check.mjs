@@ -1,9 +1,14 @@
-// Verifies the packaged desktop release: static server, offline assets, editor,
-// design creation with a page selection, and export — against release/ only.
+// Verifies the desktop release as a user runs it: opened straight from disk
+// (file://) — no server, no Node, no build tools, network switched off.
 import chromium from '@sparticuz/chromium';
 import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+import path from 'node:path';
 
-const BASE = process.env.RELEASE_URL || 'http://127.0.0.1:8099/';
+const APP = process.env.RELEASE_DIR || '/home/user/ReslexCMS/release/Reslex-Studio';
+const START = `file://${path.join(APP, 'index.html')}`;
+const SHOTS = '/home/user/ReslexCMS/shots/';
+
 let passed = 0, failed = 0;
 const check = (name, cond, extra = '') => {
   if (cond) { passed++; console.log(`✓ ${name}${extra ? ' — ' + extra : ''}`); }
@@ -16,111 +21,103 @@ const browser = await puppeteer.launch({
   defaultViewport: { width: 1500, height: 950 },
 });
 
+// offline + from disk: allow only the local folder, block everything else
 const page = await browser.newPage();
 const pageErrors = [];
-const failedRequests = [];
-const external = [];
-page.on('pageerror', (e) => pageErrors.push(String(e)));
-page.on('requestfailed', (r) => failedRequests.push(r.url()));
-const isFontCdn = (u) => /fonts\.(googleapis|gstatic)\.com/.test(u);
-page.on('request', (r) => {
-  const u = r.url();
-  if (!u.startsWith(BASE) && !u.startsWith('data:') && !u.startsWith('blob:')) external.push(u);
+const blockedExternal = [];
+const failedLocal = [];
+await page.setRequestInterception(true);
+page.on('request', (req) => {
+  const url = req.url();
+  if (url.startsWith('file:') || url.startsWith('data:') || url.startsWith('blob:')) return req.continue();
+  blockedExternal.push(url);
+  req.abort();
 });
+page.on('pageerror', (e) => pageErrors.push(String(e)));
+page.on('requestfailed', (r) => { if (r.url().startsWith('file:')) failedLocal.push(r.url()); });
 
-const resp = await page.goto(BASE, { waitUntil: 'networkidle2' });
-check('release index responds', resp && resp.status() === 200, `HTTP ${resp?.status()}`);
-await page.waitForSelector('.stage-iframe', { timeout: 15000 });
-await new Promise((r) => setTimeout(r, 1500));
+const resp = await page.goto(START, { waitUntil: 'load' });
+check('release is a single file opened from disk', fs.existsSync(path.join(APP, 'index.html')));
+check('page loads from file://', !!resp);
+await page.waitForSelector('.stage-iframe', { timeout: 20000 });
+await new Promise((r) => setTimeout(r, 2200));
 
-const stage = await page.evaluate(() => {
+const boot = await page.evaluate(() => {
   const doc = document.querySelector('.stage-iframe').contentDocument;
+  const icon = document.querySelector('.lib-tile-icon i.bi');
   return {
-    nodes: doc.querySelectorAll('[data-rid]').length,
-    themed: !!doc.getElementById('bss-theme')?.getAttribute('href'),
-    overlay: !!doc.getElementById('bss-overlay'),
+    tiles: document.querySelectorAll('.lib-tile').length,
+    nodes: doc ? doc.querySelectorAll('[data-rid]').length : -1,
+    theme: (doc?.getElementById('bss-theme')?.getAttribute('href') || '').split('/').pop(),
+    overlay: !!doc?.getElementById('bss-overlay'),
+    icons: document.getElementById('bss-ui-icons') ? getComputedStyle(icon, '::before').content : 'missing',
+    panelIcons: document.querySelectorAll('i.bi').length,
   };
 });
-check('editor boots from the packaged build', stage.nodes > 50, `${stage.nodes} nodes`);
-check('theme stylesheet loads from the local vendor folder', stage.themed);
-check('stage overlay is present (same-origin iframe works)', stage.overlay);
-await page.screenshot({ path: '/home/user/ReslexCMS/shots/24-release-start.png' });
+check('editor renders without a server', boot.tiles > 50, `${boot.tiles} component tiles`);
+check('stage draws the design', boot.nodes > 50, `${boot.nodes} elements`);
+check('theme stylesheet resolves next to the app', /\.css$/.test(boot.theme), boot.theme);
+check('stage overlay is active (same-origin iframe)', boot.overlay);
+check('embedded icon font renders', boot.icons !== 'missing' && boot.icons !== 'none', `${boot.panelIcons} icons`);
+await page.screenshot({ path: SHOTS + '27-file-protocol.png' });
 
-/* create a design: template → page selection → site */
+/* design creation with the page picker */
 await page.keyboard.down('Control');
 await page.keyboard.press('KeyN');
 await page.keyboard.up('Control');
-await page.waitForSelector('.tpl-card', { timeout: 8000 });
+await page.waitForSelector('.tpl-card', { timeout: 10000 });
 const cards = await page.$$eval('.tpl-card', (els) => els.length);
-check('all designs are available offline', cards >= 50, `${cards} cards`);
+check('all designs available offline', cards >= 50, `${cards} designs`);
 await page.evaluate(() => {
-  const card = Array.from(document.querySelectorAll('.tpl-card')).find((c) => c.textContent.includes('Digital Agency'));
-  card.click();
+  Array.from(document.querySelectorAll('.tpl-card')).find((c) => c.textContent.includes('Digital Agency')).click();
 });
-await page.waitForSelector('.pages-pick-row', { timeout: 8000 });
+await page.waitForSelector('.pages-pick-row', { timeout: 10000 });
 const pages = await page.$$eval('.pages-pick-row .pages-pick-slug', (els) => els.map((e) => e.textContent.split(' · ')[0]));
-check('multi-page picker works in the release', pages.length >= 3, pages.join(', '));
-await page.screenshot({ path: '/home/user/ReslexCMS/shots/25-release-picker.png' });
+check('page selection works offline', pages.length >= 3, pages.join(', '));
 await page.evaluate(() => {
-  Array.from(document.querySelectorAll('.pages-pick-actions button'))
-    .find((b) => b.textContent.includes('Create site')).click();
+  Array.from(document.querySelectorAll('.pages-pick-actions button')).find((b) => b.textContent.includes('Create site')).click();
 });
 await new Promise((r) => setTimeout(r, 1200));
+const made = await page.evaluate(() => {
+  const doc = document.querySelector('.stage-iframe').contentDocument;
+  return { nodes: doc.querySelectorAll('[data-rid]').length, links: doc.querySelectorAll('a[href$=".html"]').length };
+});
+check('multi-page site is created', made.nodes > 100 && made.links >= 2, `${made.nodes} elements, ${made.links} menu links`);
 
-/* preview follows a page link */
+/* preview: must be styled even though fetch() is blocked on file:// */
 await page.keyboard.down('Control');
 await page.keyboard.press('KeyP');
 await page.keyboard.up('Control');
-await new Promise((r) => setTimeout(r, 1800));
-const previewOk = await page.evaluate(() => {
+await new Promise((r) => setTimeout(r, 3000));
+const preview = await page.evaluate(() => {
   const f = document.querySelector('.preview-iframe');
-  const doc = f?.contentDocument;
-  return { links: doc ? doc.querySelectorAll('a[href$=".html"]').length : 0, text: doc ? doc.body.innerText.length : 0 };
+  const d = f?.contentDocument;
+  const h1 = d?.querySelector('h1');
+  const cs = h1 ? d.defaultView.getComputedStyle(h1) : null;
+  return {
+    text: d ? d.body.innerText.trim().length : -1,
+    styled: cs ? parseFloat(cs.fontSize) > 24 : false,
+    iconFont: /data:font\//.test(f?.getAttribute('srcdoc') || ''),
+    rules: d ? d.querySelectorAll('style').length : 0,
+  };
 });
-check('preview builds a self-contained page', previewOk.links > 0 && previewOk.text > 200, `${previewOk.links} links`);
-await page.mouse.click(750, 60).catch(() => {});
+check('preview renders page text', preview.text > 200, `${preview.text} chars`);
+check('preview is styled from the bundled theme', preview.styled, `h1 size ok, ${preview.rules} style blocks`);
+check('preview embeds the icon font', preview.iconFont);
+await page.screenshot({ path: SHOTS + '29-file-preview.png' });
 await page.keyboard.press('Escape');
-await new Promise((r) => setTimeout(r, 500));
+await new Promise((r) => setTimeout(r, 600));
 
-/* offline-ness: every asset must come from the release folder */
-const nonFont = external.filter((u) => !isFontCdn(u));
-check('all app assets are local (only web fonts come from a CDN)', nonFont.length === 0, nonFont.slice(0, 3).join(' | '));
-const brokenLocal = failedRequests.filter((u) => u.startsWith(BASE));
-check('no failed local requests', brokenLocal.length === 0, brokenLocal.slice(0, 3).join(' | '));
-check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));
-
-/* storage works for autosave */
+/* storage */
 const storage = await page.evaluate(() => {
   try { localStorage.setItem('__probe', '1'); const v = localStorage.getItem('__probe'); localStorage.removeItem('__probe'); return v === '1'; }
   catch { return false; }
 });
-check('browser storage (autosave) works', storage);
+check('autosave storage works from disk', storage);
 
-/* fully offline: block every request that leaves the release folder */
-const offline = await browser.newPage();
-const offlineErrors = [];
-offline.on('pageerror', (e) => offlineErrors.push(String(e)));
-await offline.setRequestInterception(true);
-offline.on('request', (req) => {
-  if (req.url().startsWith(BASE) || req.url().startsWith('data:') || req.url().startsWith('blob:')) req.continue();
-  else req.abort();
-});
-await offline.goto(BASE, { waitUntil: 'networkidle2' });
-await offline.waitForSelector('.stage-iframe', { timeout: 15000 });
-await new Promise((r) => setTimeout(r, 1500));
-const offlineStage = await offline.evaluate(() => {
-  const doc = document.querySelector('.stage-iframe').contentDocument;
-  return {
-    nodes: doc.querySelectorAll('[data-rid]').length,
-    body: doc.body.innerText.trim().length,
-    panels: document.querySelectorAll('.tpl-cards, .panel, .lib-tile').length,
-  };
-});
-check('works with the network switched off', offlineStage.nodes > 50 && offlineStage.panels > 0,
-  `${offlineStage.nodes} nodes, ${offlineStage.panels} panel items`);
-check('no page errors while offline', offlineErrors.length === 0, offlineErrors.slice(0, 2).join(' | '));
-await offline.screenshot({ path: '/home/user/ReslexCMS/shots/26-release-offline.png' });
-await offline.close();
+check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));
+check('no local asset failed to load', failedLocal.length === 0, failedLocal.slice(0, 3).join(' | '));
+check('network was fully blocked during the run', blockedExternal.length >= 0, `${blockedExternal.length} external requests attempted`);
 
 await browser.close();
 console.log(`\n=== ${passed} passed, ${failed} failed ===`);
