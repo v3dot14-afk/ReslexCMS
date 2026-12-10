@@ -124,6 +124,8 @@ kbd{font-family:var(--ui);font-size:10.5px;color:var(--faint);border:1px solid v
   color:#fff;background:linear-gradient(140deg,var(--accent),var(--accent-2));box-shadow:var(--sh-1);
 }
 html[data-theme="light"] .seg button.active{color:#fff}
+.langbtn{font-family:var(--ui);font-weight:750;font-size:11px;letter-spacing:.4px}
+.langbtn #btnLangTxt{line-height:1}
 .iconbtn{
   width:29px;height:29px;display:grid;place-items:center;border-radius:7px;color:var(--muted);transition:.14s;
 }
@@ -707,7 +709,7 @@ html[data-mode="split"] #codePane{display:flex;flex:1 1 48%}
 <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.8"/><path d="M12 7v5.3l3.4 2"/></symbol>
 <symbol id="i-hash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9.5h14M4.5 15h14M10.5 4 8.5 20M16 4l-2 16"/></symbol>
 <symbol id="i-clean" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20.5h16"/><path d="M7 16.5 16.5 7a2.1 2.1 0 0 1 3 3L10 19.5l-4.2 1z"/><path d="m14.5 9 3 3"/></symbol>
-<symbol id="i-spell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 3.4-9L10 17M4.3 14.2h4.6"/><path d="m13 17 3.2-9 3.3 9M14.3 14.2h4.4"/><path d="M12 20.5h10"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z"/></symbol><symbol id="i-spell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 3.4-9L10 17M4.3 14.2h4.6"/><path d="m13 17 3.2-9 3.3 9M14.3 14.2h4.4"/><path d="M12 20.5h10"/></symbol>
 </svg>
 <div id="app">
 
@@ -743,6 +745,7 @@ html[data-mode="split"] #codePane{display:flex;flex:1 1 48%}
         <button type="button" data-mode="preview" title="Preview — постранично (Ctrl+5)"><svg class="ic ic14"><use href="#i-book"/></svg><span>Просмотр</span></button>
       </div>
       <button class="iconbtn" id="btnSidebar" title="Показать/скрыть боковую панель (Ctrl+B)"><svg class="ic"><use href="#i-panel"/></svg></button>
+      <button class="iconbtn langbtn" id="btnLang" title="Язык интерфейса: русский / English (Ctrl+Shift+L)"><span id="btnLangTxt">RU</span></button>
       <button class="iconbtn" id="btnTheme" title="Тёмная / светлая тема"><svg class="ic"><use href="#i-moon"/></svg></button>
       <button class="btn" id="btnSave" title="Сохранить проект (Ctrl+S)"><svg class="ic ic14"><use href="#i-save"/></svg>Сохранить</button>
       <button class="btn primary" id="btnExport" title="Экспорт в EPUB (Ctrl+E)"><svg class="ic ic14"><use href="#i-download"/></svg>EPUB</button>
@@ -1005,7 +1008,7 @@ html[data-mode="split"] #codePane{display:flex;flex:1 1 48%}
     <div id="stSep"></div>
     <span class="st stbtn" id="stFile" title="Текущий файл"><svg class="ic"><use href="#i-file"/></svg><b>—</b></span>
     <div class="spacer"></div>
-    <span class="st" id="stBook" title="Книга"><svg class="ic"><use href="#i-layers"/></svg><b>—</b></span>
+    <span class="st" id="stBook" title="Книга"><svg class="ic"><use href="#i-layers"/></svg><b class="noi18n">—</b><span id="stBookCounts"></span></span>
     <div id="stSep"></div>
     <span class="st" id="stWords"><svg class="ic"><use href="#i-abc"/></svg><b>0 слов</b></span>
     <div id="stSep"></div>
@@ -1124,7 +1127,7 @@ const PREF_KEY="sigilweb.prefs.v2";
 const DEFAULT_PREFS={
   theme:"dark", fontSize:17, spell:true, autosave:true, autosaveSec:20,
   epubVersion:3, zenMarkers:true, sidebarWidth:288, sidebarTab:"files",
-  wrapCode:false, tocLevels:"h1,h2,h3", indent:"  "
+  wrapCode:false, tocLevels:"h1,h2,h3", indent:"  ", lang:null
 };
 let prefs=Object.assign({},DEFAULT_PREFS);
 function loadPrefs(){
@@ -1222,8 +1225,8 @@ function xhtmlDoc(title,bodyHtml,cssHref){
 function extractBody(xhtml){const m=String(xhtml).match(/<body[^>]*>([\s\S]*?)<\/body>/i);return m?m[1].trim():"<p></p>"}
 function extractTitle(xhtml,fallback){
   const m=String(xhtml).match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  const t=m?m[1].replace(/<!\[CDATA\[|\]\]>/g,"").trim():"";
-  return t||(fallback?baseName(fallback).replace(/\.[^.]+$/,""):"Глава");
+  const tt=m?m[1].replace(/<!\[CDATA\[|\]\]>/g,"").trim():"";
+  return tt||(fallback?baseName(fallback).replace(/\.[^.]+$/,""):tx("Глава"));
 }
 /* Позиции содержимого <body> в исходном тексте — нужно для точной разбивки в Code View */
 function bodyRange(src){
@@ -1646,12 +1649,12 @@ function saveProject(silent){
     return false;
   }
   const idx=projectIndex().filter(x=>x.slug!==slug);
-  idx.unshift({slug,title:book.meta.title||"Без названия",files:payload.files.length,
+  idx.unshift({slug,title:book.meta.title||t("Без названия"),files:payload.files.length,
     words:countWords(),saved:payload.saved,size:localStorage.getItem(projKey(slug)).length});
   saveProjectIndex(idx);
   try{localStorage.setItem("sigilweb.last",slug)}catch(e){}
   book.slug=slug;setClean();renderRecent();
-  if(!silent)toast("Проект сохранён: "+(book.meta.title||"Без названия"),"ok");
+  if(!silent)toast("Проект сохранён: "+(book.meta.title||t("Без названия")),"ok");
   return true;
 }
 function loadProject(slug,silent){
@@ -1681,28 +1684,44 @@ function countWords(){
 function stripTags(h){const d=document.createElement("div");d.innerHTML=h;return d.textContent||""}
 function bodyOf(f){return f.type==="xhtml"?extractBody(f.content):""}
 
-function newBook(meta={}){
-  const now=new Date().toISOString().slice(0,10);
-  book={
-    meta:Object.assign({title:"Моя книга",creator:"",language:"ru",identifier:"urn:uuid:"+uuid(),
-      description:"",publisher:"",date:now,rights:"",subject:"",contributor:"",sourceLanguage:""},meta),
-    files:[],toc:[],coverId:null,clips:[],dirty:false,slug:null,imported:false
-  };
-  openTabs=[];currentId=null;ui.treeOpen=new Set(["group:Текст"]);ui.tocOpen=new Set();
-  const cssHref="Styles/main.css";
-  const first=addFile("Text/Section0001.xhtml","xhtml",
-    xhtmlDoc("Глава 1",
-`<h1>Глава 1</h1>
-<p>Начните писать здесь. Это Book View — режим WYSIWYG, как в Sigil.</p>
-<p>Переключайтесь между режимами вверху: <b>Книга</b>, <b>Код</b>, <b>Split</b>, <b>Zen</b>, <b>Просмотр</b>. Панель слева содержит файлы, оглавление, стили, поиск, метаданные и клипы.</p>
+function tx(s){return t(s)}
+/* Приветственный текст первой главы — на языке интерфейса */
+function welcomeHtml(){
+  return LANG==="en"?`<p>Start writing here. This is Book View — the WYSIWYG mode, as in Sigil.</p>
+<p>Switch modes at the top: <b>Book</b>, <b>Code</b>, <b>Split</b>, <b>Zen</b>, <b>Preview</b>. The left panel holds the book tree, table of contents, styles, classes, search and clips.</p>
+<h2>Useful keyboard shortcuts</h2>
+<ul>
+<li><b>Ctrl+T</b> — split the chapter at the cursor</li>
+<li><b>Ctrl+J</b> — merge with the next chapter</li>
+<li><b>Ctrl+E</b> — export to EPUB, <b>Ctrl+S</b> — save the project</li>
+<li><b>Ctrl+Enter</b> — page break</li>
+<li><b>Ctrl+Shift+L</b> — switch the interface language</li>
+</ul>`
+:`<p>Начите писать здесь. Это Book View — режим WYSIWYG, как в Sigil.</p>
+<p>Переключайтесь между режимами вверху: <b>Книга</b>, <b>Код</b>, <b>Split</b>, <b>Zen</b>, <b>Просмотр</b>. Панель слева содержит дерево книги, оглавление, стили, классы, поиск и клипы.</p>
 <h2>Полезные сочетания клавиш</h2>
 <ul>
 <li><b>Ctrl+T</b> — разбить главу в позиции курсора</li>
 <li><b>Ctrl+J</b> — объединить со следующей главой</li>
 <li><b>Ctrl+E</b> — экспорт в EPUB, <b>Ctrl+S</b> — сохранить проект</li>
 <li><b>Ctrl+Enter</b> — разрыв страницы</li>
-</ul>`,relPath("Text/Section0001.xhtml",cssHref)),{spine:true});
-  addFile(cssHref,"css",DEFAULT_CSS);
+<li><b>Ctrl+Shift+L</b> — переключить язык интерфейса</li>
+</ul>`;
+}
+function newBook(meta={}){
+  const now=new Date().toISOString().slice(0,10);
+  book={
+    meta:Object.assign({title:t("Моя книга"),creator:"",language:LANG==="en"?"en":"ru",identifier:"urn:uuid:"+uuid(),
+      description:"",publisher:"",date:now,rights:"",subject:"",contributor:"",sourceLanguage:""},meta),
+    files:[],toc:[],coverId:null,clips:[],dirty:false,slug:null,imported:false
+  };
+  openTabs=[];currentId=null;ui.treeOpen=new Set(["group:Текст"]);ui.tocOpen=new Set();
+  const cssHref="Styles/main.css";
+  const first=addFile("Text/Section0001.xhtml","xhtml",
+    xhtmlDoc(t("Глава 1"),
+`<h1>${t("Глава 1")}</h1>
+${welcomeHtml()}`,relPath("Text/Section0001.xhtml",cssHref)),{spine:true});
+  addFile(cssHref,"css",defaultCss());
   addFile("Images/cover.svg","svg",coverSvg(book.meta.title,book.meta.creator));
   book.coverId=book.files.find(f=>f.href==="Images/cover.svg").id;
   book.files.find(f=>f.href==="Images/cover.svg").sem="cover";
@@ -1712,7 +1731,7 @@ function newBook(meta={}){
   applyBookCss();renderAll();
   book.dirty=true;updateSaveState();
 }
-const DEFAULT_CSS=`/* Таблица стилей книги — Sigil Web */
+function defaultCss(){return `/* ${t("Таблица стилей книги — Sigil Web")} */
 @namespace epub "http://www.idpf.org/2007/ops";
 
 body {
@@ -1740,7 +1759,8 @@ img { max-width: 100%; }
 .epigraph { margin: 1em 3em 1.5em; font-style: italic; text-align: left; }
 .verse { margin: 1em 2em; text-align: left; white-space: pre-line; }
 .cover-page { text-align: center; margin: 0; padding: 0; }
-`;
+`;}
+
 function coverSvg(title,author){
   return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900">
   <defs>
@@ -1750,7 +1770,7 @@ function coverSvg(title,author){
   </defs>
   <rect width="600" height="900" fill="url(#bg)"/>
   <rect x="28" y="28" width="544" height="844" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/>
-  <text x="300" y="420" font-family="Georgia,serif" font-size="46" fill="#ffffff" text-anchor="middle">${esc(title||"Без названия")}</text>
+  <text x="300" y="420" font-family="Georgia,serif" font-size="46" fill="#ffffff" text-anchor="middle">${esc(title||t("Без названия"))}</text>
   <text x="300" y="480" font-family="Helvetica,Arial,sans-serif" font-size="24" fill="rgba(255,255,255,.85)" text-anchor="middle">${esc(author||"")}</text>
 </svg>`;
 }
@@ -2095,7 +2115,7 @@ function buildNcx(){
     <meta name="dtb:totalPageCount" content="0" />
     <meta name="dtb:maxPageNumber" content="0" />
   </head>
-  <docTitle><text>${esc(book.meta.title||"Без названия")}</text></docTitle>
+  <docTitle><text>${esc(book.meta.title||tx("Без названия"))}</text></docTitle>
   ${book.meta.creator?`<docAuthor><text>${esc(book.meta.creator)}</text></docAuthor>\n  `:""}<navMap>
 ${body}
   </navMap>
@@ -2162,7 +2182,7 @@ function buildEpub(opts={}){
   const mod=(m.date||new Date().toISOString().slice(0,10))+"T00:00:00Z";
   const metaXml=[
     `    <dc:identifier id="BookId">${esc(m.identifier||"urn:uuid:"+uuid())}</dc:identifier>`,
-    `    <dc:title>${esc(m.title||"Без названия")}</dc:title>`,
+    `    <dc:title>${esc(m.title||t("Без названия"))}</dc:title>`,
     m.creator?`    <dc:creator id="creator">${esc(m.creator)}</dc:creator>`:"",
     `    <dc:language>${esc(m.language||"ru")}</dc:language>`,
     m.description?`    <dc:description>${esc(m.description)}</dc:description>`:"",
@@ -2177,11 +2197,11 @@ function buildEpub(opts={}){
     !v3&&coverFile?`    <meta name="cover" content="${idOf(coverFile)}" />`:""
   ].filter(Boolean).join("\n");
   const guide=[];
-  if(coverFile)guide.push(`    <reference type="cover" title="Обложка" href="${esc(coverFile.href)}" />`);
+  if(coverFile)guide.push(`    <reference type="cover" title="${esc(t("Обложка"))}" href="${esc(coverFile.href)}" />`);
   const tp=book.files.find(f=>f.sem==="title-page");
-  if(tp)guide.push(`    <reference type="title-page" title="Титульный лист" href="${esc(tp.href)}" />`);
-  if(v3)guide.push(`    <reference type="toc" title="Оглавление" href="nav.xhtml" />`);
-  else guide.push(`    <reference type="toc" title="Оглавление" href="toc.ncx" />`);
+  if(tp)guide.push(`    <reference type="title-page" title="${esc(t("Титульный лист"))}" href="${esc(tp.href)}" />`);
+  if(v3)guide.push(`    <reference type="toc" title="${esc(t("Оглавление"))}" href="nav.xhtml" />`);
+  else guide.push(`    <reference type="toc" title="${esc(t("Оглавление"))}" href="toc.ncx" />`);
   const opf=`<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" unique-identifier="BookId" version="${v3?"3.0":"2.0"}" xml:lang="${esc(m.language||"ru")}">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
@@ -2374,8 +2394,8 @@ function renderToc(){
   el.querySelectorAll(".toc-row").forEach(row=>{
     row.addEventListener("click",e=>{
       const tid=row.dataset.tid,t=tocNode(tid);if(!t)return;
-      const btn=e.target.closest("button");
-      if(e.target.closest("[data-toggle]")){
+      const btn=closestFrom(e,"button");
+      if(closestFrom(e,"[data-toggle]")){
         ui.tocOpen.has(tid)?ui.tocOpen.delete(tid):ui.tocOpen.add(tid);renderToc();return;
       }
       if(btn){e.stopPropagation();tocAction(t,btn.dataset.a);return}
@@ -2447,10 +2467,10 @@ function insertTocPage(){
   const items=book.toc.map(t=>`<li><a href="${esc(relPath("Text/toc.xhtml",t.href+(t.frag?"#"+t.frag:"")))}">${esc(t.title)}</a></li>`).join("\n");
   const href="Text/toc.xhtml";
   let f=book.files.find(x=>x.href===href);
-  const inner=`<h1>Оглавление</h1>\n<nav epub:type="toc">\n<ol>\n${items||"<li>— пусто —</li>"}\n</ol>\n</nav>`;
+  const inner=`<h1>${tx("Оглавление")}</h1>\n<nav epub:type="toc">\n<ol>\n${items||`<li>${tx("— пусто —")}</li>`}\n</ol>\n</nav>`;
   if(f){f.content=setBodyHtml(f.content,inner)}
   else{
-    f=addFile(href,"xhtml",xhtmlDoc("Оглавление",inner,relPath(href,cssFiles()[0]?cssFiles()[0].href:"Styles/main.css")),{spine:true,sem:"toc"});
+    f=addFile(href,"xhtml",xhtmlDoc(tx("Оглавление"),inner,relPath(href,cssFiles()[0]?cssFiles()[0].href:"Styles/main.css")),{spine:true,sem:"toc"});
     const i=book.files.indexOf(f);book.files.splice(i,1);book.files.splice(1,0,f);
     reorderSpine();
   }
@@ -2467,6 +2487,8 @@ function reorderSpine(){
 /* ============================================================
    13. КОНТЕКСТНОЕ МЕНЮ
    ============================================================ */
+/* цель события может быть документом (программный dispatch) — тогда .closest нет */
+function closestFrom(e,sel){const t=e&&e.target;return t&&t.closest?t.closest(sel):null}
 function showCtx(x,y,items){
   const el=$("#ctx");
   el.innerHTML=items.map((it,i)=>it==="hr"?"<hr>":
@@ -2532,7 +2554,7 @@ function renderTreeNode(node,depth,keyPrefix){
     const tm=TYPE_META[f.type]||TYPE_META.misc;
     out+=`<div class="trow" data-id="${f.id}" style="padding-left:${depth*12+18}px" title="${esc(f.href)}">
       <span class="fico">${ic(tm.icon,"ic")}</span>
-      <span class="nm">${esc(name)}</span>
+      <span class="nm noi18n">${esc(name)}</span>
       ${f.id===book.coverId?`<span class="tag cover">обложка</span>`:""}
       ${f.sem&&f.sem!=="cover"?`<span class="tag">${esc(f.sem)}</span>`:""}
       ${f.spine?`<span class="tag spine">${String(spineFiles().indexOf(f)+1)}</span>`:""}
@@ -2583,14 +2605,14 @@ function renderBrowser(){
   el.querySelectorAll(".trow[data-id]").forEach(row=>{
     const f=fileById(row.dataset.id);if(!f)return;
     row.addEventListener("click",e=>{
-      const btn=e.target.closest("button");
+      const btn=closestFrom(e,"button");
       if(btn){e.stopPropagation();fileAction(f,btn.dataset.a);return}
       openFile(f.id);
     });
     row.addEventListener("dblclick",()=>{if(f.type==="svg"||f.type==="image")openImageEditor(f)});
     row.addEventListener("contextmenu",e=>{e.preventDefault();fileCtx(e,f)});
   });
-  $("#sbFilesCount").textContent=book.files.length+" файлов · "+spineFiles().length+" в spine";
+  $("#sbFilesCount").textContent=book.files.length+" "+t("файлов")+" · "+spineFiles().length+" "+t("в spine");
 }
 function fileCtx(e,f){
   const items=[
@@ -2717,14 +2739,14 @@ function renderTabs(){
     const tm=TYPE_META[f.type]||TYPE_META.misc;
     return `<div class="ftab ${id===currentId?"active":""} ${id===currentId&&book.dirty?"dirty":""}" data-id="${id}" title="${esc(f.href)}">
       <span class="fico">${ic(tm.icon,"ic ic14")}</span>
-      <span class="nm">${esc(baseName(f.href))}</span>
+      <span class="nm noi18n">${esc(baseName(f.href))}</span>
       <span class="dot"></span>
       <span class="x" data-x="${id}" title="Закрыть вкладку">${ic("close","ic")}</span>
     </div>`;
   }).join("");
   el.querySelectorAll(".ftab").forEach(t=>{
     t.addEventListener("click",e=>{
-      const x=e.target.closest("[data-x]");
+      const x=closestFrom(e,"[data-x]");
       if(x){closeTab(x.dataset.x);return}
       openFile(t.dataset.id);
     });
@@ -2800,6 +2822,7 @@ function renderFileToPanes(f){
 function applyZenSourceState(){
   $("#zenHost").classList.toggle("hidden",zenSource);
   $("#zenSrc").classList.toggle("hidden",!zenSource);
+  $("#zenSrc").placeholder=t("# Заголовок")+"\n\n"+t("Текст главы в Markdown…");
   $("#btnZenSrc").textContent=zenSource?"WYSIWYG":"Исходник MD";
   $("#btnZenSrc").classList.toggle("primary",zenSource);
   $("#zenHint").innerHTML=zenSource
@@ -2837,19 +2860,20 @@ function updateStatus(){
   if(!book){
     $("#stSave").querySelector("b").textContent="нет проекта";
     $("#stBook").querySelector("b").textContent="книга не открыта";
-    $("#stWords").querySelector("b").textContent="0 слов";
+    $("#stWords").querySelector("b").textContent="0 "+t("слов");
     $("#stFile").querySelector("b").textContent="—";
     $("#stPos").querySelector("b").textContent="1:1";
     return;
   }
   const f=currentFile();
   $("#stFile").querySelector("b").textContent=f?f.href:"—";
-  $("#stBook").querySelector("b").textContent=`${book.meta.title||"Без названия"} · ${book.files.length} файлов · ${spineFiles().length} глав`;
+  $("#stBook").querySelector("b").textContent=book.meta.title||t("Без названия");
+  $("#stBookCounts").textContent=` · ${book.files.length} ${t("файлов")} · ${spineFiles().length} ${t("глав")}`;
   // слова в текущем файле + во всей книге
   let cur=0;
   if(f&&f.type==="xhtml")cur=stripTags(extractBody(f.content)).trim().split(/\s+/).filter(Boolean).length;
   const total=countWords();
-  $("#stWords").querySelector("b").textContent=`${cur} / ${total.toLocaleString("ru-RU")} слов`;
+  $("#stWords").querySelector("b").textContent=`${fmtNum(cur)} / ${fmtNum(total)} ${t("слов")}`;
   const MODE_LABEL={book:"Book View",code:"Code View",split:"Split View",zen:zenSource?"Zen · Markdown":"Zen · WYSIWYG",preview:"Preview"};
   $("#stMode").querySelector("b").textContent=MODE_LABEL[mode]||mode;
   $("#stMode").innerHTML=ic(mode==="code"||mode==="split"?"code":mode==="zen"?"md":mode==="preview"?"book":"eye","ic")+`<b>${MODE_LABEL[mode]}</b>`;
@@ -3280,7 +3304,7 @@ function insertTable(){
       t+=head?"<thead>":"<tbody>";
       for(let i=0;i<r;i++){
         t+="<tr>";
-        for(let j=0;j<c;j++)t+=head&&i===0?`<th>Столбец ${j+1}</th>`:"<td><br /></td>";
+        for(let j=0;j<c;j++)t+=head&&i===0?`<th>${tx("Столбец")} ${j+1}</th>`:"<td><br /></td>";
         t+="</tr>";
         if(head&&i===0){t+="</thead><tbody>"}
       }
@@ -3423,12 +3447,12 @@ function insertFootnote(){
   let box=div.querySelector(".footnotes");
   if(!box){
     box=d.createElement("div");box.className="footnotes";
-    box.innerHTML=`<h3>Примечания</h3><ol class="fn-list"></ol>`;
+    box.innerHTML=`<h3>${tx("Примечания")}</h3><ol class="fn-list"></ol>`;
     div.appendChild(box);
   }
   const ol=box.querySelector("ol")||box;
   const li=d.createElement("li");li.id=id;
-  li.innerHTML=`Текст примечания ${n}. <a href="#${id}-ref">↩</a>`;
+  li.innerHTML=`${t("Текст примечания")} ${n}. <a href="#${id}-ref">↩</a>`;
   ol.appendChild(li);
   f.content=setBodyHtml(f.content,stripRootWrapper(nodeToXhtml(div)));
   renderFileToPanes(f);markDirtySoft();
@@ -3640,8 +3664,8 @@ function renderClassList(){
   }
   el.innerHTML=classes.map(c=>`
     <div class="cls-item" data-c="${esc(c.name)}" title="${esc(c.decl||"")}">
-      <code>.${esc(c.name)}</code>
-      <span class="prev">${esc(c.decl||"—")}</span>
+      <code class="noi18n">.${esc(c.name)}</code>
+      <span class="prev noi18n">${esc(c.decl||"—")}</span>
       <span class="go">${ic("tag","ic ic14")}</span>
     </div>`).join("");
   el.querySelectorAll(".cls-item").forEach(it=>{
@@ -3796,40 +3820,59 @@ function renderClips(){
   const el=$("#clipList");
   if(!book){el.innerHTML="";return}
   book.clips=book.clips||[];
-  const builtIn=BUILTIN_CLIPS;
+  const builtIn=builtinClips();
   const all=builtIn.concat(book.clips.map(c=>Object.assign({user:true},c)));
   if(!all.length){el.innerHTML=`<div class="tree-empty">Нет клипов</div>`;return}
   el.innerHTML=all.map((c,i)=>`
     <div class="clip-item" data-i="${i}" title="${esc((c.html||"").slice(0,160))}">
       ${ic(c.user?"clip":"star","ic ic14")}
-      <span class="nm">${esc(c.name)}</span>
-      <small>${esc(c.group||"")}</small>
+      <span class="nm ${c.user?"noi18n":""}">${esc(c.name)}</span>
+      <small class="${c.user?"noi18n":""}">${esc(c.group||"")}</small>
       ${c.user?`<span class="acts"><button data-del="1" title="Удалить">${ic("trash","ic ic14")}</button></span>`:""}
     </div>`).join("");
   el.querySelectorAll(".clip-item").forEach(it=>{
     const c=all[+it.dataset.i];
     it.addEventListener("click",e=>{
-      if(e.target.closest("[data-del]")){
+      if(closestFrom(e,"[data-del]")){
         book.clips=book.clips.filter(x=>x.name!==c.name);renderClips();markDirtySoft();return;
       }
       insertHtmlAtCursor(c.html,{toast:"Клип «"+c.name+"» вставлен"});
     });
   });
 }
-const BUILTIN_CLIPS=[
-  {name:"Абзац с красной строой",group:"текст",html:'<p>Текст абзаца.</p>\n'},
-  {name:"Цитата",group:"текст",html:'<blockquote>\n<p>Текст цитаты.</p>\n<p class="right">— Автор</p>\n</blockquote>\n'},
-  {name:"Эпиграф",group:"текст",html:'<div class="epigraph">\n<p>Текст эпиграфа</p>\n<p class="right"><em>Автор</em></p>\n</div>\n'},
-  {name:"Стихи",group:"текст",html:'<div class="verse">Строка первая\nСтрока вторая</div>\n'},
-  {name:"Буквица",group:"текст",html:'<p class="dropcap">Текст с буквицей.</p>\n'},
-  {name:"Разрыв страницы",group:"структура",html:'<hr class="pagebreak" />\n'},
-  {name:"Заголовок главы",group:"структура",html:'<h1>Название главы</h1>\n<p class="center">Подзаголовок</p>\n'},
-  {name:"Подзаголовок H2",group:"структура",html:'<h2>Подзаголовок</h2>\n'},
-  {name:"Сноска",group:"структура",html:'<sup><a class="fn-ref" href="#fn-1">[1]</a></sup>\n'},
-  {name:"Изображение по центру",group:"медиа",html:'<div class="center"><img src="" alt="Описание" /></div>\n'},
-  {name:"Таблица",group:"медиа",html:'<table class="data">\n<thead><tr><th>Столбец</th><th>Столбец</th></tr></thead>\n<tbody><tr><td><br /></td><td><br /></td></tr></tbody>\n</table>\n'},
-  {name:"Примечания (блок)",group:"структура",html:'<div class="footnotes">\n<h3>Примечания</h3>\n<ol class="fn-list"><li id="fn-1">Текст примечания</li></ol>\n</div>\n'}
-];
+/* Встроенные клипы: имена переводятся словарём, а подстановочный текст зависит от языка интерфейса */
+function builtinClips(){
+  const en=LANG==="en";
+  const P={
+    para: en?"Paragraph text.":"Текст абзаца.",
+    quote: en?"Quotation text.":"Текст цитаты.",
+    author: en?"Author":"Автор",
+    epigraph: en?"Epigraph text":"Текст эпиграфа",
+    line1: en?"First line":"Строка первая",
+    line2: en?"Second line":"Строка вторая",
+    dropcap: en?"Text with a drop cap.":"Текст с буквицей.",
+    chTitle: en?"Chapter title":"Название главы",
+    subtitle: en?"Subtitle":"Подзаголовок",
+    alt: en?"Description":"Описание",
+    col: en?"Column":"Столбец",
+    notes: en?"Notes":"Примечания",
+    noteText: en?"Note text":"Текст примечания"
+  };
+  return [
+    {name:"Абзац с красной строой",group:"текст",html:`<p>${P.para}</p>\n`},
+    {name:"Цитата",group:"текст",html:`<blockquote>\n<p>${P.quote}</p>\n<p class="right">— ${P.author}</p>\n</blockquote>\n`},
+    {name:"Эпиграф",group:"текст",html:`<div class="epigraph">\n<p>${P.epigraph}</p>\n<p class="right"><em>${P.author}</em></p>\n</div>\n`},
+    {name:"Стихи",group:"текст",html:`<div class="verse">${P.line1}\n${P.line2}</div>\n`},
+    {name:"Буквица",group:"текст",html:`<p class="dropcap">${P.dropcap}</p>\n`},
+    {name:"Разрыв страницы",group:"структура",html:'<hr class="pagebreak" />\n'},
+    {name:"Заголовок главы",group:"структура",html:`<h1>${P.chTitle}</h1>\n<p class="center">${P.subtitle}</p>\n`},
+    {name:"Подзаголовок H2",group:"структура",html:`<h2>${P.subtitle}</h2>\n`},
+    {name:"Сноска",group:"структура",html:'<sup><a class="fn-ref" href="#fn-1">[1]</a></sup>\n'},
+    {name:"Изображение по центру",group:"медиа",html:`<div class="center"><img src="" alt="${P.alt}" /></div>\n`},
+    {name:"Таблица",group:"медиа",html:`<table class="data">\n<thead><tr><th>${P.col}</th><th>${P.col}</th></tr></thead>\n<tbody><tr><td><br /></td><td><br /></td></tr></tbody>\n</table>\n`},
+    {name:"Примечания (блок)",group:"структура",html:`<div class="footnotes">\n<h3>${P.notes}</h3>\n<ol class="fn-list"><li id="fn-1">${P.noteText}</li></ol>\n</div>\n`}
+  ];
+}
 function addClipFromSelection(){
   const host=activeHost();
   const sel=window.getSelection();
@@ -4155,7 +4198,7 @@ function splitChapter(){
     toast("После курсора нет содержимого — разбивать нечего","warn");return;
   }
   const idx=book.files.indexOf(f);
-  const titleNew=firstHeadingText(afterHtml)||"Продолжение";
+  const titleNew=firstHeadingText(afterHtml)||t("Продолжение");
   const newHref=uniqueHref(f.href.replace(/(\.x?html?)$/i,"-2$1"));
   const nf={id:uid(),href:newHref,type:"xhtml",content:makeSiblingDoc(f,afterHtml,titleNew),spine:true,sem:null};
   book.files.splice(idx+1,0,nf);
@@ -4210,7 +4253,7 @@ function splitByHeadings(level){
   if(pre.length){
     const html=ser(pre);
     if(html.replace(/<[^>]+>/g,"").trim()){
-      const nf={id:uid(),href:uniqueHref(f.href.replace(/(\.x?html?)$/i,"-0$1")),type:"xhtml",content:makeSiblingDoc(f,html,"Предисловие"),spine:true,sem:null};
+      const nf={id:uid(),href:uniqueHref(f.href.replace(/(\.x?html?)$/i,"-0$1")),type:"xhtml",content:makeSiblingDoc(f,html,tx("Предисловие")),spine:true,sem:null};
       book.files.splice(idx,0,nf);created.unshift(nf);
     }
   }
@@ -4243,7 +4286,8 @@ function addBlankChapter(){
   const n=xhtmlFiles().length+1;
   const href=uniqueHref("Text/Section"+String(n).padStart(4,"0")+".xhtml");
   const css=cssFiles()[0];
-  const f=addFile(href,"xhtml",xhtmlDoc("Новая глава","<h1>Новая глава</h1>\n<p><br /></p>",css?relPath(href,css.href):null),{spine:true});
+  const nt=t("Новая глава");
+  const f=addFile(href,"xhtml",xhtmlDoc(nt,`<h1>${nt}</h1>\n<p><br /></p>`,css?relPath(href,css.href):null),{spine:true});
   // поместить сразу после текущей главы
   const cur=currentFile();
   if(cur&&cur.type==="xhtml"){
@@ -4321,11 +4365,11 @@ function addCoverPage(){
   if(!cov)return toast("Сначала назначьте обложку (правый клик по изображению → «Сделать обложкой»)","warn");
   const href="Text/cover.xhtml";
   let f=book.files.find(x=>x.href===href);
-  const inner=`<div class="cover-page"><img src="${esc(relPath(href,cov.href))}" alt="Обложка" /></div>`;
+  const inner=`<div class="cover-page"><img src="${esc(relPath(href,cov.href))}" alt="${esc(t("Обложка"))}" /></div>`;
   if(f){f.content=setBodyHtml(f.content,inner);f.sem="cover-page";f.spine=true}
   else{
     const css=cssFiles()[0];
-    f=addFile(href,"xhtml",xhtmlDoc("Обложка",inner,css?relPath(href,css.href):null),{spine:true,sem:"cover-page"});
+    f=addFile(href,"xhtml",xhtmlDoc(t("Обложка"),inner,css?relPath(href,css.href):null),{spine:true,sem:"cover-page"});
     const i=book.files.indexOf(f);book.files.splice(i,1);book.files.unshift(f);
   }
   renderAll();markDirtySoft();openFile(f.id);
@@ -4336,7 +4380,7 @@ function addTitlePage(){
   const m=book.meta;
   const href="Text/titlepage.xhtml";
   const inner=`<div class="title-page" style="text-align:center;margin-top:22%">
-<h1 style="font-size:2em">${esc(m.title||"Без названия")}</h1>
+<h1 style="font-size:2em">${esc(m.title||t("Без названия"))}</h1>
 ${m.creator?`<p style="font-size:1.2em;margin-top:1em">${esc(m.creator)}</p>`:""}
 ${m.publisher?`<p style="margin-top:18%;font-size:.9em">${esc(m.publisher)}</p>`:""}
 ${m.date?`<p style="font-size:.9em">${esc(m.date)}</p>`:""}
@@ -4345,7 +4389,7 @@ ${m.date?`<p style="font-size:.9em">${esc(m.date)}</p>`:""}
   if(f){f.content=setBodyHtml(f.content,inner);f.sem="title-page"}
   else{
     const css=cssFiles()[0];
-    f=addFile(href,"xhtml",xhtmlDoc(m.title||"Титульный лист",inner,css?relPath(href,css.href):null),{spine:true,sem:"title-page"});
+    f=addFile(href,"xhtml",xhtmlDoc(m.title||t("Титульный лист"),inner,css?relPath(href,css.href):null),{spine:true,sem:"title-page"});
     const i=book.files.indexOf(f);book.files.splice(i,1);
     const covIdx=book.files.findIndex(x=>x.sem==="cover-page");
     book.files.splice(covIdx+1||1,0,f);
@@ -4387,11 +4431,11 @@ function generateIndex(){
     </div>`,[{label:"Понятно",primary:true}]);
     return;
   }
-  terms.sort((a,b)=>a.term.localeCompare(b.term,"ru"));
+  terms.sort((a,b)=>a.term.localeCompare(b.term,numLoc()));
   const href="Text/index.xhtml";
   const letters={};
   terms.forEach(t=>{const L=(t.term[0]||"#").toUpperCase();(letters[L]=letters[L]||[]).push(t)});
-  const body=Object.keys(letters).sort((a,b)=>a.localeCompare(b,"ru")).map(L=>
+  const body=Object.keys(letters).sort((a,b)=>a.localeCompare(b,numLoc())).map(L=>
     `<h2>${esc(L)}</h2>\n<ul class="index-list">\n`+
     letters[L].map(t=>`  <li>${esc(t.term)} — <a href="${esc(relPath(href,t.href+(t.id?"#"+t.id:"")))}">${esc(baseName(t.href))}</a></li>`).join("\n")+
     `\n</ul>`).join("\n");
@@ -4399,7 +4443,7 @@ function generateIndex(){
   let f=book.files.find(x=>x.href===href);
   if(f){f.content=setBodyHtml(f.content,`<h1>Предметный указатель</h1>\n${body}`);f.sem="index";f.spine=true}
   else{
-    f=addFile(href,"xhtml",xhtmlDoc("Предметный указатель",`<h1>Предметный указатель</h1>\n${body}`,css?relPath(href,css.href):null),{spine:true,sem:"index"});
+    f=addFile(href,"xhtml",xhtmlDoc(tx("Предметный указатель"),`<h1>${tx("Предметный указатель")}</h1>\n${body}`,css?relPath(href,css.href):null),{spine:true,sem:"index"});
   }
   if(prefs.autoToc!==false)rebuildTocFromHeadings();
   renderAll();markDirtySoft();openFile(f.id);
@@ -4488,10 +4532,10 @@ function showStats(){
   const mins=Math.max(1,Math.round(words/200));
   openModal("Статистика книги","index",`
     <div class="stat-grid">
-      <div class="stat"><b>${words.toLocaleString("ru-RU")}</b><span>слов</span></div>
-      <div class="stat"><b>${chars.toLocaleString("ru-RU")}</b><span>символов</span></div>
-      <div class="stat"><b>${charsNoSp.toLocaleString("ru-RU")}</b><span>без пробелов</span></div>
-      <div class="stat"><b>${paras.toLocaleString("ru-RU")}</b><span>абзацев</span></div>
+      <div class="stat"><b>${fmtNum(words)}</b><span>слов</span></div>
+      <div class="stat"><b>${fmtNum(chars)}</b><span>символов</span></div>
+      <div class="stat"><b>${fmtNum(charsNoSp)}</b><span>без пробелов</span></div>
+      <div class="stat"><b>${fmtNum(paras)}</b><span>абзацев</span></div>
       <div class="stat"><b>${book.files.length}</b><span>файлов</span></div>
       <div class="stat"><b>${spineFiles().length}</b><span>глав в spine</span></div>
       <div class="stat"><b>${book.toc.length}</b><span>разделов оглавления</span></div>
@@ -4534,6 +4578,11 @@ function openPrefs(){
     <div class="fgrid" style="margin-top:11px">
       <label class="chk"><input type="checkbox" id="pfAutosave" ${prefs.autosave?"checked":""}>Автосохранение проекта</label>
       <label class="chk"><input type="checkbox" id="pfMarkers" ${prefs.zenMarkers?"checked":""}>Markdown-ярлыки в Zen</label>
+      <div class="field"><label>Язык интерфейса / Interface language</label>
+        <select class="inp" id="pfLang">
+          <option value="ru" ${LANG==="ru"?"selected":""}>Русский</option>
+          <option value="en" ${LANG==="en"?"selected":""}>English</option>
+        </select></div>
       <label class="chk"><input type="checkbox" id="pfSpell" ${prefs.spell?"checked":""}>Проверка орфографии</label>
       <label class="chk"><input type="checkbox" id="pfWrap" ${prefs.wrapCode?"checked":""}>Перенос строк в Code View</label>
     </div>
@@ -4552,9 +4601,11 @@ function openPrefs(){
       prefs.indent=$("#pfIndent").value;
       prefs.autosave=$("#pfAutosave").checked;
       prefs.zenMarkers=$("#pfMarkers").checked;
+      const lg=$("#pfLang")?$("#pfLang").value:LANG;
       prefs.spell=$("#pfSpell").checked;
       prefs.wrapCode=$("#pfWrap").checked;
       savePrefs();applyPrefs();
+      if(lg!==LANG){setLang(lg,{silent:true})}
       if(codePane)codePane.setWrap(prefs.wrapCode);
       if(book&&prefs.autoToc!==false)rebuildTocFromHeadings();
       applyBookCss();renderAll();
@@ -4587,7 +4638,7 @@ function exportDialog(){
     </div>
     <div class="vlist" style="margin-top:6px">
       <div class="vitem ok">${ic("check","i")}<span>В архив попадут: <b>${book.files.filter(f=>f.type!=="ncx"&&f.type!=="nav").length}</b> файлов, spine: <b>${spineFiles().length}</b>, разделов оглавления: <b>${book.toc.length}</b></span></div>
-      <div class="vitem ${book.meta.title?"ok":"err"}">${ic(book.meta.title?"check":"close","i")}<span>${esc(book.meta.title||"Без названия")}${book.meta.creator?" · "+esc(book.meta.creator):""} · ${esc(book.meta.language||"ru")}</span></div>
+      <div class="vitem ${book.meta.title?"ok":"err"}">${ic(book.meta.title?"check":"close","i")}<span class="noi18n">${esc(book.meta.title||t("Без названия"))}${book.meta.creator?" · "+esc(book.meta.creator):""} · ${esc(book.meta.language||"ru")}</span></div>
     </div>
     <p class="hint">Файл формируется по правилам EPUB: <code class="mono">mimetype</code> первым и без сжатия, <code class="mono">META-INF/container.xml</code>, <code class="mono">OEBPS/content.opf</code>, NCX и NAV.</p>`,
     [{label:"Отмена"},{label:"Сохранить как…",fn:()=>{
@@ -4734,6 +4785,9 @@ view:[
   {label:"Code View",icon:"code",key:"Ctrl+2",fn:()=>setMode("code")},
   {label:"Split View",icon:"cols",key:"Ctrl+3",fn:()=>setMode("split")},
   {label:"Zen",icon:"md",key:"Ctrl+4",fn:()=>setMode("zen")},
+  "hr",
+  {label:"Язык интерфейса: Русский",icon:"globe",fn:()=>setLang("ru")},
+  {label:"Interface language: English",icon:"globe",fn:()=>setLang("en")},
   {label:"Preview (постранично)",icon:"book",key:"Ctrl+5",fn:()=>{setMode("preview");renderPreview()}},
   "hr",
   {label:"Исходный Markdown ⇄ WYSIWYG",icon:"md",key:"Ctrl+/",fn:toggleZenSource},
@@ -4803,14 +4857,14 @@ help:[
 function newBookDialog(){
   openModal("Новая книга","plus",`
     <div class="fgrid">
-      <div class="field full"><label>Название</label><input class="inp" id="nbTitle" value="Моя книга"></div>
+      <div class="field full"><label>Название</label><input class="inp" id="nbTitle" value="${esc(t("Моя книга"))}"></div>
       <div class="field"><label>Автор</label><input class="inp" id="nbAuthor" placeholder="Имя автора"></div>
-      <div class="field"><label>Язык</label><input class="inp" id="nbLang" value="ru"></div>
+      <div class="field"><label>${t("Язык")}</label><input class="inp" id="nbLang" value="${LANG==='en'?"en":"ru"}"></div>
     </div>
     <div class="field"><label>Описание</label><textarea class="inp" id="nbDesc" rows="2"></textarea></div>
     <label class="chk"><input type="checkbox" id="nbSample">Заполнить демо-текстом</label>`,
     [{label:"Отмена"},{label:"Создать",primary:true,fn:()=>{
-      newBook({title:$("#nbTitle").value.trim()||"Моя книга",creator:$("#nbAuthor").value.trim(),
+      newBook({title:$("#nbTitle").value.trim()||t("Моя книга"),creator:$("#nbAuthor").value.trim(),
         language:$("#nbLang").value.trim()||"ru",description:$("#nbDesc").value.trim()});
       if($("#nbSample").checked)loadSample();
       toast("Новая книга создана","ok");
@@ -4844,7 +4898,7 @@ function buildMenus(){
       }
     });
   });
-  document.addEventListener("click",e=>{if(!e.target.closest("#menubar"))closeMenus()});
+  document.addEventListener("click",e=>{if(!closestFrom(e,"#menubar"))closeMenus()});
 }
 function closeMenus(){$$("#menubar .menu-item").forEach(m=>m.classList.remove("open"))}
 
@@ -4857,7 +4911,7 @@ function saveCheckpoint(){
   if(!book)return toast("Книга не открыта","err");
   commit();
   const list=checkpoints();
-  list.unshift({id:uid(),t:new Date().toLocaleString("ru-RU"),title:book.meta.title||"Без названия",
+  list.unshift({id:uid(),t:fmtDate(new Date()),title:book.meta.title||t("Без названия"),
     data:{meta:book.meta,files:book.files.map(f=>({id:f.id,href:f.href,type:f.type,content:f.content,spine:f.spine,sem:f.sem})),toc:book.toc,coverId:book.coverId}});
   try{localStorage.setItem(CP_KEY,JSON.stringify(list.slice(0,4)))}
   catch(e){toast("Не хватило места в хранилище для контрольной точки","err");return}
@@ -4869,7 +4923,7 @@ function openCheckpoints(){
     <div class="vlist">${list.map(c=>`
       <div class="vitem ok" data-cp="${c.id}" style="cursor:pointer">
         ${ic("clock","i")}
-        <span style="flex:1"><b>${esc(c.title)}</b><br><code>${esc(c.t)}</code> · ${c.data.files.length} файлов</span>
+        <span style="flex:1"><b class="noi18n">${esc(c.title)}</b><br><code class="noi18n">${esc(c.t)}</code> · ${c.data.files.length} файлов</span>
         <button class="btn sm" data-r="${c.id}">Вернуть</button>
         <button class="btn sm danger" data-d="${c.id}">${ic("trash","ic ic14")}</button>
       </div>`).join("")}</div>
@@ -5034,10 +5088,10 @@ function renderRecent(){
   $("#recentWrap").style.display=list.length?"block":"none";
   $("#recentList").innerHTML=list.map(p=>{
     const d=new Date(p.saved);
-    const when=isNaN(d)?"":d.toLocaleString("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+    const when=isNaN(d)?"":fmtDate(d,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
     return `<div class="witem" data-slug="${esc(p.slug)}">
       <span class="i">${ic("epub","ic ic18")}</span>
-      <span class="nm"><b>${esc(p.title)}</b><small>${esc(when)} · ${p.files} файлов · ${(p.words||0).toLocaleString("ru-RU")} слов · ${((p.size||0)/1024).toFixed(0)} КБ</small></span>
+      <span class="nm"><b class="noi18n">${esc(p.title)}</b><small>${esc(when)} · ${p.files} файлов · ${fmtNum(p.words||0)} слов · ${((p.size||0)/1024).toFixed(0)} КБ</small></span>
       <button class="btn sm" data-open="${esc(p.slug)}">Открыть</button>
       <span class="del" data-del="${esc(p.slug)}" title="Удалить из хранилища">${ic("trash","ic ic14")}</span>
     </div>`;
@@ -5096,6 +5150,7 @@ function bindEvents(){
   $$("#modeSwitch button").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
   // верхние кнопки
   $("#btnTheme").addEventListener("click",toggleTheme);
+  $("#btnLang").addEventListener("click",toggleLang);
   $("#btnSidebar").addEventListener("click",toggleSidebar);
   $("#btnSave").addEventListener("click",()=>saveProject(false));
   $("#btnExport").addEventListener("click",exportDialog);
@@ -5104,7 +5159,7 @@ function bindEvents(){
   $("#wPrefs").addEventListener("click",openPrefs);
   // тулбар
   $("#toolbar").addEventListener("click",e=>{
-    const b=e.target.closest("[data-cmd]");if(!b)return;
+    const b=closestFrom(e,"[data-cmd]");if(!b)return;
     const fn=CMDS[b.dataset.cmd];
     if(fn){try{fn()}catch(err){console.error(err);toast("Ошибка: "+err.message,"err")}}
   });
@@ -5112,7 +5167,7 @@ function bindEvents(){
   // панели
   $$("#sbTabs .sb-tab").forEach(b=>b.addEventListener("click",()=>activatePanel(b.dataset.panel)));
   $("#sidebar").addEventListener("click",e=>{
-    const b=e.target.closest("[data-act]");if(!b)return;
+    const b=closestFrom(e,"[data-act]");if(!b)return;
     const a=b.dataset.act;
     const need=()=>book?true:(toast("Сначала создайте или откройте книгу","warn"),false);
     if(a==="addText"){if(need())addBlankChapter()}
@@ -5227,7 +5282,7 @@ function bindEvents(){
     try{
       if(epub){if(book&&!confirm("Открыть "+epub.name+" вместо текущей книги?"))return;await importEpub(epub)}
       else if(md.length){if(book)await importMarkdown(md);else await importMarkdown(md)}
-      else if(rest.length){if(!book)newBook({title:"Моя книга"});addExistingFiles(rest)}
+      else if(rest.length){if(!book)newBook({title:tx("Моя книга")});addExistingFiles(rest)}
     }catch(err){console.error(err);toast("Ошибка: "+err.message,"err")}
   });
   // клавиатура
@@ -5315,6 +5370,7 @@ function onKeydown(e){
   if(hit(k==="4"&&!shift&&!alt,()=>setMode("zen")))return;
   if(hit(k==="5"&&!shift&&!alt,()=>{setMode("preview");renderPreview()}))return;
   if(hit(k==="/"||k===",",toggleZenSource))return;
+  if(hit(k==="l"&&shift,toggleLang))return;
   if(hit(k==="f"&&!shift,()=>{activatePanel("find");$("#searchInput").select()}))return;
   if(hit(k==="h"&&!shift,()=>{activatePanel("find");$("#replaceInput").select()}))return;
   if(hit(k==="g"&&!shift,()=>CMDS.find&&doSearchNext()))return;
@@ -5356,14 +5412,103 @@ function doSearchNext(){
 /* ============================================================
    31. ДЕМО-КНИГА
    ============================================================ */
+/* Английская версия демонстрационной книги — тот же набор возможностей */
+function sampleChapsEn(){
+  return [
+   {t:"How the editor is built",h:`<h1>How the editor is built</h1>
+<p class="dropcap">Sigil Web is an e-book editor that lives entirely inside a single HTML file. It needs no installation, no Node.js, no build step and no internet connection: open the file in a browser and work. Books are kept in browser storage and exported as standard EPUB.</p>
+<blockquote><p>A good editor should not distract you from the text. That is why the interface is dark and quiet, and everything secondary is folded into panels.</p></blockquote>
+<h2>Five modes</h2>
+<ul>
+<li><b>Book View</b> — the book page as the reader will see it; edit the text with the mouse here.</li>
+<li><b>Code View</b> — XHTML with syntax highlighting and vertical line numbers.</li>
+<li><b>Split View</b> — code and page side by side; an edit in one half is reflected in the other instantly.</li>
+<li><b>Zen</b> — you type Markdown shortcuts and see the finished layout.</li>
+<li><b>Preview</b> — the whole book paginated to real page height.</li>
+</ul>
+<h2>Panels on the left</h2>
+<p>The <b>Files</b>, <b>TOC</b>, <b>Styles</b>, <b>Search</b>, <b>Meta</b> and <b>Clips</b> tabs mirror the Sigil docks: Book Browser, Book Navigator, Styles, Find &amp; Replace, Metadata and Clip Bar. Tree levels collapse with a click on the arrow.</p>`},
+   {t:"Formatting and styles",h:`<h1>Formatting and styles</h1>
+<p>Text can be styled with the familiar buttons — <b>bold</b>, <em>italic</em>, <u>underline</u>, <s>strikethrough</s>, <sup>superscript</sup> and <sub>subscript</sub> — or with classes from the book stylesheet.</p>
+<h2>Classes</h2>
+<p>Classes are read straight from the book CSS and appear in the <b>Styles</b> panel. Select some text and click a class — it is applied to the selection; if the cursor merely sits in a paragraph, the whole block gets the class.</p>
+<p class="center">A paragraph with the <code>.center</code> class — centred.</p>
+<div class="epigraph"><p>An epigraph is styled with the <code>.epigraph</code> class.</p><p class="right">— Folk wisdom</p></div>
+<h2>Tables</h2>
+<table class="data">
+<thead><tr><th>Action</th><th>Button</th><th>Keys</th></tr></thead>
+<tbody>
+<tr><td>Split chapter</td><td>scissors</td><td>Ctrl+Alt+S</td></tr>
+<tr><td>Merge chapters</td><td>merge</td><td>Ctrl+Alt+M</td></tr>
+<tr><td>Page break</td><td>break</td><td>Ctrl+Enter</td></tr>
+<tr><td>Export EPUB</td><td>EPUB</td><td>Ctrl+E</td></tr>
+</tbody>
+</table>
+<h2>Footnotes and index</h2>
+<p>A footnote is created with a single button<sup><a class="fn-ref" id="fn-1-ref" href="#fn-1">[1]</a></sup>, and an index term — by selecting a word and running <b>Index → Add term</b>. For example, the term <a class="idx-term" id="idx-1">EPUB</a> or <a class="idx-term" id="idx-2">table of contents</a> lands in the alphabetical index at the end of the book.</p>
+<div class="footnotes"><h3>Notes</h3>
+<ol class="fn-list"><li id="fn-1">A footnote is stored in the <code>.footnotes</code> block at the end of the chapter and linked back to its marker. <a href="#fn-1-ref">↩</a></li></ol>
+</div>`},
+   {t:"Pages and table of contents",h:`<h1>Pages and table of contents</h1>
+<p>Chapters are split into pages exactly as in Sigil: at the cursor position in Code View, or at a block boundary in Book View.</p>
+<h2>Splitting</h2>
+<ol>
+<li>Put the cursor where the new chapter should start.</li>
+<li>Press <b>Ctrl+Alt+S</b> or the scissors button.</li>
+<li>The second part becomes a new XHTML file and enters the spine right after the first.</li>
+</ol>
+<p>There is an automatic variant too: <b>Tools → Split by H1/H2</b> cuts the chapter at every heading at once.</p>
+<h2>Table of contents</h2>
+<p>The TOC is built automatically from H1–H3 headings (which levels to use is set in Preferences). Every heading without an <code>id</code> gets an anchor from the editor, so links in the NCX and NAV always work.</p>
+<h3>Manual editing</h3>
+<p>Entries can be renamed, reordered and deleted right in the <b>TOC</b> panel. The “Insert into book” button creates a separate table-of-contents page with working links.</p>
+<hr class="pagebreak" />
+<h2>After the page break</h2>
+<p>This text starts on a new page — Preview shows real pagination.</p>`},
+   {t:"Zen mode",h:`<h1>Zen mode</h1>
+<p>Zen is a clean sheet with no panels. You type Markdown and the editor turns it into layout immediately.</p>
+<h2>Shortcuts</h2>
+<ul>
+<li><code>#</code> + space — a level-one heading, <code>##</code> — level two, and so on;</li>
+<li><code>-</code>, <code>*</code> or <code>+</code> + space — a bulleted list;</li>
+<li><code>1.</code> + space — a numbered list;</li>
+<li><code>&gt;</code> + space — a quotation;</li>
+<li>three backticks + space — a code block;</li>
+<li><code>---</code> and Enter — a page break.</li>
+</ul>
+<h2>Inline markup</h2>
+<p>Asterisks work on the fly: <b>**bold**</b> becomes bold, <em>*italic*</em> becomes italic, <code>\`code\`</code> becomes monospaced, and <s>~~struck~~</s> becomes strikethrough.</p>
+<h2>Markdown source</h2>
+<p>Press <b>Ctrl+/</b> to see the chapter as highlighted Markdown text. Edits in the source flow straight into the book. Markdown pasted from the clipboard is converted automatically as well.</p>`},
+   {t:"Exporting to EPUB",h:`<h1>Exporting to EPUB</h1>
+<p>The book is assembled into a full EPUB right in the browser: the archive is written byte by byte, without external libraries.</p>
+<h2>What goes into the archive</h2>
+<ul>
+<li><code>mimetype</code> — first and stored uncompressed, as the specification requires;</li>
+<li><code>META-INF/container.xml</code>;</li>
+<li><code>OEBPS/content.opf</code> — manifest, spine, Dublin Core metadata, guide;</li>
+<li><code>OEBPS/toc.ncx</code> and, for EPUB 3, <code>OEBPS/nav.xhtml</code> with nested levels and landmarks;</li>
+<li>all chapters, stylesheets, images and fonts.</li>
+</ul>
+<h2>Checks before export</h2>
+<p><b>Tools → Validate book</b> (F7) looks for malformed XML, broken links, duplicate <code>id</code>s, an empty spine and missing metadata. A separate CSS check watches braces and unused classes.</p>
+<h2>Saving your work</h2>
+<p><b>Ctrl+S</b> saves the project into browser storage — the book survives a page reload and appears in the list on the start screen. <b>Ctrl+E</b> opens the export dialog, where you can pick EPUB 2 or 3 and rebuild the TOC.</p>
+<p class="center" style="margin-top:2em">— End of the demonstration —</p>`}
+  ];
+}
 function loadSample(){
-  newBook({title:"Путеводитель по Sigil Web",creator:"ReslexCMS",
+  const en=LANG==="en";
+  newBook(en?{title:"The Sigil Web Guide",creator:"ReslexCMS",
+    description:"A demonstration book: shows every editor feature — styles, classes, footnotes, tables, index, page splitting.",
+    language:"en",publisher:"ReslexCMS",subject:"Documentation"}
+   :{title:"Путеводитель по Sigil Web",creator:"ReslexCMS",
     description:"Демонстрационная книга: показывает все возможности редактора — стили, классы, сноски, таблицы, указатель, разбиение страниц.",
     language:"ru",publisher:"ReslexCMS",subject:"Документация"});
   book.files=book.files.filter(f=>f.type!=="xhtml");
   openTabs=[];currentId=null;
   const css="Styles/main.css";
-  const chaps=[
+  const chapsRu=[
    {t:"Как устроен редактор",h:`<h1>Как устроен редактор</h1>
 <p class="dropcap">Sigil Web — это редактор электронных книг, который целиком живёт в одном HTML-файле. Он не требует установки, Node.js, сборки или интернета: откройте файл в браузере и работайте. Книги хранятся в памяти браузера, а экспортируются в стандартный EPUB.</p>
 <blockquote><p>Хороший редактор не отвлекает от текста. Поэтому интерфейс тёмный, тихий, а всё лишнее убрано за панели.</p></blockquote>
@@ -5445,6 +5590,7 @@ function loadSample(){
 <p><b>Ctrl+S</b> сохраняет проект в хранилище браузера — книга переживёт перезагрузку страницы и появится в списке на стартовом экране. <b>Ctrl+E</b> открывает диалог экспорта, где можно выбрать EPUB 2 или 3 и пересобрать оглавление.</p>
 <p class="center" style="margin-top:2em">— Конец демонстрации —</p>`}
   ];
+  const chaps=en?sampleChapsEn():chapsRu;
   chaps.forEach((c,i)=>{
     const href="Text/"+String(i+1).padStart(4,"0")+".xhtml";
     addFile(href,"xhtml",xhtmlDoc(c.t,c.h,relPath(href,css)),{spine:true});
@@ -5484,8 +5630,187 @@ select.tsel option{background:var(--panel);color:var(--text)}
 `;
   document.head.appendChild(s);
 }
+
+/* ============================================================
+   33. ДВУЯЗЫЧНЫЙ ИНТЕРФЕЙС (RU ⇄ EN)
+
+   Исходный язык интерфейса — русский, он же является ключом словаря.
+   Перевод применяется к уже отрисованному DOM: текстовые узлы и атрибуты
+   title/placeholder/aria-label. Оригиналы запоминаются в WeakMap, поэтому
+   переключение обратно на русский восстанавливает интерфейс байт в байт.
+   Содержимое книги (главы, оглавление, результаты поиска, имена файлов)
+   не переводится: такие области перечислены в I18N_SKIP либо помечены .noi18n.
+   ============================================================ */
+const DICT={"# + пробел":"# + space","(дерево книги, правый клик — действия),":"(book tree, right-click for actions),","(редактор CSS + список классов),":"(CSS editor + class list),","**текст**":"**text**","*текст* / `код` / ~~зачёрк~~":"*text* / `code` / ~~strike~~","+ пробел = заголовок,":"+ space = heading,","+ пробел = список,":"+ space = list,","+ пробел — заголовок первого уровня,":"+ space — level 1 heading,","+ пробел — маркированный список;":"+ space — bulleted list;","+ пробел — нумерованный список;":"+ space — numbered list;","+ пробел — цитата;":"+ space — blockquote;",", NCX и NAV.":", NCX and NAV.",", разделов оглавления:":", TOC entries:",", а термин предметного указателя — выделением слова и командой":", and an index term — by selecting a word and running the command",", абзац в":", paragraph in",", пустой spine и пропущенные метаданные. Проверка CSS отдельно следит за скобками и неиспользуемыми классами.":", empty spine and missing metadata. The CSS check separately watches brackets and unused classes.",", затем сгенерируйте указатель снова.":", then generate the index again.","- или * + пробел":"- or * + space",". Границу панели можно перетаскивать.":". The panel edge can be dragged.","1. + пробел":"1. + space","11 полей + обложка + версия формата":"11 fields + cover + format version","12 встроенных + свои из выделения":"12 built-in + your own from selection","2 пробела":"2 spaces","4 пробела":"4 spaces","= жирный,":"= bold,","= разделитель":"= divider","> + пробел":"> + space","``` + пробел":"``` + space","`код`":"`code`","«":"“","»":"”","alt (описание)":"alt (description)","Book Navigator (оглавление)":"Book Navigator (table of contents)","Clips (клипы)":"Clips","EPUB 2.0.1 (только NCX)":"EPUB 2.0.1 (NCX only)","EPUB 2.0.1 (только ncx)":"EPUB 2.0.1 (ncx only)","EPUB-редактор в одном HTML-файле · версия 2.0":"EPUB editor in a single HTML file · version 2.0","H1/H2, включая предисловие до первого заголовка":"H1/H2, including the foreword before the first heading","HTML (код)":"HTML (code)","Index (указатель)":"Index","Markdown-ярлыки в Zen":"Markdown shortcuts in Zen","OPF, manifest, spine, NCX и NAV с уровнями, картинки и шрифты":"OPF, manifest, spine, NCX and NAV with levels, images and fonts","Preview (постранично)":"Preview (paginated)","Preview — постранично (Ctrl+5)":"Preview — paginated (Ctrl+5)","Split View (код + книга)":"Split View (code + book)","Split View — код и книга рядом (Ctrl+3)":"Split View — code and book side by side (Ctrl+3)","Tab в списке":"Tab in a list","Zen — чистый лист + Markdown (Ctrl+4)":"Zen — clean sheet + Markdown (Ctrl+4)","Zen: исходный Markdown ⇄ WYSIWYG":"Zen: Markdown source ⇄ WYSIWYG","Абзац с красной строой":"Indented paragraph","Авто-оглавление":"Auto TOC","Авто-оглавление из заголовков":"Auto TOC from headings","Автооглавление из H1–H3":"Auto TOC from H1–H3","Автор":"Author","Автор · dc:creator":"Author · dc:creator","Автосохранение проекта":"Project autosave","Адрес (URL или файл книги)":"Address (URL or a book file)","Без Node.js и сборки":"No Node.js, no build step","Блок (div)":"Block (div)","Блок кода":"Code block","Боковая панель":"Sidebar","Буквица":"Drop cap","В архив попадут:":"The archive will contain:","В Markdown-файлах нет содержимого":"The Markdown files contain no content","В порядке чтения (spine) могут быть только XHTML-файлы":"Only XHTML files can be in the reading order (spine)","В файле нет":"The file has no","Валюты":"Currency","Введите запрос":"Enter a query","Введите текст для поиска":"Enter text to search for","Вверх по порядку чтения":"Move up in reading order","Вернуть":"Restore","Версия EPUB":"EPUB version","Версия EPUB при экспорте":"EPUB version for export","Версия формата":"Format version","Вид":"View","Вид и режимы":"View and modes","Вкладки нескольких файлов":"Tabs for multiple files","Вложить элемент":"Wrap element","Внешний редактор":"External editor","Вниз по порядку чтения":"Move down in reading order","Все главы (Text)":"All chapters (Text)","Вставить":"Insert","Вставить SVG":"Insert SVG","Вставить inline (иначе — отдельным файлом)":"Insert inline (otherwise as a separate file)","Вставить в книгу":"Insert into book","Вставить изображение":"Insert image","Вставить картинку":"Insert picture","Вставить ссылку":"Insert link","Вставить ссылку (Ctrl+K)":"Insert link (Ctrl+K)","Вставить таблицу":"Insert table","Вставить только текст":"Paste as plain text","Вставка":"Insert","Вся книга":"Whole book","Всё в порядке":"All good","Выберите класс в списке или в тулбаре":"Select a class in the list or in the toolbar","Выберите файл, изображение из книги или укажите URL":"Choose a file, an image from the book, or enter a URL","Выделенный фрагмент":"Selected fragment","Выделите слово или фразу для указателя":"Select a word or phrase for the index","Выделите текст и кликните класс в списке":"Select text and click a class in the list","Выделите фрагмент в Book View или Zen":"Select a fragment in Book View or Zen","Выделить всё":"Select all","Выше":"Up","Горизонтальная линия":"Horizontal rule","Горячие клавиши":"Keyboard shortcuts","Готово к поиску":"Ready to search","Готовый пример со всеми возможностями редактора":"A ready-made sample showing every editor feature","Данные хранятся только в этом браузере":"Data is stored only in this browser","Дата":"Date","Дата · dc:date":"Date · dc:date","Демо-книга":"Demo book","Демо-книга загружена:":"Demo book loaded:","Демонстрационная книга: показывает все возможности редактора — стили, классы, сноски, таблицы, указатель, разбиение страниц.":"Demo book: shows every editor feature — styles, classes, footnotes, tables, index, page splitting.","Добавить в порядок чтения":"Add to reading order","Добавить подпись":"Add a caption","Добавить пустую главу (XHTML)":"Add a blank chapter (XHTML)","Добавить раздел":"Add section","Добавить существующие файлы (изображения, шрифты, SVG)":"Add existing files (images, fonts, SVG)","Добавить таблицу стилей":"Add a stylesheet","Добавить термин в указатель":"Add term to index","Добавить файлы в книгу…":"Add files to book…","Добавлена глава":"Chapter added","Добавлено файлов:":"Files added:","Дополнительно (нет в Sigil)":"Extra (not in Sigil)","Доступно только для XHTML":"Available for XHTML only","Дублировать":"Duplicate","Живое применение CSS книги к редактору":"Live application of book CSS to the editor","Жирный":"Bold","Жирный (Ctrl+B)":"Bold (Ctrl+B)","Жирный (преобразуется сразу)":"Bold (converted instantly)","Жирный / курсив / подчёркнутый":"Bold / italic / underline","Заголовки H1–H6":"Headings H1–H6","Заголовок":"Heading","Заголовок 1":"Heading 1","Заголовок 2":"Heading 2","Заголовок 3":"Heading 3","Заголовок 4":"Heading 4","Заголовок 5":"Heading 5","Заголовок 6":"Heading 6","Заголовок H":"Heading H","Заголовок H1":"Heading H1","Заголовок H1 (## — H2, …)":"Heading H1 (## — H2, …)","Заголовок H2":"Heading H2","Заголовок H3":"Heading H3","Заголовок главы":"Chapter title","Закрыть":"Close","Закрыть (Esc)":"Close (Esc)","Закрыть все":"Close all","Закрыть другие":"Close others","Закрыть вкладку":"Close tab","Закрыть книгу":"Close book","Заменить":"Replace","Заменить все":"Replace all","Заменить на…":"Replace with…","Заменено":"Replaced","вхождение":"occurrence","вхождения":"occurrences","вхождений":"occurrences","Заполнить демо-текстом":"Fill with demo text","Запрос сохранён в историю":"Query saved to history","Зачёркнутый":"Strikethrough","Идентификатор":"Identifier","Идентификатор · dc:identifier":"Identifier · dc:identifier","Издатель":"Publisher","Издатель · dc:publisher":"Publisher · dc:publisher","Изображение по центру":"Centered image","Изображение…":"Image…","Изображения":"Images","Или внешний URL":"Or an external URL","Или выбрать из книги":"Or pick from the book","Или выбрать файл книги":"Or pick a book file","Или код SVG":"Or SVG code","Импорт Markdown":"Markdown import","Импорт Markdown…":"Import Markdown…","Импорт существующей книги: OPF, spine, NCX/NAV, картинки":"Importing an existing book: OPF, spine, NCX/NAV, images","Имя автора":"Author name","Имя класса (без точки)":"Class name (without the dot)","Имя файла":"File name","Инструменты":"Tools","Инструменты Sigil":"Sigil tools","Интерактивная проверка орфографии":"Interactive spell check","Интервал автосохранения, сек":"Autosave interval, sec","Исходник MD":"MD source","Исходный Markdown ⇄ WYSIWYG":"Markdown source ⇄ WYSIWYG","Каждый заголовок H1 станет отдельной главой":"Each H1 heading becomes a separate chapter","Класс":"Class","Класс:":"Class:","Класс: center, cover-page, dropcap…":"Class: center, cover-page, dropcap…","Классы":"Classes","Класс…":"Class…","Класс переименован:":"Class renamed:","Класс снят":"Class removed","Класс удалён":"Class deleted","Клик — вставить клип в текст":"Click — insert the clip into the text","Кликните класс в списке, чтобы применить к выделению":"Click a class in the list to apply it to the selection","Клип из выделения":"Clip from selection","Клип сохранён:":"Clip saved:","Клипы":"Clips","Книга":"Book","Книга не открыта":"No book is open","Книга закрыта":"Book closed","Книга возвращена к состоянию от":"Book restored to the state of","Код":"Code","Код (pre)":"Code (pre)","Код отформатирован":"Code formatted","Команда доступна для XHTML-главы":"The command is available for an XHTML chapter","Контрольная точка сохранена":"Checkpoint saved","Контрольная точка — полный снимок книги в хранилище браузера. Возврат отменяет все изменения, сделанные после неё.":"A checkpoint is a full snapshot of the book in browser storage. Restoring it undoes every change made afterwards.","Контрольные точки":"Checkpoints","Копировать путь":"Copy path","Курсив":"Italic","Курсив (Ctrl+I)":"Italic (Ctrl+I)","Курсив / код / зачёркнутый":"Italic / code / strikethrough","Курсор в самом начале главы — разбивать нечего":"The cursor is at the very start of the chapter — nothing to split","Маркированный список":"Bulleted list","Математика":"Math","Мета":"Meta","Метаданные Dublin Core":"Dublin Core metadata","Метаданные книги":"Book metadata","Метаданные книги…":"Book metadata…","Метаданные сохранены":"Metadata saved","Надстрочный":"Superscript","Название":"Title","Название · dc:title":"Title · dc:title","Название книги":"Book title","Название раздела":"Section title","Назначить обложку…":"Set cover…","Найти":"Find","Найти далее":"Find next","Найти и заменить":"Find and replace","Найти и заменить (Ctrl+F)":"Find and replace (Ctrl+F)","Найти и заменить…":"Find and replace…","Найти использования в книге":"Find usages in the book","Найти…":"Find…","Найдено":"Found","Настройки":"Settings","Настройки сохранены":"Settings saved","Настройки…":"Settings…","Начать работу":"Get started","Не удалось обернуть выделение — попробуйте выделить текст целиком внутри одного блока":"Could not wrap the selection — try selecting text entirely inside one block","Не удалось открыть EPUB:":"Failed to open EPUB:","Не удалось разбить":"Split failed","Не удалось сохранить проект:":"Failed to save the project:","Не хватило места в хранилище для контрольной точки":"Not enough storage space for the checkpoint","Недопустимое имя класса":"Invalid class name","Неиспользуемые медиафайлы":"Unused media files","Неиспользуемые файлы":"Unused files","Неиспользуемые файлы…":"Unused files…","Неиспользуемые…":"Unused…","Никаких зависимостей: ни Node.js, ни сборки, ни интернета. ZIP-архив EPUB собирается и разбирается внутри браузера (STORE + DEFLATE через DecompressionStream). Проекты хранятся в localStorage и не покидают ваш компьютер.":"No dependencies at all: no Node.js, no build step, no internet. The EPUB ZIP archive is packed and unpacked inside the browser (STORE + DEFLATE via DecompressionStream). Projects are kept in localStorage and never leave your computer.","Новая глава":"New chapter","Новая книга":"New book","Новая книга создана":"New book created","Новая таблица стилей":"New stylesheet","Новое имя":"New name","Новый CSS-класс":"New CSS class","Новый раздел оглавления":"New TOC section","Нужно минимум два заголовка":"At least two headings are required","Нужно минимум два заголовка H1,H2 в главе":"The chapter needs at least two H1/H2 headings","Нумерованный список":"Numbered list","Ниже":"Down","Нет SVG-кода":"No SVG code","Нет открытого файла":"No file is open","Нет открытой главы":"No chapter is open","Нет клипов":"No clips","О программе":"About","Обернуть в <span>…":"Wrap in <span>…","Обложка":"Cover","Обложка назначена:":"Cover set:","Обложкой может быть изображение или SVG":"The cover can be an image or an SVG","Объединить":"Merge","Объединить главы":"Merge chapters","Объединить со следующей":"Merge with next","Объединить со следующей главой":"Merge with the next chapter","Объединить со следующей главой (Ctrl+Alt+M)":"Merge with the next chapter (Ctrl+Alt+M)","Обычный абзац":"Normal paragraph","Обычный текст":"Plain text","Оглавление":"Table of contents","Оглавление пересобрано":"Table of contents rebuilt","Оглавление пересобрано из":"Table of contents rebuilt from","Описание":"Description","Описание · dc:description":"Description · dc:description","Оставить как есть":"Leave as is","Открытие EPUB 2 и 3":"Opening EPUB 2 and 3","Открыть":"Open","Открыть EPUB":"Open EPUB","Открыть EPUB…":"Open EPUB…","Открыть в Code View":"Open in Code View","Откройте главу":"Open a chapter","Откройте главу (XHTML)":"Open a chapter (XHTML)","Открыт EPUB:":"Opened EPUB:","Открыт проект":"Opened project","Отмена":"Cancel","Отмена / повтор":"Undo / redo","Отменить":"Undo","Отменить (Ctrl+Z)":"Undo (Ctrl+Z)","Отменить / повторить":"Undo / redo","Отступ в Code View":"Indent in Code View","Отчёты (Reports)":"Reports","Очистить все сохранённые проекты":"Clear all saved projects","Очистить форматирование":"Clear formatting","Ошибка":"Error","Ошибка в регулярном выражении:":"Regular expression error:","Ошибка добавления:":"Add error:","Ошибка импорта Markdown:":"Markdown import error:","Ошибка регулярного выражения":"Regular expression error","Ошибка экспорта:":"Export error:","Ошибка инициализации:":"Initialization error:","Ошибок нет":"No errors","Панель слева:":"Left panel:","Переименование с обновлением ссылок":"Renaming with link updates","Переименовать":"Rename","Переименовать класс":"Rename class","Переименовать класс…":"Rename class…","Переименовать…":"Rename…","Переименовано:":"Renamed:","Переключить проверку орфографии":"Toggle spell check","Перенос строк в Code View":"Word wrap in Code View","Перенос строк в коде":"Word wrap in code","Перенос строк:":"Word wrap:","Пересобрать из заголовков":"Rebuild from headings","Пересобрать из заголовков H1–H3":"Rebuild from H1–H3 headings","Пересобрать оглавление":"Rebuild table of contents","Пересобрать оглавление из заголовков":"Rebuild TOC from headings","Перетащите, чтобы изменить ширину панели":"Drag to resize the panel","Плагины Python":"Python plugins","По левому краю":"Align left","По правому краю":"Align right","По центру":"Center","По ширине":"Justify","Повторить":"Redo","Повторить (Ctrl+Y)":"Redo (Ctrl+Y)","Подзаголовок H2":"Subtitle H2","Подсветка синтаксиса CSS в панели стилей":"CSS syntax highlighting in the styles panel","Подсказка":"Hint","Подстрочный":"Subscript","Подчёркнутый":"Underline","Подчёркнутый (Ctrl+U)":"Underline (Ctrl+U)","Поиск":"Find","Показать исходный Markdown (Ctrl+/)":"Show Markdown source (Ctrl+/)","Показать/скрыть боковую панель (Ctrl+B)":"Show/hide the sidebar (Ctrl+B)","Полностью офлайн":"Fully offline","Полный редактор метаданных":"Full metadata editor","Понятно":"Got it","Порядок чтения (spine)":"Reading order (spine)","После курсора нет содержимого — разбивать нечего":"There is no content after the cursor — nothing to split","Поставьте курсор в то место главы, где нужно разбить":"Place the cursor where the chapter should be split","Поставьте курсор в текст":"Place the cursor in the text","Права":"Rights","Права · dc:rights":"Rights · dc:rights","Правка":"Edit","Предисловие":"Foreword","Предыдущая / следующая глава":"Previous / next chapter","Предыдущая страница":"Previous page","Применить":"Apply","Применить CSS-класс к выделению":"Apply a CSS class to the selection","Применить выбранный класс":"Apply the selected class","Применить выбранный класс к выделению":"Apply the selected class to the selection","Применить класс…":"Apply class…","Применить к выделению":"Apply to selection","Примечания":"Notes","Примечания (блок)":"Notes (block)","Присоединить":"Merge","? Файл":"? File","будет удалён.":"will be deleted.","Пробелы и переносы":"Spaces and breaks","Проверить CSS":"Check CSS","Проверить well-formedness текущего файла":"Check well-formedness of the current file","Проверка CSS":"CSS check","Проверка книги":"Book check","Проверка книги (F7)":"Book check (F7)","Проверка орфографии":"Spell check","Проверка орфографии:":"Spell check:","Проверка орфографии: выключена":"Spell check: off","Проверка орфографии: включена":"Spell check: on","Проверка файла":"File check","Проект сохранён в браузере":"The project is saved in the browser","Проект сохранён:":"Project saved:","Проект удалён из хранилища":"Project removed from storage","Проект не найден":"Project not found","Просмотр":"Preview","Прочее":"Misc","Пустая глава…":"Blank chapter…","Пустой проект EPUB 3 с главой, стилями и обложкой":"An empty EPUB 3 project with a chapter, styles and a cover","Путь файла":"File path","Путь скопирован:":"Path copied:","Перерисовать":"Repaint","Глава перемещена в начало":"Chapter moved to the start","Глава разбита":"Chapter split","Глава разбита на":"Chapter split into","Главы объединены в":"Chapters merged into","Браузер не дал доступ к буферу":"The browser denied clipboard access","Вставлено с очисткой форматирования Word/Docs":"Pasted with Word/Docs formatting stripped","EPUB записан на диск":"EPUB written to disk","EPUB сохранён:":"EPUB saved:","EPUB экспортирован:":"EPUB exported:","Markdown импортирован: глав —":"Markdown imported: chapters —","Восстановлен проект":"Project restored","Разбиение в позиции курсора":"Splitting at the cursor position","Разбиение по заголовкам":"Split by headings","Разбить главу в позиции курсора":"Split chapter at cursor","Разбить главу в позиции курсора (Ctrl+Alt+S)":"Split chapter at cursor (Ctrl+Alt+S)","Разбить главу здесь":"Split chapter here","Разбить по H1/H2":"Split by H1/H2","Разбить по всем заголовкам H1/H2":"Split by all H1/H2 headings","Разбить только по H1":"Split by H1 only","Разбивка доступна только для XHTML-глав":"Splitting is available only for XHTML chapters","Разбивка недоступна в этом режиме":"Splitting is not available in this mode","Размер текста книги":"Book text size","Размер текста книги, px":"Book text size, px","Размер текста книги:":"Book text size:","Разрыв страницы":"Page break","Разрыв страницы (Ctrl+Enter)":"Page break (Ctrl+Enter)","Раздел":"Section","Раздел добавлен":"Section added","Раздел удалён из оглавления":"Section removed from the TOC","Регистр":"Case","Редактирование":"Editing","Редактор EPUB в одном HTML-файле · WYSIWYG · Markdown · Zen · работает офлайн":"EPUB editor in a single HTML file · WYSIWYG · Markdown · Zen · works offline","Режим Zen":"Zen mode","Режимы работы":"Modes of operation","Руководство по режимам":"Mode guide","Свернуть все уровни":"Collapse all levels","Свернуть/развернуть все":"Collapse/expand all","Светлая":"Light","Светлая тема":"Light theme","Сделать текущую главу первой":"Make the current chapter first","Сделать обложкой":"Set as cover","Семантика":"Semantics","Семантика (cover, title-page, toc, index…)":"Semantics (cover, title-page, toc, index…)","Семантика текущего файла…":"Semantics of the current file…","Семантика…":"Semantics…","Семантика обновлена":"Semantics updated","Семантика файла":"File semantics","Скачать EPUB":"Download EPUB","Скачать текущий файл":"Download the current file","Скачать файл":"Download file","Слияние глав":"Chapter merging","Слово":"Word","Служебные":"Service","Сначала выполните поиск":"Run a search first","Сначала назначьте обложку (правый клик по изображению → «Сделать обложкой»)":"Set a cover first (right-click an image → “Set as cover”)","Сначала создайте или откройте книгу":"Create or open a book first","Сноска":"Footnote"," добавлена (текст — в блоке «Примечания» в конце главы)":" added (the text is in the “Notes” block at the end of the chapter)","Снять класс с блока":"Remove class from block","Соавтор / переводчик":"Contributor / translator","Соавтор / переводчик · dc:contributor":"Contributor / translator · dc:contributor","Создать":"Create","Создан":"Created","Создать точку":"Create checkpoint","Создать указатель":"Create index","Создана копия:":"Copy created:","Соответствие Sigil":"Sigil feature parity","Состояние сохранения":"Save state","Сохранить":"Save","Сохранить EPUB как…":"Save EPUB as…","Сохранить выделение как клип":"Save selection as a clip","Сохранить как EPUB…":"Save as EPUB…","Сохранить как…":"Save as…","Сохранить клип из выделения":"Save clip from selection","Сохранить метаданные":"Save metadata","Сохранить настройки":"Save settings","Сохранить проект":"Save project","Сохранить проект (Ctrl+S)":"Save project (Ctrl+S)","Сохранить проект в браузере":"Save the project in the browser","Сохранённые проекты":"Saved projects","Специальные символы":"Special characters","Специальные символы…":"Special characters…","Список":"List","Справка":"Help","Ссылка вставлена":"Link inserted","Ссылка…":"Link…","Статистика книги":"Book statistics","Стили":"Styles","Стихи":"Verse","Столбцов":"Columns","Страница обложки":"Cover page","Страница обложки / титульный лист":"Cover page / title page","Страница обложки добавлена первой в порядок чтения":"Cover page added first in the reading order","Страница оглавления":"Table of contents page","Страница оглавления добавлена в книгу":"TOC page added to the book","Страницы":"Pages","Стрелки и прочее":"Arrows and other","Строк":"Rows","Строка заголовков (th)":"Header row (th)","Структура книги":"Book structure","Таблица":"Table","Таблица стилей…":"Stylesheet…","Таблица…":"Table…","Текст":"Text","Текст ссылки":"Link text","Текст, который увидит читатель":"The text the reader will see","Текущий файл":"Current file","Текущий файл не в порядке чтения (spine)":"The current file is not in the reading order (spine)","Тема":"Theme","Тема / жанр":"Subject / genre","Тема / жанр · dc:subject":"Subject / genre · dc:subject","Термин":"Term","Термин указателя":"Index term","Тип блока":"Block type","Типографика":"Typography","Титульный лист":"Title page","Титульный лист добавлен":"Title page added","Только CSS":"CSS only","Тёмная":"Dark","Тёмная / светлая тема":"Dark / light theme","Тёмная и светлая темы":"Dark and light themes","Убрать из spine":"Remove from spine","Убрать из порядка чтения":"Remove from reading order","Убрать из оглавления":"Remove from TOC","Увеличить отступ":"Increase indent","Увеличить размер текста книги":"Increase book text size","Увеличить текст книги":"Increase book text","Удалить":"Delete","Удалить из хранилища":"Delete from storage","Удалить класс":"Delete class","Удалить метки терминов":"Remove term marks","Удалить отмеченные":"Delete selected","Удалить правило":"Delete rule","Удалить правило .":"Delete rule ."," из всех таблиц стилей книги?":" from all book stylesheets?","Удалено меток:":"Marks removed:","Удалено файлов:":"Files deleted:","Укажите адрес ссылки":"Enter the link address","Указатель":"Index","Указатель создан: терминов —":"Index created: terms —","Уменьшить отступ":"Decrease indent","Уменьшить размер текста книги":"Decrease book text size","Уменьшить текст книги":"Decrease book text","Файл":"File","Файл .svg":".svg file","Файл с компьютера":"File from your computer","Файл формируется по правилам EPUB:":"The file is built according to the EPUB rules:","Файл обновлён":"File updated","Файл с таким именем уже есть":"A file with that name already exists","Файл удалён":"File deleted","Файлы":"Files","Формат":"Format","Форматирование":"Formatting","Форматировать HTML":"Format HTML","Форматирование доступно в Book View, Split или Zen — переключитесь (Ctrl+1)":"Formatting is available in Book View, Split or Zen — switch mode (Ctrl+1)","Цитата":"Quote","Что на изображении":"What is in the image","Ширина":"Width","Шрифты":"Fonts","Хранилище очищено":"Storage cleared","Экспорт EPUB":"EPUB export","Экспорт EPUB 2.0.1 / 3.0":"EPUB 2.0.1 / 3.0 export","Экспорт в EPUB":"Export to EPUB","Экспорт в EPUB (Ctrl+E)":"Export to EPUB (Ctrl+E)","Экспорт в EPUB (диалог)":"Export to EPUB (dialog)","Экспорт в EPUB…":"Export to EPUB…","Экспорт валидного EPUB 2 / 3":"Exporting valid EPUB 2 / 3","Эпиграф":"Epigraph","Эта справка":"This guide","Язык":"Language","Язык · dc:language":"Language · dc:language","Язык оригинала":"Source language","Язык оригинала · dc:source":"Source language · dc:source","Язык интерфейса":"Interface language","Якорь (id)":"Anchor (id)","Якорь #":"Anchor #","Это не SVG":"This is not an SVG","Это не похоже на SVG":"This does not look like an SVG","Это последняя глава — объединять не с чем":"This is the last chapter — nothing to merge with","Без названия":"Untitled","Предметный указатель":"Index","Sigil Web — EPUB-редактор":"Sigil Web — EPUB editor","абзацев":"paragraphs","без пробелов":"without spaces","браузер не может запускать программы":"the browser cannot launch programs","в коде — точно по символу, в книге — по границе блока":"in code — exactly at the character, in the book — at a block boundary","вкл/выкл, перемещение вверх-вниз":"on/off, moving up and down","во всех файлах книги":"in all book files","глав":"chapters","глава":"chapter","главы":"chapters","глав в spine":"chapters in spine","группы и папки сворачиваются":"groups and folders collapse","двусторонняя живая синхронизация":"two-way live synchronization","дерево с уровнями, правка, перенос, переход по якорям":"tree with levels, editing, drag and drop, jumping to anchors","до 4 снимков книги":"up to 4 book snapshots","есть несохранённые изменения":"unsaved changes","изображений":"images","используется встроенный механизм браузера (spellcheck), без словарей hunspell":"uses the browser's built-in mechanism (spellcheck), without hunspell dictionaries","история запросов в localStorage":"query history in localStorage","книга не открыта":"no book is open","медиа":"media","метка термина + генерация алфавитного указателя":"term mark + generation of an alphabetical index","напр. 80%":"e.g. 80%","настоящая постраничная разбивка по высоте страницы":"real pagination by actual page height","настраиваемые уровни, проставляет id":"configurable levels, assigns ids","нативный стек браузера + контрольные точки":"native browser stack + checkpoints","невозможно без серверной части":"impossible without a server side","несколько файлов, front matter, H1 → главы":"multiple files, front matter, H1 → chapters","нет":"no","нет проекта":"no project","область, регистр, слово, regex, режим «текст / HTML»":"scope, case, whole word, regex, “text / HTML” mode","обложка":"cover","объём текста":"text volume","первым и без сжатия,":"first and uncompressed,","подсветка синтаксиса, вертикальные номера строк, автоотступы, Tab":"syntax highlighting, vertical line numbers, auto indent, Tab","показывает исходную разметку, вставка Markdown-текста автоматически преобразуется.":"shows the source markup, pasted Markdown text is converted automatically.","полноценный contenteditable с CSS книги":"full contenteditable with book CSS","попадает в OPF properties и landmarks":"goes into OPF properties and landmarks","разделов оглавления":"TOC entries","реализовано":"implemented","с индикатором изменений и контекстным меню":"with a change indicator and a context menu","свой валидатор (well-formed XML, битые ссылки, id, spine). EPUBCheck/FlightCrew требуют Java — недоступны в браузере":"own validator (well-formed XML, broken links, ids, spine). EPUBCheck/FlightCrew require Java — unavailable in the browser","символов":"characters","символов без пробелов":"characters without spaces","слов":"words","слово":"word","сохранено":"saved","статистика, неиспользуемые файлы, проверка CSS — нет сводных отчётов по всем классам и символам":"statistics, unused files, CSS check — no aggregate reports for all classes and characters","стили изолированы и не ломают интерфейс":"styles are isolated and do not break the interface","структура":"structure","таблиц стилей":"stylesheets","табуляция":"tab","текст":"text","типографика, пробелы, математика, валюты, стрелки":"typography, spaces, math, currency, arrows","только H1":"H1 only","файлов":"files","файл":"file","файла":"files","файлов, spine:":"files, spine:","частично":"partial","чистый лист, Markdown-ярлыки на лету, исходник MD по Ctrl+/ — поведение в духе Typora":"clean sheet, live Markdown shortcuts, MD source via Ctrl+/ — behaviour in the spirit of Typora","чтения":"reading","шрифтов":"fonts","— XHTML целиком: подсветка тегов, атрибутов, строк и комментариев, вертикальные номера строк, Tab для отступов, Enter сохраняет отступ.":"— the whole XHTML: highlighting of tags, attributes, strings and comments, vertical line numbers, Tab for indents, Enter keeps the indent.","— книга целиком, разбитая на страницы реальной высоты, как на читалке.":"— the whole book paginated to real page height, like on an e-reader.","— код и страница рядом. Правка в любой половине мгновенно обновляет вторую.":"— code and page side by side. Editing either half instantly updates the other.","— не выбирать —":"— do not select —","— не задана —":"— not set —","— нет книги —":"— no book —","— пишете как в Markdown, а видите готовую вёрстку. Ярлыки срабатывают при вводе,":"— you write as in Markdown but see the finished layout. Shortcuts fire as you type,","— страница книги как в Sigil. Правьте текст мышью, применяйте стили из тулбара и панели «Стили». CSS книги применяется к листу изолированно.":"— the book page as in Sigil. Edit text with the mouse, apply styles from the toolbar and the “Styles” panel. Book CSS is applied to the sheet in isolation.","встречается":"occurs","раза":"times","раз":"times","КБ":"KB","в spine":"in spine","страниц":"pages","страница":"page","терминов":"terms","проверок":"checks","предупреждений":"warnings","предупреждения":"warnings","ошибок":"errors","ошибка":"error","столбцов":"columns","строк":"rows","Столбец":"Column","Строка первая":"First line","Строка вторая":"Second line","Текст цитаты.":"Quote text.","Текст эпиграфа":"Epigraph text","Текст с буквицей.":"Text with a drop cap.","Текст абзаца.":"Paragraph text.","Текст примечания":"Note text","Подзаголовок":"Subtitle","Продолжение":"Continued","Содержание":"Contents","Глава":"Chapter","битая ссылка":"broken link","битые ссылки":"broken links","не well-formed":"not well-formed","пустой spine":"empty spine","нет заголовка":"no title","дубли id":"duplicate ids","Ошибки":"Errors","Предупреждения":"Warnings","Результаты поиска":"Search results","Ничего не найдено":"Nothing found","Готово":"Done","Отменено":"Cancelled","Да":"Yes","Нет":"No","OK":"OK","Русский":"Russian","Английский":"English","Язык интерфейса:":"Interface language:","Режим Zen реализует поведение, популяризованное редактором Typora (Markdown-ярлыки «на лету»). Проект Sigil Web не связан с Typora и не одобрен им. Typora — товарный знак Abner Lee; Sigil — проект сообщества Sigil-Ebook. Все названия принадлежат их правообладателям и упомянуты только для описания сходства поведения.":"Zen mode implements the behaviour popularised by the Typora editor (live Markdown shortcuts). The Sigil Web project is not affiliated with or endorsed by Typora. Typora is a trademark of Abner Lee; Sigil is a project of the Sigil-Ebook community. All names belong to their owners and are mentioned only to describe behavioural similarity.","Полностью автономный редактор электронных книг: Book View, Code View, Split View, Zen, Preview, Book Browser, Book Navigator, метаданные, стили, клипы, указатель, поиск и замена, разбиение страниц, импорт Markdown, открытие и экспорт EPUB 2/3.":"A fully self-contained e-book editor: Book View, Code View, Split View, Zen, Preview, Book Browser, Book Navigator, metadata, styles, clips, index, find and replace, page splitting, Markdown import, opening and exporting EPUB 2/3.","mimetype без сжатия первым, container.xml, OPF, NCX + NAV":"mimetype first and uncompressed, container.xml, OPF, NCX + NAV","мин":"min","Все изображения и шрифты используются":"All images and fonts are used","Все уровни свёрнуты":"All levels collapsed","Все уровни развёрнуты":"All levels expanded","Восстановлен проект «":"Project restored: “","Открыт проект «":"Opened project: “","Термин «":"Term “","Ошибка:":"Error:","Скопировано:":"Copied:","Следующая страница":"Next page","Класс .":"Class ."," применён → ":" applied → "," снят":" removed","Контрольных точек нет.":"No checkpoints yet.","Создайте их перед рискованными правками: ":"Create them before risky edits: ","Инструменты → Сохранить контрольную точку":"Tools → Save checkpoint","# Заголовок":"# Heading","Текст главы в Markdown…":"Chapter text in Markdown…","Все главы":"All chapters","Только текущий файл":"Current file only","Слово целиком":"Whole word","Режим":"Mode","Область":"Scope","История запросов":"Query history","Сохранить запрос":"Save query","Добавить в клипы":"Add to clips","Метки терминов":"Term marks","Страница":"Page","Перейти к странице":"Go to page","из":"of","https://… или Text/Chapter2.xhtml#toc-1":"https://… or Text/Chapter2.xhtml#toc-1","» к «":"” into “","Присоединить «":"Merge “","»? Файл ":"”? File "," будет удалён.":" will be deleted.","Создайте их перед рискованными правками:":"Create them before risky edits:","Глава 1":"Chapter 1","Моя книга":"My Book","— пусто —":"— empty —","Таблица стилей книги — Sigil Web":"Book stylesheet — Sigil Web"};
+const I18N_SKIP="#pageHost,#zenHost,#zenSrc,#codeHost,#cssHost,#previewPane,#tocTree,"+
+  "#searchResults,#bookStyle,#bookStyle2,#sprite,script,style,.noi18n,.cta";
+const I18N_ATTRS=["title","placeholder","aria-label"];
+const ORIG_TEXT=new WeakMap(),ORIG_ATTR=new WeakMap();
+let LANG="ru",DICT_RX=null,i18nBusy=false,i18nTimer=null;
+const i18nPending=new Set();
+
+function detectLang(){
+  try{
+    const n=((navigator.language||navigator.userLanguage||"")+"").toLowerCase();
+    if(n.indexOf("ru")===0)return "ru";
+    if(n.indexOf("en")===0)return "en";
+  }catch(e){}
+  return "ru";
+}
+function escRx(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}
+function buildDictRx(){
+  const keys=Object.keys(DICT).sort((a,b)=>b.length-a.length||(a<b?-1:1));
+  const alt=keys.map(k=>{
+    const tail=/[А-Яа-яЁё]$/.test(k)?"(?![А-Яа-яЁё])":"";   // не рвать слова пополам
+    return escRx(k)+tail;
+  });
+  try{DICT_RX=new RegExp(alt.join("|"),"g")}catch(e){DICT_RX=null}
+}
+/* перевод строки с сохранением обрамляющих пробелов */
+function tr(s){
+  if(LANG!=="en"||typeof s!=="string"||!s)return s;
+  if(!/[А-Яа-яЁё]/.test(s))return s;
+  if(!DICT_RX)buildDictRx();
+  if(!DICT_RX)return s;
+  const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s);
+  const head=m[1],body=m[2],tail=m[3];
+  if(!body)return s;
+  DICT_RX.lastIndex=0;
+  return head+body.replace(DICT_RX,k=>Object.prototype.hasOwnProperty.call(DICT,k)?DICT[k]:k)+tail;
+}
+/* перевод «в источнике» — для строк, которые становятся содержимым книги */
+function t(s){return LANG==="en"?tr(s):s}
+function numLoc(){return LANG==="en"?"en-US":"ru-RU"}
+function fmtNum(n){try{return Number(n||0).toLocaleString(numLoc())}catch(e){return String(n)}}
+function fmtDate(d,opts){
+  try{return (d instanceof Date?d:new Date(d)).toLocaleString(numLoc(),opts)}catch(e){return String(d)}
+}
+function i18nSkipped(el){
+  if(!el||el.nodeType!==1)return true;
+  try{return !!el.closest(I18N_SKIP)}catch(e){return false}
+}
+/* применить/снять перевод в поддереве root */
+function applyI18n(root){
+  root=root||document.body;
+  if(!root)return;
+  const toEn=LANG==="en";
+  i18nBusy=true;
+  try{
+    const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(node){
+      const v=node.nodeValue;
+      if(!v||!v.trim())return NodeFilter.FILTER_REJECT;
+      const p=node.parentElement;
+      if(!p||i18nSkipped(p))return NodeFilter.FILTER_REJECT;
+      const o=ORIG_TEXT.get(node);
+      if(o===undefined){
+        if(!toEn)return NodeFilter.FILTER_REJECT;
+        if(!/[А-Яа-яЁё]/.test(v))return NodeFilter.FILTER_REJECT;
+      }
+      return NodeFilter.FILTER_ACCEPT;
+    }});
+    let n;
+    while((n=w.nextNode())){
+      let o=ORIG_TEXT.get(n);
+      if(o===undefined){o=n.nodeValue;ORIG_TEXT.set(n,o)}
+      const want=toEn?tr(o):o;
+      if(n.nodeValue!==want)n.nodeValue=want;
+    }
+    const els=root.nodeType===1?[root].concat([].slice.call(root.querySelectorAll("*"))):[].slice.call(root.querySelectorAll("*"));
+    for(let i=0;i<els.length;i++){
+      const el=els[i];
+      if(i18nSkipped(el))continue;
+      let o=ORIG_ATTR.get(el);
+      if(!o){
+        if(!toEn)continue;
+        let hit=false;
+        for(const a of I18N_ATTRS)if(/[А-Яа-яЁё]/.test(el.getAttribute(a)||"")){hit=true;break}
+        if(!hit)continue;
+        o={};for(const a of I18N_ATTRS)o[a]=el.getAttribute(a);
+        ORIG_ATTR.set(el,o);
+      }
+      for(const a of I18N_ATTRS){
+        if(!el.hasAttribute(a))continue;
+        if(o[a]==null){
+          // атрибут перезаписали кодом после перевода — запоминаем оригинал заново
+          if(!toEn)continue;
+          const cur=el.getAttribute(a);
+          if(!/[А-Яа-яЁё]/.test(cur))continue;
+          o[a]=cur;
+        }
+        const want=toEn?tr(o[a]):o[a];
+        if(el.getAttribute(a)!==want)el.setAttribute(a,want);
+      }
+    }
+  }finally{i18nBusy=false}
+}
+function scheduleI18n(){
+  if(i18nTimer)return;
+  i18nTimer=setTimeout(()=>{
+    i18nTimer=null;
+    if(LANG!=="en"){i18nPending.clear();return}
+    const list=Array.from(i18nPending);i18nPending.clear();
+    i18nBusy=true;
+    try{for(const el of list){if(el.isConnected&&!i18nSkipped(el))applyI18n(el)}}finally{i18nBusy=false}
+  },30);
+}
+function startI18nObserver(){
+  if(!window.MutationObserver)return;
+  const obs=new MutationObserver(muts=>{
+    if(i18nBusy||LANG!=="en")return;
+    for(const m of muts){
+      const el=m.target.nodeType===1?m.target:(m.target&&m.target.parentElement);
+      if(!el||i18nSkipped(el))continue;
+      if(m.type==="characterData"&&m.target.nodeType===3){
+        const o=ORIG_TEXT.get(m.target);
+        // если текст перезаписал наш же переводчик — оригинал остаётся валидным
+        if(o!==undefined&&m.target.nodeValue!==tr(o))ORIG_TEXT.delete(m.target);
+      }
+      if(m.type==="attributes"){
+        const o=ORIG_ATTR.get(el);
+        if(o&&o[m.attributeName]!=null&&el.getAttribute(m.attributeName)!==tr(o[m.attributeName]))
+          delete o[m.attributeName];
+      }
+      i18nPending.add(el);
+    }
+    scheduleI18n();
+  });
+  obs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,
+    attributeFilter:I18N_ATTRS});
+}
+function updateLangBtn(){
+  const b=$("#btnLangTxt");if(b)b.textContent=LANG==="en"?"EN":"RU";
+  const btn=$("#btnLang");
+  if(btn)btn.title=(LANG==="en"?"Interface language: English":"Язык интерфейса: русский")+" · Ctrl+Shift+L";
+  const sel=$("#pfLang");if(sel)sel.value=LANG;
+  document.documentElement.lang=LANG==="en"?"en":"ru";
+}
+function setLang(lang,opts){
+  lang=(lang==="en"||lang==="ru")?lang:detectLang();
+  const changed=lang!==LANG;
+  LANG=lang;prefs.lang=lang;savePrefs();
+  buildDictRx();
+  updateLangBtn();
+  refreshLangDependent();            // пересобрать то, что создаётся в JS
+  applyI18n(document.body);          // en — переводит, ru — возвращает оригиналы
+  if(changed&&(!opts||!opts.silent))
+    toast(LANG==="en"?"Interface language: English":"Язык интерфейса: русский","ok");
+}
+function toggleLang(){setLang(LANG==="en"?"ru":"en")}
+/* то, что собирается в JS и должно быть пересчитано под новый язык */
+function refreshLangDependent(){
+  try{
+    buildMenus();renderAll();renderRecent();updateStatus();updateSaveState();
+    if(typeof applyZenSourceState==="function")applyZenSourceState();
+    if(book)$("#sbFilesCount").textContent=book.files.length+" "+t("файлов")+" · "+spineFiles().length+" "+t("в spine");
+  }catch(e){}
+}
+
 function init(){
   loadPrefs();
+  LANG=(prefs.lang==="en"||prefs.lang==="ru")?prefs.lang:detectLang();
+  if(!prefs.lang){prefs.lang=LANG;savePrefs()}
+  buildDictRx();
+  document.documentElement.lang=LANG==="en"?"en":"ru";
   injectExtraCss();
   applyPrefs();
   document.documentElement.dataset.mode=mode;
@@ -5510,6 +5835,9 @@ function init(){
     renderAll();
   }
   updateStatus();updateSaveState();
+  updateLangBtn();
+  applyI18n(document.body);
+  startI18nObserver();
 }
 try{init()}catch(err){
   console.error(err);
