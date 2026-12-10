@@ -29,6 +29,8 @@ last one reopens next time. Because of that:
 * To export the website: Ctrl+E → "Export N pages (.zip)". The archive holds
   index.html, about.html, contact.html and so on — unzip it and open index.html;
   the menus work between pages. "Active page only" exports a single .html file.
+  A toast always reports the result (pages + size), so you can tell whether the
+  download started.
 
 
 WHAT'S INSIDE

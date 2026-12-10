@@ -238,6 +238,7 @@ export default function Canvas() {
   const page = st.project ? pageRoot(st.project) : null;
   const zoom = st.ui.zoom;
   const vp = st.ui.viewport;
+  const ui = st.ui;
 
   /* ------------------------------------------------------------ build */
 
@@ -844,33 +845,48 @@ export default function Canvas() {
 
   const stageWrapRef = useRef(null);
   const [wrapW, setWrapW] = useState(1200);
+  const [wrapH, setWrapH] = useState(700);
   useEffect(() => {
     const el = stageWrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setWrapW(el.clientWidth));
+    const ro = new ResizeObserver(() => {
+      setWrapW(el.clientWidth);
+      setWrapH(el.clientHeight);
+    });
     ro.observe(el);
     setWrapW(el.clientWidth);
+    setWrapH(el.clientHeight);
     return () => ro.disconnect();
   }, []);
 
-  const iframeWidth = vp.width ? vp.width : Math.max(320, Math.floor(wrapW / zoom));
+  // the iframe always keeps its layout width; zoom is a single transform on it,
+  // wrapped in a box of the scaled size so the stage can scroll correctly
+  const iframeWidth = vp.width ? vp.width : Math.max(320, Math.floor((wrapW - 34) / zoom));
+  const iframeHeight = Math.max(380, Math.floor((wrapH - 30) / zoom));
+
+  // publish the stage viewport so Preview can reproduce it exactly
+  useEffect(() => {
+    if (ui.stageWidth !== iframeWidth) setUi({ stageWidth: iframeWidth });
+  }, [iframeWidth, ui.stageWidth]);
 
   return (
     <div className="stage-wrap" ref={stageWrapRef} data-viewport={vp.name}>
       <div
-        className="stage-frame"
-        style={{
-          width: vp.width ? `${vp.width * zoom}px` : `${iframeWidth * zoom}px`,
-          transform: `scale(${zoom})`,
-        }}
+        className="stage-shadow"
+        style={{ width: `${Math.round(iframeWidth * zoom) + 2}px`, height: `${Math.round(iframeHeight * zoom) + 2}px` }}
       >
-        <iframe
-          ref={iframeRef}
-          title="Stage"
-          className="stage-iframe"
-          srcDoc={STAGE_SRCDOC}
-          style={{ width: `${iframeWidth}px` }}
-        />
+        <div
+          className="stage-frame"
+          style={{ width: `${iframeWidth}px`, height: `${iframeHeight}px`, transform: `scale(${zoom})` }}
+        >
+          <iframe
+            ref={iframeRef}
+            title="Stage"
+            className="stage-iframe"
+            srcDoc={STAGE_SRCDOC}
+            style={{ width: `${iframeWidth}px`, height: `${iframeHeight}px` }}
+          />
+        </div>
       </div>
       {vp.width ? (
         <div className="stage-width-badge">{vp.width}px</div>

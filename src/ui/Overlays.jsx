@@ -1,5 +1,5 @@
 // Floating UI: context menus, dialogs, toasts and the preview modal.
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import {
   useStore, closeContextMenu, closeDialog, setUi, toast, commit,
   openDialog, updateNode, treeRoot, setActivePage,
@@ -11,7 +11,9 @@ import { buildDocument } from '../render.js';
 import { exportDesign, saveProjectFile, openAllPages } from '../export.js';
 import { FIELD_TYPES, makeCollection, makeItem, mdToHtml } from '../cms.js';
 import { addImageByUrl } from '../panels/media.js';
-import { VIEWPORTS } from '../data/styleData.js';
+import { VIEWPORTS, THEMES } from '../data/styleData.js';
+import { THEME_CSS } from '../data/themeCss.js';
+import { thumbnailDocument } from './templateThumb.js';
 
 /* ------------------------------------------------------------------ context menu */
 
@@ -197,6 +199,32 @@ function CssFileSettingsDialog({ fileId, onClose }) {
   );
 }
 
+/** A real, scaled-down render of the design's home page. */
+function TemplateThumb({ tpl, page }) {
+  const srcDoc = useMemo(
+    () => thumbnailDocument(tpl, page, THEME_CSS[tpl.theme] || THEME_CSS.bootstrap || ''),
+    [tpl, page]
+  );
+  return (
+    <div className="tpl-thumb">
+      <iframe
+        title={`${tpl.name} preview`}
+        className="tpl-thumb-frame"
+        srcDoc={srcDoc}
+        sandbox=""
+        loading="lazy"
+        tabIndex={-1}
+        aria-hidden="true"
+      />
+      <div className="tpl-thumb-swatches">
+        {(THEMES.find((t) => t.key === tpl.theme)?.swatch || []).slice(0, 3).map((c, i) => (
+          <span key={`${c}-${i}`} style={{ background: c }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function TemplatesDialog({ onClose }) {
   const [cat, setCat] = useState('All');
   const [q, setQ] = useState('');
@@ -233,35 +261,47 @@ function TemplatesDialog({ onClose }) {
 
   if (picked) {
     return (
-      <Modal title={`${picked.name} — pages`} onClose={onClose} width={620}>
-        <div className="pages-pick-head">
-          <div className="pages-pick-cat">{picked.category}</div>
-          <div className="pages-pick-desc">{picked.description}</div>
-        </div>
-        <div className="pages-pick-toolbar">
-          <span className="pages-pick-count">{count} of {picked.pages.length} pages</span>
-          <button className="btn-mini" onClick={() => setChosen(new Set(picked.pages.map((p) => p.slug)))}>{allOn ? 'All selected' : 'Select all'}</button>
-          <button className="btn-mini" onClick={() => setChosen(new Set([homeSlug]))}>Home only</button>
-        </div>
-        <div className="pages-pick-list">
-          {picked.pages.map((p, i) => {
-            const isHome = p.slug === homeSlug;
-            const on = chosen.has(p.slug);
-            return (
-              <label key={p.slug} className={`pages-pick-row ${on ? 'is-on' : ''}`}>
-                <input type="checkbox" checked={on} disabled={isHome} onChange={() => togglePage(p.slug)} />
-                <span className="pages-pick-num">{String(i + 1).padStart(2, '0')}</span>
-                <span className="pages-pick-main">
-                  <span className="pages-pick-name">
-                    {p.name}
-                    {isHome && <span className="pages-pick-badge">Home · always</span>}
-                  </span>
-                  <span className="pages-pick-slug">{p.slug}{p.title ? ` · ${p.title}` : ''}</span>
-                </span>
-                <i className={`bi ${on ? 'bi-check2-circle' : 'bi-circle'} pages-pick-check`}></i>
-              </label>
-            );
-          })}
+      <Modal title={`${picked.name} — pages`} onClose={onClose} width={720}>
+        <div className="pages-pick">
+          <div className="pages-pick-preview">
+            <TemplateThumb tpl={picked} page={picked.pages[0]} />
+            <div className="pages-pick-meta">
+              <div className="pages-pick-cat">{picked.category}</div>
+              <div className="pages-pick-desc">{picked.description}</div>
+              <div className="pages-pick-facts">
+                <span><i className="bi bi-file-earmark-text"></i> {picked.pages.length} pages</span>
+                <span><i className="bi bi-palette"></i> {THEMES.find((t) => t.key === picked.theme)?.name || picked.theme}</span>
+                {picked.font ? <span><i className="bi bi-fonts"></i> {picked.font}</span> : null}
+              </div>
+            </div>
+          </div>
+          <div className="pages-pick-side">
+            <div className="pages-pick-toolbar">
+              <span className="pages-pick-count">{count} of {picked.pages.length} pages</span>
+              <button className="btn-mini" onClick={() => setChosen(new Set(picked.pages.map((p) => p.slug)))}>{allOn ? 'All selected' : 'Select all'}</button>
+              <button className="btn-mini" onClick={() => setChosen(new Set([homeSlug]))}>Home only</button>
+            </div>
+            <div className="pages-pick-list">
+              {picked.pages.map((p, i) => {
+                const isHome = p.slug === homeSlug;
+                const on = chosen.has(p.slug);
+                return (
+                  <label key={p.slug} className={`pages-pick-row ${on ? 'is-on' : ''}`}>
+                    <input type="checkbox" checked={on} disabled={isHome} onChange={() => togglePage(p.slug)} />
+                    <span className="pages-pick-num">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="pages-pick-main">
+                      <span className="pages-pick-name">
+                        {p.name}
+                        {isHome && <span className="pages-pick-badge">Home · always</span>}
+                      </span>
+                      <span className="pages-pick-slug">{p.slug}</span>
+                    </span>
+                    <i className={`bi ${on ? 'bi-check2-circle' : 'bi-circle'} pages-pick-check`}></i>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
         </div>
         <div className="pages-pick-actions">
           <button className="btn-mini" onClick={() => setPicked(null)}><i className="bi bi-arrow-left"></i> Back</button>
@@ -274,7 +314,7 @@ function TemplatesDialog({ onClose }) {
   }
 
   return (
-    <Modal title="New Design" onClose={onClose} width={720}>
+    <Modal title="New Design" onClose={onClose} width={860}>
       <div className="tpl-toolbar">
         <div className="tpl-cats">
           {cats.map((c) => (
@@ -286,9 +326,7 @@ function TemplatesDialog({ onClose }) {
       <div className="tpl-grid">
         {list.map((t) => (
           <button key={t.key} className="tpl-card" onClick={() => choose(t)}>
-            <div className={`tpl-thumb tpl-${t.key}`}>
-              <i className="bi bi-window"></i>
-            </div>
+            <TemplateThumb tpl={t} page={t.pages[0]} />
             <div className="tpl-name">{t.name}</div>
             <div className="tpl-desc">{t.description}</div>
             <div className="tpl-pages">{t.pages.length} pages</div>
@@ -879,15 +917,18 @@ function CollectionEditor({ coll, onRemove }) {
 
 export function PreviewModal() {
   const st = useStore();
-  const [width, setWidth] = useState(null);
+  const [mode, setMode] = useState('stage');  // 'stage' = as in the editor, or a device width
   const [html, setHtml] = useState(null);
+  const [fit, setFit] = useState(1);          // scale when the frame is wider than the screen
   const iframeRef = useRef(null);
+  const stageRef = useRef(null);
 
   const page = st.project
     ? st.project.pages.find((p) => p.id === st.project.activePageId) || st.project.pages[0]
     : null;
   const docVersion = st.docVersion;
   const open = st.ui.previewOpen;
+  const stageWidth = st.ui.stageWidth || 0;
 
   // build a self-contained document (inline CSS — no network needed)
   useEffect(() => {
@@ -904,12 +945,45 @@ export function PreviewModal() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, docVersion, page?.id]);
 
+  // the preview should reproduce what the editor shows: same viewport by default
+  const width = mode === 'stage' ? null : mode;
+  const targetWidth = width || stageWidth || 0;
+
+  // shrink the page (never stretch) so a wide viewport still fits on screen
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => { if (e.key === 'Escape') setUi({ previewOpen: false }); };
+    const measure = () => {
+      const box = stageRef.current;
+      if (!box || !targetWidth) { setFit(1); return; }
+      const avail = box.clientWidth - 32;
+      setFit(Math.min(1, avail / targetWidth));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (stageRef.current) ro.observe(stageRef.current);
+    window.addEventListener('resize', measure);
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
+  }, [open, targetWidth]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setUi({ previewOpen: false });
+      // same shortcuts as the editor: Ctrl/Cmd +/-/0
+      if (!(e.ctrlKey || e.metaKey)) return;
+      if (e.key === '=' || e.key === '+') {
+        e.preventDefault();
+        setMode(Math.min(1920, Math.round((targetWidth || 1200) / 50) * 50 + 50));
+      }
+      if (e.key === '-') {
+        e.preventDefault();
+        setMode(Math.max(320, Math.round((targetWidth || 1200) / 50) * 50 - 50));
+      }
+      if (e.key === '0') { e.preventDefault(); setMode('stage'); }
+    };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
-  }, [open]);
+  }, [open, targetWidth]);
 
   // follow links between pages inside the preview
   useEffect(() => {
@@ -928,17 +1002,31 @@ export function PreviewModal() {
 
   if (!open || !st.project || !page) return null;
 
+  const activeName = VIEWPORTS.find((v) => v.width === width)?.name || (mode === 'stage' ? 'Editor stage' : 'Custom');
+  const widthLabel = targetWidth ? `${targetWidth}px` : 'Full width';
+
   return (
     <div className="preview-backdrop">
       <div className="preview-bar">
         <div className="preview-title"><i className="bi bi-play-fill"></i> Preview — {page.name}</div>
-        <div className="vp-switch">
-          {VIEWPORTS.map((v) => (
-            <button key={v.name} className={(width || null) === v.width && (width !== undefined) ? '' : ''}
-              onClick={() => setWidth(v.width)}>
-              <i className={`bi ${v.icon}`}></i>
-            </button>
+        <div className="vp-switch" title="Viewport width">
+          <button
+            className={mode === 'stage' ? 'is-active' : ''}
+            onClick={() => setMode('stage')}
+            title={`Same width as the editor (${stageWidth || 1200}px)`}
+          ><i className="bi bi-columns-gap"></i></button>
+          {VIEWPORTS.filter((v) => v.width).map((v) => (
+            <button
+              key={v.name}
+              className={mode === v.width ? 'is-active' : ''}
+              onClick={() => setMode(v.width)}
+              title={`${v.name} — ${v.width}px`}
+            ><i className={`bi ${v.icon}`}></i></button>
           ))}
+        </div>
+        <div className="preview-zoom">
+          <span className="preview-size">{widthLabel} · {activeName}</span>
+          {fit < 1 ? <span className="preview-fit">{Math.round(fit * 100)}%</span> : null}
         </div>
         <div className="preview-actions">
           <button className="btn-mini" onClick={() => {
@@ -948,16 +1036,26 @@ export function PreviewModal() {
           <button className="btn-mini" onClick={() => setUi({ previewOpen: false })}><i className="bi bi-x-lg"></i> Close</button>
         </div>
       </div>
-      <div className="preview-stage">
+      <div className="preview-stage" ref={stageRef}>
         {html ? (
-          <iframe
-            ref={iframeRef}
-            title="Preview"
-            className="preview-iframe"
-            style={width ? { width: `${width}px` } : undefined}
-            srcDoc={html}
-            sandbox="allow-scripts allow-forms allow-modals allow-popups"
-          />
+          <div
+            className="preview-shell"
+            style={targetWidth ? { width: `${Math.round(targetWidth * fit)}px`, height: `${Math.round(100 / fit)}%` } : undefined}
+          >
+            <iframe
+              ref={iframeRef}
+              title="Preview"
+              className="preview-iframe"
+              style={targetWidth ? {
+                width: `${targetWidth}px`,
+                height: `${Math.round(100 / fit)}%`,
+                transform: `scale(${fit})`,
+                transformOrigin: 'top left',
+              } : undefined}
+              srcDoc={html}
+              sandbox="allow-scripts allow-forms allow-modals allow-popups"
+            />
+          </div>
         ) : (
           <div className="preview-loading"><div className="spinner-border text-primary"></div> Building preview…</div>
         )}

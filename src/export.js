@@ -1,6 +1,6 @@
 // Export & project file I/O.
 import { getState, toast, replaceProject, activePage } from './store.js';
-import { buildDocument, inlineAssets, siteBaseUrl } from './render.js';
+import { buildDocument, inlineAssets, inlineAssetsSync, siteBaseUrl } from './render.js';
 import { escapeHtml } from './model.js';
 import { makeZip } from './zip.js';
 
@@ -31,8 +31,12 @@ export function buildSitemap(project, siteUrl) {
  * - every page of the project (or just one with onlyPageId) is rendered
  * - all pages → a .zip with index.html, about.html, … so nothing gets blocked
  *   by the browser's "multiple downloads" prompt
+ *
+ * The whole export runs synchronously: Safari (and strict Chrome settings) only
+ * allow a download that happens inside the click that asked for it, so assets are
+ * pre-packaged (see warmAssets) instead of awaited here.
  */
-export async function exportDesign(options = {}) {
+export function exportDesign(options = {}) {
   const st = getState();
   const project = st.project;
   if (!project) return;
@@ -40,9 +44,8 @@ export async function exportDesign(options = {}) {
 
   let inline = null;
   if (!cdn) {
-    toast('Packaging CSS…', 'info', 1800);
-    inline = await inlineAssets(project);
-    if (!inline.theme) inline = null; // theme unavailable → fall back to links
+    inline = inlineAssetsSync(project);
+    if (!inline?.theme) inline = null; // theme unavailable → fall back to links
   }
 
   const pages = onlyPageId ? project.pages.filter((p) => p.id === onlyPageId) : project.pages;
@@ -52,10 +55,16 @@ export async function exportDesign(options = {}) {
   }
 
   const slug = (project.name || 'design').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design';
-  const built = pages.map((p) => ({
-    slug: p.slug,
-    html: buildDocument(p, project, { cdn, minify, seo, inline }),
-  }));
+  let built;
+  try {
+    built = pages.map((p) => ({
+      slug: p.slug,
+      html: buildDocument(p, project, { cdn, minify, seo, inline }),
+    }));
+  } catch (e) {
+    toast(`Export failed: ${e.message}`, 'error', 4000);
+    return;
+  }
 
   if (built.length === 1) {
     const one = built[0];
@@ -68,10 +77,16 @@ export async function exportDesign(options = {}) {
       if (base) files.push({ name: 'sitemap.xml', data: buildSitemap(project, base) });
       else toast('Set the website URL in Settings to include sitemap.xml', 'info', 3000);
     }
-    const zip = makeZip(files);
-    download(`${slug}.zip`, zip, 'application/zip');
-    const kb = built.reduce((n, p) => n + p.html.length, 0) / 1024;
-    toast(`Exported ${built.length} pages → ${slug}.zip (${kb.toFixed(0)} KB)`, 'success', 3500);
+    try {
+      const zip = makeZip(files);
+      download(`${slug}.zip`, zip, 'application/zip');
+      const kb = built.reduce((n, p) => n + p.html.length, 0) / 1024;
+      toast(`Exported ${built.length} pages → ${slug}.zip (${kb.toFixed(0)} KB)`, 'success', 3500);
+    } catch (e) {
+      // never leave the user with a silent no-op
+      toast(`Could not build the .zip (${e.message}) — trying single files`, 'error', 4000);
+      built.forEach((one, i) => setTimeout(() => download(one.slug, one.html, 'text/html'), i * 400));
+    }
   }
 
   if (sitemap && built.length === 1) {

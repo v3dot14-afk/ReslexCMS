@@ -1,5 +1,5 @@
 // Reslex Studio — application shell.
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   useStore, setUi, undo, redo, deleteSelected, duplicateSelected,
   copySelected, cutSelected, pasteClipboard, toast, openDialog,
@@ -14,9 +14,19 @@ import OptionsPanel from './panels/OptionsPanel.jsx';
 import StylePanel from './panels/StylePanel.jsx';
 import EditorPanel from './panels/EditorPanel.jsx';
 import { ContextMenu, Toasts, Dialogs, PreviewModal } from './ui/Overlays.jsx';
+import { warmAssets } from './render.js';
 
 export default function App() {
   const st = useStore();
+
+  /* ------------------------------------------------ asset warm-up */
+  // Exports must run synchronously (Safari blocks delayed downloads), so the
+  // theme CSS and icon font are packaged as soon as a project exists.
+  const projectRef = useRef(null);
+  projectRef.current = st.project;
+  useEffect(() => {
+    if (projectRef.current) warmAssets(projectRef.current);
+  }, [st.project?.theme, st.project?.activePageId]);
 
   /* ------------------------------------------------ first run */
   useEffect(() => {

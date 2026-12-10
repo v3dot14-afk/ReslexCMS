@@ -2,6 +2,7 @@
 import { serializeNode, generateCss, escapeHtml } from './model.js';
 import { BEHAVIOR_CSS, BEHAVIOR_JS } from './behavior.js';
 import { localUrl } from './canvas/stageDoc.js';
+import { THEME_CSS as THEMES_CSS } from './data/themeCss.js';
 import { fontLinkHref } from './data/styleData.js';
 
 /** Theme ids come from user files too — never trust them in a URL/path. */
@@ -114,7 +115,40 @@ export async function inlineAssets(project) {
     icons = await readLocalCss(localUrl('vendor/css/bootstrap-icons.min.css'));
     if (icons) icons = await embedFonts(icons);
   }
+  assetCache = { theme, icons };
   return { theme, icons };
+}
+
+// Last successfully packaged assets. Exports use it synchronously so the
+// download still happens inside the user's click (Safari drops downloads that
+// start after an await).
+let assetCache = null;
+
+/** Bundle JS + icon CSS + the requested theme ahead of time (fire and forget). */
+export function warmAssets(project) {
+  if (!project) return;
+  inlineAssets(project).catch(() => {});
+}
+
+/**
+ * Assets for an export right now — synchronous by design (see export.js).
+ * Theme CSS always resolves from the bundle; the icon font may be missing on
+ * the very first call, hence warmAssets() on start-up and theme changes.
+ */
+export function inlineAssetsSync(project) {
+  if (assetCache?.theme && assetCache.theme === themeCssForSync(project)) return assetCache;
+  const theme = themeCssForSync(project);
+  const icons = assetCache?.icons || null;
+  assetCache = { theme, icons };
+  return assetCache;
+}
+
+function themeCssForSync(project) {
+  try {
+    return THEMES_CSS[themeSlug(project.theme)] || THEMES_CSS.bootstrap || '';
+  } catch {
+    return '';
+  }
 }
 
 /* ------------------------------------------------------- stylesheets */

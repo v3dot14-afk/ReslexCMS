@@ -11,6 +11,7 @@
     "test:browser": "node scripts/browser-check.mjs",
     "test:export": "node scripts/export-test.mjs",
     "test:pages": "vite-node scripts/pages-check.mjs",
+    "test:ui": "vite-node scripts/ui-check.mjs",
     "release": "npm run build && node scripts/build-release.mjs",
     "release:check": "vite-node scripts/release-check.mjs && vite-node scripts/export-site-check.mjs",
     "lint": "eslint .",
