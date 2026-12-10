@@ -4,6 +4,7 @@ import {
   buildDocument, inlineAssets, inlineAssetsSync, siteBaseUrl, pageAssetName,
 } from './render.js';
 import { BEHAVIOR_CSS, BEHAVIOR_JS } from './behavior.js';
+import { BOOTSTRAP_JS, projectUsesBootstrap } from './ui/bootstrapJs.js';
 import { generateCss } from './model.js';
 import { localCssText } from './render.js';
 import { epubFiles, dataUrlBytes } from './epub/build.js';
@@ -142,6 +143,8 @@ export function exportSplit(project, pages, opts) {
     .filter(Boolean).join('\n');
   files.push({ name: 'assets/css/site.css', data: siteCss });
   files.push({ name: 'assets/js/site.js', data: BEHAVIOR_JS });
+  // interactive components (modal, accordion, tabs…) need Bootstrap's own JS
+  if (projectUsesBootstrap(project)) files.push({ name: 'assets/js/bootstrap.js', data: BOOTSTRAP_JS });
   if (project.customJs) files.push({ name: 'assets/js/custom.js', data: project.customJs });
 
   // images from the media library (bytes, not base64, when possible)

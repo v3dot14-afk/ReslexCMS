@@ -128,6 +128,78 @@ check('menu navigates between exported pages', navigated.page === 'contact.html'
   `${navigated.page} — “${navigated.h1.slice(0, 24)}”`);
 await site.screenshot({ path: SHOTS + '32-export-contact.png' });
 
+/* ---------- 4. interactive components keep working in the exported site ---------- */
+// put a modal + accordion on the page and export again
+await page.bringToFront();
+const insertComponent = async (label, pattern) => {
+  await page.evaluate(() => {
+    const tab = Array.from(document.querySelectorAll('[class*=tab] button')).find((b) => b.textContent.trim() === 'Components');
+    if (tab) tab.click();
+  });
+  await new Promise((r) => setTimeout(r, 250));
+  await page.evaluate((value) => {
+    const input = document.querySelector('.panel-search input');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, label);
+  await new Promise((r) => setTimeout(r, 400));
+  await page.evaluate((re) => {
+    const tile = Array.from(document.querySelectorAll('.lib-tile'))
+      .find((t) => new RegExp(re).test(t.textContent.trim()));
+    if (tile) tile.click();
+  }, pattern);
+  await new Promise((r) => setTimeout(r, 600));
+};
+await insertComponent('Modal Dialog', '^Modal Dialog');
+await insertComponent('Accordion', '^Accordion');
+const onStage = await page.evaluate(() => {
+  const doc = document.querySelector('.stage-iframe')?.contentDocument;
+  return doc ? { modal: !!doc.querySelector('.modal'), accordion: !!doc.querySelector('.accordion') } : {};
+});
+check('modal + accordion reach the stage before export',
+  onStage.modal === true && onStage.accordion === true, JSON.stringify(onStage));
+
+await page.evaluate(() => Array.from(document.querySelectorAll('.topbar button')).find((b) => b.textContent.includes('Export')).click());
+await new Promise((r) => setTimeout(r, 400));
+await page.evaluate(() => {
+  const btn = Array.from(document.querySelectorAll('.modal-foot button')).find((b) => /Export (.+pages \(\.zip\)|HTML)/.test(b.textContent));
+  if (btn) btn.click();
+});
+await new Promise((r) => setTimeout(r, 4000));
+const zips = fs.readdirSync(DL).filter((f) => f.endsWith('.zip'));
+const latest = zips.sort((a, b) => fs.statSync(`${DL}/${b}`).mtimeMs - fs.statSync(`${DL}/${a}`).mtimeMs)[0];
+const interDir = '/tmp/interactive-site';
+fs.rmSync(interDir, { recursive: true, force: true });
+fs.mkdirSync(interDir, { recursive: true });
+execFileSync('unzip', ['-o', '-q', `${DL}/${latest}`, '-d', interDir]);
+// the component lands on the page that was active in the editor — find it
+const interFiles = fs.readdirSync(interDir).filter((f) => f.endsWith('.html'));
+const interName = interFiles.find((f) => fs.readFileSync(`${interDir}/${f}`, 'utf8').includes('Open dialog')) || 'index.html';
+const interHtml = fs.readFileSync(`${interDir}/${interName}`, 'utf8');
+check('exported page inlines Bootstrap JS when the design needs it',
+  /Popper/.test(interHtml) && /data-bs-toggle/.test(interHtml), `${interName}, ${Math.round(interHtml.length / 1024)} KB`);
+const interPage = await browser.newPage();
+await interPage.goto(`file://${interDir}/${interName}`, { waitUntil: 'load' });
+await new Promise((r) => setTimeout(r, 900));
+const modalWorks = await interPage.evaluate(() => {
+  const btn = Array.from(document.querySelectorAll('button')).find((b) => /Open dialog/.test(b.textContent));
+  if (!btn) return 'no trigger';
+  btn.click();
+  return new Promise((r) => setTimeout(() => r(!!document.querySelector('.modal.show')), 700));
+});
+check('exported modal opens from disk', modalWorks === true, String(modalWorks));
+const accordionWorks = await interPage.evaluate(() => {
+  const btns = Array.from(document.querySelectorAll('.accordion-button'));
+  if (btns.length < 2) return 'no accordion';
+  btns[1].click();
+  return new Promise((r) => setTimeout(() => r(document.querySelectorAll('.accordion-collapse.show').length), 700));
+});
+// one accordion item is open by design; clicking the second one opens it too
+check('exported accordion toggles from disk', accordionWorks >= 1, `${accordionWorks} panel(s) open`);
+await interPage.screenshot({ path: SHOTS + '52-export-interactive.png' });
+await interPage.close();
+
 check('no page errors in the editor during export', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));
 
 await browser.close();

@@ -5,7 +5,8 @@ const B = (key, name, group, icon, html, keywords = []) => ({ key, name, group, 
 
 export const BLOCK_GROUPS = [
   'Headers', 'Heroes', 'Features', 'About', 'Stats', 'Testimonials',
-  'Pricing', 'Team', 'Gallery', 'FAQ', 'Call to Action', 'Contact', 'Footers', 'Full Pages',
+  'Pricing', 'Team', 'Gallery', 'FAQ', 'Call to Action', 'Contact', 'Footers',
+  'Book Pages', 'Full Pages',
 ];
 
 export const BLOCKS = [
@@ -776,6 +777,120 @@ export const BLOCKS = [
     </div>
   </footer>`, ['template', 'personal', 'creative']),
 ];
+
+/* ---------------------------------------------------------- Book pages */
+
+BLOCKS.push(
+  B('book-title-page', 'Title Page', 'Book Pages', 'bi-book', `<section class="text-center py-5">
+  <p class="text-uppercase small text-secondary letter-spacing mb-4" style="letter-spacing: .3em;">A novel</p>
+  <h1 class="display-4 fw-bold mb-4">The Salt House</h1>
+  <p class="fs-5 mb-1">Elena Varga</p>
+  <p class="small text-secondary">Harbour Press · 2026</p>
+</section>`, ['book', 'title', 'cover', 'титул']),
+  B('book-chapter-open', 'Chapter Opener', 'Book Pages', 'bi-journal-text', `<section class="book-chapter-open">
+  <p class="text-uppercase small text-secondary mb-3" style="letter-spacing: .2em;">Chapter One</p>
+  <h1 class="mb-4">The harbour at dawn</h1>
+  <p class="has-dropcap">The tide came in the way it always did, dragging a line of seaweed across the stones and leaving the gulls to argue over it. Mira stood at the end of the pier and counted the boats that had not come back.</p>
+  <p>There were three this winter. A fishing boat with a cracked hull, a ferry that never carried anyone worth remembering, and her father's sloop, tied to the same cleat for eleven years without moving.</p>
+</section>`, ['book', 'chapter', 'drop cap', 'глава', 'буквица']),
+  B('book-contents', 'Contents Page', 'Book Pages', 'bi-list-ol', `<section>
+  <h1 class="h2 mb-4">Contents</h1>
+  <ol class="list-unstyled d-grid gap-2">
+    <li class="d-flex justify-content-between border-bottom pb-2"><a href="#" class="text-decoration-none">One · The harbour at dawn</a><span class="text-secondary small">1</span></li>
+    <li class="d-flex justify-content-between border-bottom pb-2"><a href="#" class="text-decoration-none">Two · What the water kept</a><span class="text-secondary small">24</span></li>
+    <li class="d-flex justify-content-between border-bottom pb-2"><a href="#" class="text-decoration-none">Three · The salt house</a><span class="text-secondary small">51</span></li>
+  </ol>
+</section>`, ['contents', 'toc', 'оглавление']),
+  B('book-epigraph', 'Epigraph Page', 'Book Pages', 'bi-bookmark-quote', `<section class="py-5 text-center">
+  <blockquote class="blockquote mx-auto" style="max-width: 30em;">
+    <p class="fst-italic">“The sea, once it casts its spell, holds one in its net of wonder forever.”</p>
+  </blockquote>
+  <p class="blockquote-footer mt-3">Jacques Cousteau</p>
+</section>`, ['epigraph', 'quote', 'эпиграф']),
+  B('book-about-author', 'About Author', 'Book Pages', 'bi-person-lines-fill', `<section class="py-4">
+  <h2 class="h4 mb-3">About the author</h2>
+  <div class="d-flex gap-3 align-items-start flex-column flex-sm-row">
+    <img src="${'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="100%" height="100%" fill="#cfc9bb"/><text x="50%" y="55%" font-family="Georgia, serif" font-size="34" fill="#6b6355" text-anchor="middle">EV</text></svg>')}" width="96" height="96" class="rounded-circle" alt="Portrait">
+    <p class="mb-0 small text-secondary">Elena Varga writes about coastlines and the people who stay. Her short fiction has appeared in several small magazines, and this is her first novel.</p>
+  </div>
+</section>`, ['author', 'bio', 'об авторе']),
+  B('book-colophon', 'Colophon', 'Book Pages', 'bi-info-square', `<section class="small text-secondary">
+  <h2 class="h6 text-uppercase mb-2">Colophon</h2>
+  <p class="mb-1">Set in Georgia. Designed in Reslex Studio. First edition, 2026.</p>
+  <p class="mb-0">Harbour Press · All rights reserved.</p>
+</section>`, ['colophon', 'copyright', 'выходные данные']),
+  B('book-index', 'Index Page', 'Book Pages', 'bi-list-columns', `<section>
+  <h2 class="h4 mb-3">Index</h2>
+  <ul class="list-unstyled small columns-2">
+    <li>harbour, 12, 44</li>
+    <li>lighthouse, 31</li>
+    <li>salt house, 7, 68</li>
+    <li>tide, 3, 19, 55</li>
+    <li>Oskar, 26</li>
+    <li>logbook, 9</li>
+  </ul>
+</section>`, ['index', 'указатель']),
+  B('book-back-cover', 'Blurb / Back Cover', 'Book Pages', 'bi-book-half', `<section class="py-5">
+  <p class="lead">A house by the water, a father's logbook and one word in the margin: <em>later</em>.</p>
+  <p class="text-secondary">Elena Varga's debut is a quiet, salt-bright novel about the things we leave tied to a cleat.</p>
+  <p class="small text-uppercase text-secondary mb-0" style="letter-spacing: .2em;">Fiction · 284 pages · €18</p>
+</section>`, ['blurb', 'back cover', 'аннотация']),
+  /* ------------------------------------------------ site gaps */
+  B('full-landing-dark', 'Full Landing (Dark)', 'Full Pages', 'bi-moon-stars', `<div class="bg-dark text-white">
+  <header class="py-3 border-bottom border-secondary border-opacity-25">
+    <div class="container d-flex justify-content-between align-items-center">
+      <span class="fs-4 fw-bold">NOVA</span>
+      <a href="#cta" class="btn btn-sm btn-light">Get started</a>
+    </div>
+  </header>
+  <section class="py-5 text-center container">
+    <p class="text-uppercase small text-secondary mb-3" style="letter-spacing: .2em;">Night edition</p>
+    <h1 class="display-4 fw-bold mb-3">Build in the dark, ship in the light</h1>
+    <p class="lead text-secondary mb-4">One page, one idea, one button. That is the whole trick.</p>
+    <a href="#cta" id="cta" class="btn btn-primary btn-lg">Start free</a>
+  </section>
+</div>`, ['dark', 'night', 'landing', 'one page']),
+  B('cta-newsletter-band', 'Newsletter Band', 'Call to Action', 'bi-envelope', `<section class="py-5 bg-body-tertiary">
+  <div class="container">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-6">
+        <h2 class="h3 fw-bold mb-1">One letter a month</h2>
+        <p class="text-secondary mb-0">New chapters, notes from the studio, no noise.</p>
+      </div>
+      <div class="col-lg-6">
+        <form class="d-flex gap-2">
+          <input type="email" class="form-control" placeholder="you@example.com" aria-label="Email">
+          <button class="btn btn-primary" type="submit">Subscribe</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>`, ['newsletter', 'email', 'subscribe']),
+  B('stats-counters', 'Stats Counters', 'Stats', 'bi-123', `<section class="py-4">
+  <div class="container">
+    <div class="row text-center g-4">
+      <div class="col-6 col-md-3"><div class="display-5 fw-bold">128</div><div class="small text-secondary text-uppercase">Projects</div></div>
+      <div class="col-6 col-md-3"><div class="display-5 fw-bold">12</div><div class="small text-secondary text-uppercase">Countries</div></div>
+      <div class="col-6 col-md-3"><div class="display-5 fw-bold">98%</div><div class="small text-secondary text-uppercase">Retention</div></div>
+      <div class="col-6 col-md-3"><div class="display-5 fw-bold">4.9</div><div class="small text-secondary text-uppercase">Rating</div></div>
+    </div>
+  </div>
+</section>`, ['numbers', 'kpi', 'counters']),
+  B('footer-mega', 'Mega Footer', 'Footers', 'bi-layout-text-window-reverse', `<footer class="pt-5 pb-4 border-top">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="fs-4 fw-bold mb-2">Studio<span class="text-primary">.</span></div>
+        <p class="small text-secondary">Design, build and ship — with the same tools, in the same afternoon.</p>
+      </div>
+      <div class="col-6 col-lg-2"><div class="fw-semibold small text-uppercase mb-2">Product</div><ul class="list-unstyled small d-grid gap-1"><li><a href="#" class="text-decoration-none text-secondary">Features</a></li><li><a href="#" class="text-decoration-none text-secondary">Pricing</a></li></ul></div>
+      <div class="col-6 col-lg-2"><div class="fw-semibold small text-uppercase mb-2">Company</div><ul class="list-unstyled small d-grid gap-1"><li><a href="#" class="text-decoration-none text-secondary">About</a></li><li><a href="#" class="text-decoration-none text-secondary">Careers</a></li></ul></div>
+      <div class="col-6 col-lg-2"><div class="fw-semibold small text-uppercase mb-2">Legal</div><ul class="list-unstyled small d-grid gap-1"><li><a href="#" class="text-decoration-none text-secondary">Privacy</a></li><li><a href="#" class="text-decoration-none text-secondary">Terms</a></li></ul></div>
+      <div class="col-6 col-lg-2"><div class="fw-semibold small text-uppercase mb-2">Social</div><ul class="list-unstyled small d-grid gap-1"><li><a href="#" class="text-decoration-none text-secondary">GitHub</a></li><li><a href="#" class="text-decoration-none text-secondary">X</a></li></ul></div>
+    </div>
+  </div>
+</footer>`, ['footer', 'links', 'columns', 'mega']),
+);
 
 export const ALL_BLOCKS = BLOCKS;
 

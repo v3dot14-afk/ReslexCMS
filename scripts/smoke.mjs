@@ -166,6 +166,43 @@ async function main() {
   }
   ok(parseFails === 0, `all snippets parse (fails: ${parseFails})`);
 
+  // ---- catalog completeness against the Bootstrap 5 component list ----
+  const { COMPONENT_GROUPS, componentByKey: byKey } = await import('../src/data/components.js');
+  const mustHave = {
+    table: 'Table', 'table-striped': 'Striped table', 'table-responsive': 'Responsive table',
+    accordion: 'Accordion', modal: 'Modal', offcanvas: 'Offcanvas', tooltip: 'Tooltip',
+    popover: 'Popover', 'list-group': 'List group', collapse: 'Collapse',
+    carousel: 'Carousel', toast: 'Toast', badge: 'Badge', pagination: 'Pagination',
+    breadcrumb: 'Breadcrumb', placeholder: 'Placeholder', progress: 'Progress',
+    spinner: 'Spinner', 'nav-tabs': 'Tabs', 'nav-pills': 'Pills', navbar: 'Navbar',
+    dropdown: 'Dropdown', 'input-group': 'Input group', 'form-floating': 'Floating labels',
+    'checkboxes': 'Checkboxes', 'radios': 'Radios', switch: 'Switch', range: 'Range',
+    'file-input': 'File input', 'validation': 'Validation', alert: 'Alert',
+    figure: 'Figure', blockquote: 'Blockquote', 'card': 'Card', 'ratio': 'Ratio',
+  };
+  const missingBootstrap = Object.entries(mustHave).filter(([key]) => !byKey(key));
+  ok(missingBootstrap.length === 0,
+    `Bootstrap 5 coverage (missing: ${missingBootstrap.map(([, n]) => n).join(', ') || 'none'})`);
+  ok(COMPONENT_GROUPS.includes('Tables') && COMPONENT_GROUPS.includes('Content')
+     && COMPONENT_GROUPS.includes('EPUB'), 'book + table groups exist');
+  const bookOnly = ALL_COMPONENTS.filter((c) => c.group === 'EPUB');
+  ok(bookOnly.length >= 6, `EPUB group (${bookOnly.length})`);
+
+  // ---- book-library filter ----
+  const { bookSafeKeys, BOOK_BLOCK_KEYS, isEpubSafe } = await import('../src/data/bookLibrary.js');
+  const safe = bookSafeKeys();
+  ok(!safe.has('modal') && !safe.has('carousel') && !safe.has('navbar') && !safe.has('form'),
+    'book set hides site-only components');
+  ok(safe.has('content-chapter') && safe.has('epub-toc-page') && safe.has('table'), 'book set keeps prose + tables');
+  ok(BOOK_BLOCK_KEYS.length >= 15 && BOOK_BLOCK_KEYS.includes('book-chapter-open'), `book blocks (${BOOK_BLOCK_KEYS.length})`);
+  const leaking = ALL_COMPONENTS.filter((c) => safe.has(c.key) && !isEpubSafe(c.html)
+    && c.group !== 'Icons' && !['text-page', 'verse', 'epigraph', 'initial-cap', 'footnote-ref', 'centre-page',
+      'table', 'table-striped', 'content-chapter', 'content-section', 'content-rule', 'content-figure',
+      'content-pullquote', 'epub-titlepage', 'epub-colophon', 'epub-toc-page', 'epub-section',
+      'epub-dedication', 'epub-image-page', 'epub-index'].includes(c.key))
+    .map((c) => c.key);
+  ok(leaking.length === 0, `no script-dependent snippet in the book set (${leaking.join(', ') || 'clean'})`);
+
   /* ---------------------------------------------------------- export */
   console.log('\n[export]');
   const exp = await import('../src/export.js');

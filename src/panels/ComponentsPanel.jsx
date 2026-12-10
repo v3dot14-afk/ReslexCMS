@@ -6,6 +6,7 @@ import {
 } from '../store.js';
 import { ALL_COMPONENTS, COMPONENT_GROUPS, componentByKey } from '../data/components.js';
 import { BLOCKS, BLOCK_GROUPS } from '../data/blocks.js';
+import { bookSafeKeys, BOOK_BLOCK_KEYS } from '../data/bookLibrary.js';
 import { componentContextMenu, insertByKey } from '../ui/context.js';
 import { setDragPayload } from '../dragState.js';
 
@@ -50,20 +51,30 @@ export default function ComponentsPanel({ mode }) {
   const favs = st.library.favorites;
   const custom = st.library.custom;
   const listRef = useRef(null);
+  // In a book the library offers what an e-reader can actually render; the full
+  // Bootstrap catalog stays one click away (and always in website mode).
+  const isBook = st.project?.format === 'epub';
+  const bookOnly = isBook && !st.ui.libraryFull;
+  const safeKeys = useMemo(() => bookSafeKeys(), []);
 
   const filtered = useMemo(() => {
     let base = mode === 'blocks' ? BLOCKS : ALL_COMPONENTS;
     if (mode === 'components' && !search) {
       base = ALL_COMPONENTS.filter((c) => c.group !== 'Icons');
     }
+    if (bookOnly) {
+      base = mode === 'blocks'
+        ? base.filter((b) => BOOK_BLOCK_KEYS.includes(b.key))
+        : base.filter((c) => safeKeys.has(c.key));
+    }
     if (!search) return base;
-    return (mode === 'blocks' ? BLOCKS : ALL_COMPONENTS).filter(
+    return base.filter(
       (c) =>
         c.name.toLowerCase().includes(search) ||
         c.group.toLowerCase().includes(search) ||
         (c.keywords || []).some((k) => k.includes(search))
     );
-  }, [mode, search]);
+  }, [mode, search, bookOnly, safeKeys]);
 
   const masters = useMemo(() => st.project?.componentMasters || [], [st.project?.componentMasters]);
   const groups = useMemo(() => {
@@ -83,7 +94,9 @@ export default function ComponentsPanel({ mode }) {
         key: `user-${c.id}`, name: c.name, group: 'User', icon: 'bi-bookmark-star', html: c.html, keywords: [], user: true,
       })));
     }
-    const groupOrder = mode === 'blocks' ? BLOCK_GROUPS : COMPONENT_GROUPS;
+    const groupOrder = mode === 'blocks'
+      ? (bookOnly ? BLOCK_GROUPS.filter((g) => g === 'Book Pages') : BLOCK_GROUPS)
+      : (bookOnly ? ['Content', 'EPUB'] : COMPONENT_GROUPS);
     for (const g of groupOrder) {
       const list = filtered.filter((c) => c.group === g);
       if (list.length) map.set(g, list);
@@ -97,7 +110,7 @@ export default function ComponentsPanel({ mode }) {
       }
     }
     return Array.from(map.entries());
-  }, [filtered, mode, favs, custom, search, masters]);
+  }, [filtered, mode, favs, custom, search, masters, bookOnly]);
 
   const openContext = (e, item) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -141,6 +154,20 @@ export default function ComponentsPanel({ mode }) {
 
   return (
     <div className="panel panel-lib">
+      {isBook && (
+        <div className="lib-mode">
+          <button
+            className={!bookOnly ? 'is-active' : ''}
+            onClick={() => setUi({ libraryFull: false })}
+            title="Elements an e-reader can render (text, images, tables, EPUB blocks)"
+          ><i className="bi bi-book"></i> EPUB set</button>
+          <button
+            className={bookOnly ? '' : 'is-active'}
+            onClick={() => setUi({ libraryFull: true })}
+            title="The whole Bootstrap catalog — things like carousels and modals only work in a website"
+          ><i className="bi bi-grid"></i> Full Bootstrap</button>
+        </div>
+      )}
       <div className="panel-search">
         <i className="bi bi-search"></i>
         <input
@@ -172,7 +199,13 @@ export default function ComponentsPanel({ mode }) {
             </div>
           </details>
         ))}
-        {mode === 'components' && !search && (
+        {bookOnly && !search && (
+          <div className="lib-hint">
+            Book mode hides elements an e-reader cannot render (navbars, modals, video, scripts).
+            {' '}Switch to <b>Full Bootstrap</b> to see everything.
+          </div>
+        )}
+        {mode === 'components' && !search && !bookOnly && (
           <div className="lib-hint">Double-click or drag a component onto the stage. Right-click for options.</div>
         )}
       </div>

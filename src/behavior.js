@@ -38,6 +38,17 @@ export const BEHAVIOR_CSS = `
 [data-anim="rotate-in"] { opacity: 0; transform: rotate(-8deg) scale(.95); transition: opacity .7s ease, transform .7s ease; }
 [data-anim="rotate-in"].bss-revealed { opacity: 1; transform: none; }
 
+/* ---- book typography & new component helpers ---- */
+.has-dropcap::first-letter, .book-first::first-letter {
+  float: left; font-size: 3.2em; line-height: .82; padding: .06em .12em 0 0; font-weight: 600;
+}
+.verse { line-height: 1.9; }
+.epigraph { margin: 0; padding-left: 1rem; border-left: 2px solid var(--bs-border-color, #dee2e6); }
+.epigraph .blockquote { font-size: 1.05rem; font-style: italic; margin: 0; }
+.columns-2 { column-count: 2; column-gap: 2rem; }
+@media (max-width: 575.98px) { .columns-2 { column-count: 1; } }
+.chapter-title { margin-bottom: .4em; }
+.chapter-lead { font-size: 1.15rem; color: var(--bs-secondary-color, #6c757d); }
 [data-hover="lift"] { transition: transform .25s ease, box-shadow .25s ease; }
 [data-hover="lift"]:hover { transform: translateY(-6px); box-shadow: 0 12px 28px rgba(0,0,0,.16); }
 [data-hover="scale"] { transition: transform .25s ease; }

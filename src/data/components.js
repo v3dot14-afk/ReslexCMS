@@ -1,4 +1,5 @@
 // Component catalog — Bootstrap 5 snippets grouped like Bootstrap Studio.
+import { EXTRA_COMPONENTS } from './componentsExtra.js';
 
 export function ph(w = 600, h = 400, label = 'Image', color1 = '#4f8cff', color2 = '#7c5cff') {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${color1}"/><stop offset="1" stop-color="${color2}"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><text x="50%" y="50%" font-family="Arial, sans-serif" font-size="${Math.round(Math.min(w, h) / 8)}" fill="rgba(255,255,255,.9)" text-anchor="middle" dominant-baseline="middle">${label}</text></svg>`;
@@ -6,11 +7,6 @@ export function ph(w = 600, h = 400, label = 'Image', color1 = '#4f8cff', color2
 }
 
 const C = (key, name, group, icon, html, keywords = []) => ({ key, name, group, icon, html, keywords });
-
-export const COMPONENT_GROUPS = [
-  'Layout', 'Basic', 'Typography', 'Media', 'Buttons', 'Navigation',
-  'Forms', 'Feedback', 'Cards', 'UI', 'Icons', 'CMS', 'New in v9',
-];
 
 export const COMPONENTS = [
   /* ---------------------------------------------------------- Layout */
@@ -573,6 +569,15 @@ This is **bold** text, *italic* text and a [link](https://example.com).
   </div>`, ['animation', 'effect', 'interactive']),
 ];
 
+/* ------------------------------------------- extra Bootstrap catalog */
+// Tables / book typography / EPUB snippets live in their own file to keep this
+// one readable; they are merged here so every consumer sees one catalog.
+// Panel order: the groups a designer reaches for first come first.
+export const COMPONENT_GROUPS = [
+  'Layout', 'Basic', 'Typography', 'Content', 'Media', 'Buttons', 'Navigation',
+  'Forms', 'Feedback', 'Cards', 'Tables', 'UI', 'EPUB', 'CMS', 'New in v9', 'Icons',
+];
+
 /* ---------------------------------------------------------- Icons */
 
 export const ICON_NAMES = [
@@ -596,7 +601,7 @@ export const ICON_COMPONENTS = ICON_NAMES.map((name) =>
     `<i class="bi bi-${name}"></i>`, ['icon', name])
 );
 
-export const ALL_COMPONENTS = [...COMPONENTS, ...ICON_COMPONENTS];
+export const ALL_COMPONENTS = [...COMPONENTS, ...EXTRA_COMPONENTS, ...ICON_COMPONENTS];
 
 export function componentByKey(key) {
   return ALL_COMPONENTS.find((c) => c.key === key) || null;

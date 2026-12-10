@@ -2,6 +2,8 @@
 import { serializeNode, generateCss, escapeHtml, parseHtml } from '../model.js';
 import { THEME_CSS } from '../data/themeCss.js';
 import { themeSlug, localCssText } from '../render.js';
+import { BEHAVIOR_CSS } from '../behavior.js';
+import { INLINE_ICON_CSS } from '../ui/iconCss.js';
 import {
   EPUB_OEBPS, EPUB_MIMETYPE, bookMeta, spinePages,
   containerXml, packageOpf, navDocument, tocNcx, pageId, imageName, epubHref,
@@ -89,18 +91,46 @@ export function chapterBody(page, project) {
   return html.replace(/\sdata-(rid|bss-[a-z-]+)="[^"]*"/g, '');
 }
 
+/**
+ * Keep only the @font-face block(s) and the glyph rules the chapter really uses.
+ * Shipping the whole 1 800-glyph font would bloat every book for a handful of icons.
+ */
+export function iconSubset(css, used) {
+  if (!css) return '';
+  const wanted = new Set([...used].map((n) => n.replace(/^bi-/, '')));
+  const parts = [];
+  for (const m of css.matchAll(/@font-face\s*\{[^}]*\}/g)) parts.push(m[0]);
+  // base rules (.bi, .bi::before) carry the font-family
+  for (const m of css.matchAll(/(^|\})\.bi(::before)?\s*\{[^}]*\}/g)) parts.push(m[0].replace(/^\}/, ''));
+  for (const m of css.matchAll(/\.bi-[a-z0-9-]+(::before)?\s*\{[^}]*\}/g)) {
+    const name = m[0].slice(4, m[0].indexOf(m[0].includes('::') ? '::' : '{')).trim();
+    if (wanted.has(name)) parts.push(m[0]);
+  }
+  return parts.join('\n');
+}
+
 /** Book stylesheet: theme, design styles and the reading defaults. */
-export function bookCss(project, page) {
+export function bookCss(project, page, allPages = null) {
   const theme = THEME_CSS[themeSlug(project.theme)] || THEME_CSS.bootstrap || '';
   const design = page ? generateCss(prune(JSON.parse(JSON.stringify(page.root)))) : '';
   // the project's own stylesheets (book.css / custom.css) are part of the book
   const local = pagesLocalCss(project);
+  // the component CSS (drop caps, verse, epigraph, index columns) must ship too:
+  // an e-reader only ever sees this file
+  const componentCss = BEHAVIOR_CSS;
+  // an e-reader has no icon CDN: ship the glyphs the book actually uses. The
+  // font is embedded once for the whole book, so collect icons from every chapter.
+  const iconScan = JSON.stringify([page?.root || {}, (allPages || []).map((p) => p?.root)]);
+  const usedIcons = new Set(iconScan.match(/\bbi-[a-z0-9-]+/g) || []);
+  const iconCss = usedIcons.size ? iconSubset(INLINE_ICON_CSS, usedIcons) : '';
   const fixed = (project.book?.layout || 'reflowable') === 'fixed';
   const pageW = Number(project.book?.pageWidth) || 1200;
   const pageH = Number(project.book?.pageHeight) || 1600;
   const font = project.font || 'Georgia, serif';
   return `${theme}
 ${design}
+${componentCss}
+${iconCss}
 ${local}
 /* ---- book defaults ---- */
 html, body { margin: 0; padding: 0; }
@@ -195,7 +225,7 @@ export function epubFiles(project) {
     { name: `${EPUB_OEBPS}/content.opf`, data: packageOpf(project) },
     { name: `${EPUB_OEBPS}/nav.xhtml`, data: navDocument(project) },
     { name: `${EPUB_OEBPS}/toc.ncx`, data: tocNcx(project) },
-    { name: `${EPUB_OEBPS}/styles/book.css`, data: bookCss(project, pages[0]) },
+    { name: `${EPUB_OEBPS}/styles/book.css`, data: bookCss(project, pages[0], pages) },
   ];
 
   if (m.cover) files.push({ name: `${EPUB_OEBPS}/cover.xhtml`, data: coverDocument(project) });

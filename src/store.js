@@ -79,6 +79,7 @@ function defaultUi() {
     clipboard: null,
     findOpen: false,
     componentSearch: '',
+    libraryFull: false,     // book mode: show the whole Bootstrap catalog, not just the EPUB set
     expandedLayers: {},
     savedAt: null,
     dirty: false,

@@ -5,6 +5,7 @@
 // so the same markup works for "/", "./" and a sub-folder deployment.
 
 import { IMAGE_RUNTIME } from '../ui/imageRuntime.js';
+import { BOOTSTRAP_JS } from '../ui/bootstrapJs.js';
 
 const STAGE_STYLE = `
       /* Stage editing chrome — never exported */
@@ -57,6 +58,7 @@ export const STAGE_SRCDOC = `<!doctype html>
     <div id="bss-stage"></div>
     <div id="bss-overlay"></div>
     <script>${IMAGE_RUNTIME}<\/script>
+    <script>${BOOTSTRAP_JS}<\/script>
     <script>
       // Guard: the stage is a design surface — block real navigation, keep it inert.
       document.addEventListener('click', function (e) {

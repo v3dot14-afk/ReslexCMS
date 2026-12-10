@@ -1,6 +1,7 @@
 // Page builders: stage document, preview and export.
 import { serializeNode, generateCss, escapeHtml } from './model.js';
 import { BEHAVIOR_CSS, BEHAVIOR_JS } from './behavior.js';
+import { BOOTSTRAP_JS, projectUsesBootstrap } from './ui/bootstrapJs.js';
 import { localUrl } from './canvas/stageDoc.js';
 import { THEME_CSS as THEMES_CSS } from './data/themeCss.js';
 import { fontLinkHref } from './data/styleData.js';
@@ -216,7 +217,8 @@ export function siteBaseUrl(project) {
  *   inline → embed provided CSS text instead of linking local files
  */
 export function buildDocument(page, project, opts = {}) {
-  const { cdn = false, minify = false, seo = false, inline = null, assets = null, prefix = '' } = opts;
+  const { cdn = false, minify = false, seo = false, inline = null, assets = null, prefix = '',
+    usesBootstrap = false } = opts;
   const pretty = !minify;
   const nl = pretty ? '\n' : '';
   const split = assets === 'split';
@@ -229,6 +231,9 @@ export function buildDocument(page, project, opts = {}) {
   });
 
   const fontCss = project.font ? fontLinkHref(project.font) : '';
+  // Bootstrap's own JS ships only when the page actually asks for it (a modal,
+  // an accordion, tabs…) — a static landing page stays a single lightweight file
+  const needsBs = usesBootstrap || projectUsesBootstrap(project);
   const siteUrl = siteBaseUrl(project);
   const pageUrl = siteUrl ? `${siteUrl}/${page.slug}` : '';
   // external stylesheets (http/https or root-relative only — sanitize hrefs)
@@ -256,6 +261,7 @@ export function buildDocument(page, project, opts = {}) {
         inline?.icons ? `<link rel="stylesheet" href="${prefix}assets/css/icons.css">` : '',
         `<link rel="stylesheet" href="${prefix}assets/css/${pageAssetName(page, '.css')}">`,
         `<link rel="stylesheet" href="${prefix}assets/css/site.css">`,
+        needsBs ? `<script src="${prefix}assets/js/bootstrap.js" defer></script>` : '',
       ].filter(Boolean)
     : [
         inline?.theme
@@ -287,6 +293,7 @@ export function buildDocument(page, project, opts = {}) {
     ...(split
       ? [project.customJs ? `<script src="${prefix}assets/js/custom.js"></script>` : '']
       : [
+        needsBs ? `<script>${BOOTSTRAP_JS}<\/script>` : '',
         `<script>${BEHAVIOR_JS}<\/script>`,
         project.customJs ? `<script>${project.customJs}<\/script>` : '',
       ]),
