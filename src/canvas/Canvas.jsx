@@ -9,7 +9,8 @@ import { useHover, setHover, getHover } from '../hoverStore.js';
 import {
   findNode, nodeLabel, isText, VOID_TAGS, parseHtml, textNode, walk,
 } from '../model.js';
-import { canvasCss, renderPageBody, themeHref } from '../render.js';
+import { useT, t_ } from '../i18n.js';
+import { canvasCss, renderPageBody, themeHref, isFixedPage } from '../render.js';
 import { fontLinkHref } from '../data/styleData.js';
 import { componentByKey, blockByKey } from '../data/registry.js';
 import { getDragPayload } from '../dragState.js';
@@ -18,25 +19,9 @@ import { STAGE_SRCDOC, localUrl } from './stageDoc.js';
 /** Books behave differently on the stage: page margins and a page box. */
 function bookStageCss(project) {
   if (project.format !== 'epub') return '';
-  const book = project.book || {};
-  const w = book.pageWidth || 1200;
-  const h = book.pageHeight || 1600;
-  return `
-/* book stage — never exported */
-body.bss-book { background: #fff; }
-body.bss-fixed #bss-stage {
-  width: ${w}px; min-height: ${h}px; position: relative; overflow: hidden; margin: 0 auto;
-  box-shadow: 0 0 0 1px rgba(0,0,0,.12);
-}
-body.bss-fixed #bss-stage .fx-cover-wrap { width: ${w}px; height: ${h}px; }
-body.bss-fixed #bss-stage > div > .book-cover,
-body.bss-fixed #bss-stage > div > .po-cover,
-body.bss-fixed #bss-stage > div > .fx-cover-wrap,
-body.bss-fixed #bss-stage > div > .fx-page { min-height: ${h}px; }
-body.bss-fixed #bss-stage::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  border: 1px dashed rgba(79, 140, 255, .35);
-}`;
+  // the page box itself comes from fixedPageCss (render.js), so the editor and
+  // the exported book cannot drift apart
+  return '/* book stage — never exported */\nbody.bss-book { background: #fff; }';
 }
 
 const DRAG_TYPE = 'application/x-reslex-builder';
@@ -252,6 +237,7 @@ function measureLibraryItem(doc, payload) {
 
 export default function Canvas() {
   const st = useStore();
+  const t = useT();
   const hoverId = useHover();
   const iframeRef = useRef(null);
   const editingRef = useRef(null); // { id, el }
@@ -298,7 +284,8 @@ export default function Canvas() {
 
     // fixed-layout books: the stage shows a real page of the book's proportions
     const book = project.format === 'epub' ? project.book || {} : null;
-    const fixedPage = book && (pg.epub?.fixedLayout ?? book.layout === 'fixed');
+    // a per-page setting wins: a reflowable novel can still have a fixed cover
+    const fixedPage = book ? isFixedPage(pg, project) : false;
     if (book) {
       doc.body.classList.add('bss-book');
       doc.body.classList.toggle('bss-fixed', !!fixedPage);
@@ -776,7 +763,7 @@ export default function Canvas() {
           updateNode(id, (n) => {
             n.children = [textNode(newText)];
             return true;
-          }, { label: 'Edit text' });
+          }, { label: t_('opt.editText') });
         }
       }
     } else {
@@ -934,8 +921,8 @@ export default function Canvas() {
   const bookPage = st.project?.format === 'epub'
     ? (() => {
       const book = st.project.book || {};
-      const fixed = st.project.pages?.find((p) => p.id === st.project.activePageId)?.epub?.fixedLayout
-        ?? book.layout === 'fixed';
+      const active = st.project.pages?.find((p) => p.id === st.project.activePageId);
+      const fixed = isFixedPage(active, st.project);
       return fixed ? { w: Number(book.pageWidth) || 1200, h: Number(book.pageHeight) || 1600 } : null;
     })()
     : null;
@@ -953,6 +940,13 @@ export default function Canvas() {
     if (ui.stageWidth !== iframeWidth) setUi({ stageWidth: iframeWidth });
   }, [iframeWidth, ui.stageWidth]);
 
+  // a fitted book page scales on its own; the toolbar needs that factor so its
+  // percentage describes what is actually on screen
+  useEffect(() => {
+    const next = bookPage ? fit : null;
+    if ((ui.stageFit ?? null) !== next) setUi({ stageFit: next });
+  }, [bookPage, fit, ui.stageFit]);
+
   return (
     <div className="stage-wrap" ref={stageWrapRef} data-viewport={vp.name}>
       <div
@@ -965,7 +959,7 @@ export default function Canvas() {
         >
           <iframe
             ref={iframeRef}
-            title="Stage"
+            title={t('canvas.stage')}
             className="stage-iframe"
             srcDoc={STAGE_SRCDOC}
             style={{ width: `${iframeWidth}px`, height: `${iframeHeight}px` }}
@@ -974,12 +968,12 @@ export default function Canvas() {
       </div>
       {bookPage ? (
         <div className="stage-width-badge stage-book-badge">
-          <i className="bi bi-book"></i> page {bookPage.w}×{bookPage.h} · {Math.round(viewZoom * 100)}%
+          <i className="bi bi-book"></i> {t('canvas.page')} {bookPage.w}×{bookPage.h} · {Math.round(viewZoom * 100)}%
         </div>
       ) : vp.width ? (
         <div className="stage-width-badge">{vp.width}px</div>
       ) : null}
-      {!loaded && <div className="stage-loading">Loading stage…</div>}
+      {!loaded && <div className="stage-loading">{t('canvas.loading')}</div>}
     </div>
   );
 }

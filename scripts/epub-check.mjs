@@ -31,6 +31,8 @@ await rm(DL, { recursive: true, force: true });
 await mkdir(DL, { recursive: true });
 await client.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DL, eventsEnabled: true });
 
+// start from English so the checks can assert the English copy
+await page.evaluateOnNewDocument(() => { try { localStorage.setItem('reslex.lang', 'en'); } catch {} });
 await page.goto(URL, { waitUntil: 'load' });
 await new Promise((r) => setTimeout(r, 2200));
 
@@ -54,7 +56,7 @@ async function makeBook(name) {
   await page.waitForSelector('.pages-pick-row', { timeout: 10000 });
   await page.evaluate(() => {
     Array.from(document.querySelectorAll('.pages-pick-actions button'))
-      .find((b) => b.textContent.includes('Create')).click();
+      .find((b) => /Create|Создать/.test(b.textContent)).click();
   });
   await new Promise((r) => setTimeout(r, 1800));
 }
@@ -66,7 +68,7 @@ check('book template opens in book mode', await page.evaluate(() =>
   document.querySelector('.left-tabs button.is-active') !== null));
 
 await page.evaluate(() => {
-  Array.from(document.querySelectorAll('.left-tabs button')).find((b) => b.textContent.includes('Book')).click();
+  Array.from(document.querySelectorAll('.left-tabs button')).find((b) => /Book|Книга/.test(b.textContent)).click();
 });
 await new Promise((r) => setTimeout(r, 500));
 
@@ -80,12 +82,13 @@ check('book panel shows metadata and chapters', panel.chapters === 4 && /Book mo
 
 // export from the File menu (synchronous download inside the click)
 await page.evaluate(() => {
-  Array.from(document.querySelectorAll('.topbar-left button')).find((b) => b.textContent.trim() === 'File').click();
+  Array.from(document.querySelectorAll('.topbar-left button')).find((b) => /^(File|Файл)$/.test(b.textContent.trim())).click();
 });
 await new Promise((r) => setTimeout(r, 250));
+// the File menu item is “Export (Ctrl+E)” — it exports the book itself, no dialog
 await page.evaluate(() => {
   Array.from(document.querySelectorAll('.menu-item, [role="menuitem"], .menu button, button'))
-    .find((b) => b.textContent.includes('Export book'))?.click();
+    .find((b) => /^(Export|Экспорт)\b/i.test(b.textContent.trim()))?.click();
 });
 const epubPath = await waitFile('.epub');
 check('export produces a .epub file', !!epubPath, epubPath ? epubPath.split('/').pop() : 'nothing downloaded');
@@ -157,12 +160,13 @@ check('fixed-layout pages get a page box of the book size', fixedInfo.width === 
   `${fixedInfo.width}×${fixedInfo.height}, ${fixedInfo.bodyClass}`);
 
 await page.evaluate(() => {
-  Array.from(document.querySelectorAll('.topbar-left button')).find((b) => b.textContent.trim() === 'File').click();
+  Array.from(document.querySelectorAll('.topbar-left button')).find((b) => /^(File|Файл)$/.test(b.textContent.trim())).click();
 });
 await new Promise((r) => setTimeout(r, 250));
+// the File menu item is “Export (Ctrl+E)” — it exports the book itself, no dialog
 await page.evaluate(() => {
   Array.from(document.querySelectorAll('.menu-item, [role="menuitem"], .menu button, button'))
-    .find((b) => b.textContent.includes('Export book'))?.click();
+    .find((b) => /^(Export|Экспорт)\b/i.test(b.textContent.trim()))?.click();
 });
 const fixedPath = await waitFile('.epub');
 const out2 = '/tmp/reslex-epub-fixed';
@@ -179,7 +183,7 @@ check('fixed-layout pages use the viewport meta', /name="viewport" content="widt
 /* ---------------------------------------------- open an epub back (SIGIL-like) */
 
 await page.evaluate(() => {
-  Array.from(document.querySelectorAll('.left-tabs button')).find((b) => b.textContent.includes('Book')).click();
+  Array.from(document.querySelectorAll('.left-tabs button')).find((b) => /Book|Книга/.test(b.textContent)).click();
 });
 await new Promise((r) => setTimeout(r, 400));
 const fileInput = await page.$('.book-head input[type=file]');

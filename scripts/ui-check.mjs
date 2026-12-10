@@ -21,6 +21,8 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
+// start from English so the checks can assert the English copy
+await page.evaluateOnNewDocument(() => { try { localStorage.setItem('reslex.lang', 'en'); } catch {} });
 await page.goto(URL, { waitUntil: 'load' });
 await page.waitForSelector('.stage-iframe', { timeout: 20000 });
 await new Promise((r) => setTimeout(r, 2000));
@@ -289,7 +291,7 @@ const pointers = await page.evaluate(() => ({
 const pageLinks = pointers.ids.filter((id) => /\.html$/.test(id));
 check('Links lists page links', pageLinks.length >= 2, pageLinks.slice(0, 4).join(', '));
 check('Links lists in-page anchors', pointers.ids.some((id) => id.startsWith('#')), pointers.ids.filter((id) => id.startsWith('#')).slice(0, 3).join(' '));
-check('Links summarises what the page points at', /ссылки/.test(pointers.facts) && /заглушк|ошибк/.test(pointers.facts), pointers.facts.replace(/\s+/g, ' ').trim());
+check('Links summarises what the page points at', /links?/.test(pointers.facts) && /placeholder|error/.test(pointers.facts), pointers.facts.replace(/\s+/g, ' ').trim());
 
 /* clicking a pointer selects the element on the stage */
 const firstPointer = await page.evaluateHandle(() => document.querySelector('.pointer-main'));

@@ -3,23 +3,24 @@
 // typed fields, items, element bindings, expanded to static HTML on export.
 
 import { uid } from './model.js';
+import { t_ } from './i18n.js';
 export { mdToHtml, safeUrl } from './markdown.js';
 
 /* ------------------------------------------------------------------ collections */
 
 export const FIELD_TYPES = [
-  { key: 'text', label: 'Text' },
-  { key: 'richtext', label: 'Rich Text (HTML)' },
-  { key: 'markdown', label: 'Markdown' },
-  { key: 'image', label: 'Image' },
-  { key: 'url', label: 'URL' },
-  { key: 'date', label: 'Date' },
-  { key: 'number', label: 'Number' },
+  { key: 'text', label: 'cmsType.text' },
+  { key: 'richtext', label: 'cmsType.richtext' },
+  { key: 'markdown', label: 'cmsType.markdown' },
+  { key: 'image', label: 'cmsType.image' },
+  { key: 'url', label: 'cmsType.url' },
+  { key: 'date', label: 'cmsType.date' },
+  { key: 'number', label: 'cmsType.number' },
 ];
 
 export function makeCollection(name) {
-  const fTitle = { key: 'name', name: 'Name', type: 'text' };
-  const fBody = { key: 'body', name: 'Body', type: 'markdown' };
+  const fTitle = { key: 'name', name: t_('cmsField.name'), type: 'text' };
+  const fBody = { key: 'body', name: t_('cmsField.body'), type: 'markdown' };
   return {
     id: uid('col'),
     name,

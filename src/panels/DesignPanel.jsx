@@ -6,9 +6,11 @@ import {
 import { makePage } from '../store.js';
 import { removeImage, addImageFile, registerImage, insertImageNode } from './media.js';
 import { fileContextMenu, pageContextMenu } from '../ui/context.js';
+import { useT, t_ } from '../i18n.js';
 
 export default function DesignPanel() {
   const st = useStore();
+  const t = useT();
   const project = st.project;
   const fileInput = useRef(null);
 
@@ -17,10 +19,10 @@ export default function DesignPanel() {
 
   const addPage = () => {
     let n = project.pages.length + 1;
-    let name = `Page ${n}`;
-    while (project.pages.some((p) => p.name === name)) { n += 1; name = `Page ${n}`; }
+    let name = `${t_('design.page')} ${n}`;
+    while (project.pages.some((p) => p.name === name)) { n += 1; name = `${t_('design.page')} ${n}`; }
     const page = makePage(name);
-    commit('Add page', (draft) => {
+    commit(t('design.addPage'), (draft) => {
       draft.pages.push(page);
       draft.activePageId = page.id;
       return true;
@@ -34,13 +36,13 @@ export default function DesignPanel() {
     let name = `custom-${n}.css`;
     while ((project.cssFiles || []).some((f) => f.name === name)) { n += 1; name = `custom-${n}.css`; }
     const file = { id: `css-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name, type: 'local', content: '', pages: 'all' };
-    commit('Add stylesheet', (d) => {
+    commit(t('design.addStylesheet'), (d) => {
       d.cssFiles = d.cssFiles || [];
       d.cssFiles.push(file);
       return true;
     });
     setUi({ editorOpen: true, editorTab: 'css', editorFile: file.id });
-    toast(`Created ${name}`);
+    toast(t('design.created', { name }));
   };
 
   const onUpload = async (files) => {
@@ -48,9 +50,9 @@ export default function DesignPanel() {
       try {
         const img = await addImageFile(file);
         registerImage(img);
-        toast(`Added ${img.name}`);
+        toast(t('design.imageAdded', { name: img.name }));
       } catch {
-        toast(`Failed to add ${file.name}`, 'error');
+        toast(t('design.imageFailed', { name: file.name }), 'error');
       }
     }
   };
@@ -62,7 +64,7 @@ export default function DesignPanel() {
       <div className="panel-scroll">
         {/* PAGES */}
         <details className="lib-group" open>
-          <summary><i className="bi bi-chevron-right"></i>Pages<span className="lib-count">{project.pages.length}</span></summary>
+          <summary><i className="bi bi-chevron-right"></i>{t('design.pages')}<span className="lib-count">{project.pages.length}</span></summary>
           <div className="design-list">
             {project.pages.map((p) => (
               <div
@@ -82,22 +84,22 @@ export default function DesignPanel() {
                 <span className="design-row-sub">{p.slug}</span>
               </div>
             ))}
-            <button className="design-add" onClick={addPage}><i className="bi bi-plus-lg"></i> New page</button>
+            <button className="design-add" onClick={addPage}><i className="bi bi-plus-lg"></i> {t('design.newPage')}</button>
           </div>
         </details>
 
         {/* STYLES */}
         <details className="lib-group" open>
-          <summary><i className="bi bi-chevron-right"></i>Styles<span className="lib-count">{2 + (project.cssFiles || []).length}</span></summary>
+          <summary><i className="bi bi-chevron-right"></i>{t('design.styles')}<span className="lib-count">{2 + (project.cssFiles || []).length}</span></summary>
           <div className="design-list">
             <div
               className={`design-row ${activeFile === 'generated' ? 'is-active' : ''}`}
               onClick={() => setUi({ editorOpen: true, editorTab: 'css', editorFile: 'generated' })}
               onContextMenu={(e) => { e.preventDefault(); openCtx(e, fileContextMenu('generated')); }}
-              title="Styles generated from the Style panel (read-only)"
+              title={t('design.generatedHint')}
             >
               <i className="bi bi-palette"></i><span>styles.css</span>
-              <span className="design-badge">auto</span>
+              <span className="design-badge">{t('design.auto')}</span>
             </div>
             {(project.cssFiles || []).map((f) => (
               <div
@@ -108,7 +110,7 @@ export default function DesignPanel() {
                   : openDialog('cssFileSettings', { fileId: f.id })}
                 onDoubleClick={() => openDialog('cssFileSettings', { fileId: f.id })}
                 onContextMenu={(e) => { e.preventDefault(); openCtx(e, fileContextMenu(f.id)); }}
-                title={f.type === 'external' ? `External: ${f.href}` : (f.pages === 'all' ? 'All pages' : `${f.pages.length} page(s)`)}
+                title={f.type === 'external' ? `${t('design.external')}: ${f.href}` : (f.pages === 'all' ? t('design.allPages') : t('design.pageCount', { n: f.pages.length }))}
               >
                 <i className={`bi ${f.type === 'external' ? 'bi-globe' : 'bi-braces'}`}></i>
                 <span>{f.name}</span>
@@ -123,20 +125,20 @@ export default function DesignPanel() {
               className={`design-row ${activeFile === 'behavior' ? 'is-active' : ''}`}
               onClick={() => setUi({ editorOpen: true, editorTab: 'css', editorFile: 'behavior' })}
               onContextMenu={(e) => { e.preventDefault(); openCtx(e, fileContextMenu('behavior')); }}
-              title="Component behaviors (read-only)"
+              title={t('design.behaviorHint')}
             >
               <i className="bi bi-gear"></i><span>components.css</span>
               <span className="design-badge">lib</span>
             </div>
             <button className="design-add" onClick={addStylesheet}>
-              <i className="bi bi-plus-lg"></i> New stylesheet
+              <i className="bi bi-plus-lg"></i> {t('design.newStylesheet')}
             </button>
           </div>
         </details>
 
         {/* SCRIPTS */}
         <details className="lib-group" open>
-          <summary><i className="bi bi-chevron-right"></i>Scripts<span className="lib-count">2</span></summary>
+          <summary><i className="bi bi-chevron-right"></i>{t('design.scripts')}<span className="lib-count">2</span></summary>
           <div className="design-list">
             <div
               className={`design-row ${activeFile === 'js' ? 'is-active' : ''}`}
@@ -158,7 +160,7 @@ export default function DesignPanel() {
 
         {/* IMAGES */}
         <details className="lib-group" open>
-          <summary><i className="bi bi-chevron-right"></i>Images<span className="lib-count">{images.length}</span></summary>
+          <summary><i className="bi bi-chevron-right"></i>{t('design.images')}<span className="lib-count">{images.length}</span></summary>
           <div className="design-images">
             <div className="design-img-grid">
               {images.map((img) => (
@@ -172,11 +174,11 @@ export default function DesignPanel() {
                   <button className="design-img-del" onClick={() => removeImage(img.id)}><i className="bi bi-trash"></i></button>
                 </div>
               ))}
-              {images.length === 0 && <div className="panel-empty small" style={{ gridColumn: '1 / -1' }}>No images yet</div>}
+              {images.length === 0 && <div className="panel-empty small" style={{ gridColumn: '1 / -1' }}>{t('design.noImages')}</div>}
             </div>
             <div className="design-actions">
               <button className="btn-mini" onClick={() => fileInput.current?.click()}>
-                <i className="bi bi-upload"></i> Upload
+                <i className="bi bi-upload"></i> {t('design.upload')}
               </button>
               <button className="btn-mini" onClick={() => openDialog('addImage')}>
                 <i className="bi bi-link-45deg"></i> URL
@@ -199,18 +201,18 @@ export default function DesignPanel() {
           <div className="design-list">
             {(project.cms?.collections || []).map((c) => (
               <div key={c.id} className="design-row" onClick={() => openDialog('cms', { collectionId: c.id })}
-                title={`${c.fields.length} fields · ${c.items.length} items`}>
+                title={`${c.fields.length} ${t('design.fields')} · ${c.items.length} ${t('design.items')}`}>
                 <i className="bi bi-database"></i>
                 <span>{c.name}</span>
-                <span className="design-row-sub">{c.items.length} items</span>
+                <span className="design-row-sub">{c.items.length} {t('design.items')}</span>
               </div>
             ))}
-            <button className="design-add" onClick={() => openDialog('cms', {})}><i className="bi bi-plus-lg"></i> New collection</button>
+            <button className="design-add" onClick={() => openDialog('cms', {})}><i className="bi bi-plus-lg"></i> {t('design.newCollection')}</button>
           </div>
         </details>
 
         <div className="design-meta">
-          <div><i className="bi bi-palette me-1"></i>Theme: {project.theme}</div>
+          <div><i className="bi bi-palette me-1"></i>{t('design.theme')}: {project.theme}</div>
           {project.font && <div><i className="bi bi-fonts me-1"></i>{project.font}</div>}
         </div>
       </div>

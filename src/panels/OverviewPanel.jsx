@@ -1,5 +1,6 @@
 // Overview (Layers) panel — hierarchical tree of the active page.
 import React, { useState, useCallback } from 'react';
+import { useT } from '../i18n.js';
 import { useStore, select, setUi, commit, toast, openContextMenu, treeRoot, treeOf, moveElementTo } from '../store.js';
 import { useHover, setHover } from '../hoverStore.js';
 import { isText, nodeLabel, walk } from '../model.js';
@@ -20,6 +21,7 @@ const TAG_ICONS = {
 };
 
 const LayerRow = React.memo(function LayerRow({ node, depth, selectedIds, expanded, toggle, onContext, dropState }) {
+  const t = useT();
   const hoverId = useHover();
   const isOpen = expanded[node.id] !== false; // default expanded
   const text = isText(node);
@@ -47,8 +49,8 @@ const LayerRow = React.memo(function LayerRow({ node, depth, selectedIds, expand
         {hasElChildren ? (
           <button
             className={`layer-twist ${isOpen ? 'open' : ''}`}
-            title={isOpen ? 'Collapse' : 'Expand'}
-            aria-label={isOpen ? 'Collapse' : 'Expand'}
+            title={isOpen ? t('layers.collapse') : t('layers.expand')}
+            aria-label={isOpen ? t('layers.collapse') : t('layers.expand')}
             aria-expanded={isOpen}
             onClick={(e) => { e.stopPropagation(); toggle(node.id); }}
           >
@@ -59,15 +61,15 @@ const LayerRow = React.memo(function LayerRow({ node, depth, selectedIds, expand
         )}
         <i className={`bi layer-icon ${text ? 'bi-fonts' : TAG_ICONS[node.tag] || 'bi-square'}`}></i>
         <span className={`layer-label ${text ? 'layer-text' : ''}`}>{node.label || nodeLabel(node)}</span>
-        {node.hidden && <i className="bi bi-eye-slash layer-flag" title="Hidden"></i>}
-        {node.loop && <i className="bi bi-arrow-repeat layer-flag" title="CMS Loop"></i>}
-        {node.bind && <i className="bi bi-link-45deg layer-flag" title="Bound to CMS field"></i>}
+        {node.hidden && <i className="bi bi-eye-slash layer-flag" title={t('opt.hidden')}></i>}
+        {node.loop && <i className="bi bi-arrow-repeat layer-flag" title={t('opt.cmsLoop')}></i>}
+        {node.bind && <i className="bi bi-link-45deg layer-flag" title={t('layers.bound')}></i>}
         <button
           className="layer-eye"
-          title={node.hidden ? 'Show' : 'Hide'}
+          title={node.hidden ? t('layers.show') : t('layers.hide')}
           onClick={(e) => {
             e.stopPropagation();
-            commit(node.hidden ? 'Show element' : 'Hide element', (draft) => {
+            commit(node.hidden ? t('layers.showElement') : t('layers.hideElement'), (draft) => {
               const tree = treeOf(draft);
               if (!tree) return false;
               let t = null;
@@ -99,6 +101,7 @@ const LayerRow = React.memo(function LayerRow({ node, depth, selectedIds, expand
 
 export default function OverviewPanel() {
   const st = useStore();
+  const t = useT();
   const page = st.project?.pages.find((p) => p.id === st.project.activePageId) || st.project?.pages[0];
   const [dropState, setDropState] = useState(null); // {id, pos}
 
@@ -148,7 +151,7 @@ export default function OverviewPanel() {
       index = target.pos === 'after' ? i + 1 : i;
     }
     const ok = moveElementTo(dragId, parentId, index);
-    if (!ok) toast('Cannot move an element inside itself', 'error');
+    if (!ok) toast('toast.cannotMoveInside', 'error');
     else select(dragId);
   };
 
@@ -169,7 +172,7 @@ export default function OverviewPanel() {
     : null;
   const root = master ? master.node : (page ? page.root : null);
 
-  if (!root) return <div className="panel"><div className="panel-empty">No page</div></div>;
+  if (!root) return <div className="panel"><div className="panel-empty">{t('layers.noPage')}</div></div>;
 
   return (
     <div
@@ -197,7 +200,7 @@ export default function OverviewPanel() {
         <div
           className={`layer-root-label ${dropState?.id === root.id && dropState.pos === 'inside' ? 'drop-inside' : ''}`}
         >
-          <i className={`bi ${master ? 'bi-boxes' : 'bi-file-earmark-text'}`}></i> {master ? `Component · ${master.name}` : page.name}
+          <i className={`bi ${master ? 'bi-boxes' : 'bi-file-earmark-text'}`}></i> {master ? `${t('layers.component')} · ${master.name}` : page.name}
         </div>
         <LayerRowWrapper
           root={root}
@@ -213,6 +216,7 @@ export default function OverviewPanel() {
 }
 
 function LayerRowWrapper({ root, selectedIds, expanded, toggle, onContext, dropState }) {
+  const t = useT();
   return root.children && root.children.length ? (
     root.children.map((c) => (
       <LayerRow
@@ -227,6 +231,6 @@ function LayerRowWrapper({ root, selectedIds, expanded, toggle, onContext, dropS
       />
     ))
   ) : (
-    <div className="panel-empty small">Empty page — drag components here</div>
+    <div className="panel-empty small">{t('ok.empty')}</div>
   );
 }

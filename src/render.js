@@ -171,11 +171,62 @@ export function localCssText(project, page) {
     .join('\n');
 }
 
+/**
+ * Is this page pre-paginated? A book can be reflowable overall while single
+ * pages (covers, plates, fixed reports) are fixed — the page setting wins, the
+ * book setting is the default. The stage, the exporter and Preview must all
+ * answer this the same way, or a page looks right in one place and wrong in
+ * the other.
+ */
+export function isFixedPage(page, project) {
+  const own = page?.epub?.fixedLayout;
+  if (typeof own === 'boolean') return own;
+  return (project?.book?.layout || 'reflowable') === 'fixed';
+}
+
+/**
+ * Fixed-layout page box, shared by the stage, Preview and the EPUB.
+ * `min-height` (not `height`) so a page that overflows stays visible in the
+ * editor instead of silently clipping its own text; the dashed page frame
+ * shows where the printed page ends.
+ */
+export function fixedPageCss(project, page, { forExport = false, rootId = 'bss-stage' } = {}) {
+  if (!isFixedPage(page, project)) return '';
+  const book = project?.book || {};
+  const w = Number(book.pageWidth) || 1200;
+  const h = Number(book.pageHeight) || 1600;
+  if (forExport) {
+    // e-readers get an exact box: the viewport is the page, nothing may scroll.
+    // `rootId` is the element that *is* the page — the stage in the app, the
+    // chapter wrapper in the EPUB — so both use one rule set.
+    const root = rootId ? `#${rootId}, ` : '';
+    return `
+html, body { width: ${w}px; height: ${h}px; margin: 0; padding: 0; overflow: hidden; }
+${root}.book-page { position: relative; width: ${w}px; height: ${h}px; overflow: hidden; }
+.book-page > div { min-height: ${h}px; }`;
+  }
+  return `
+body.bss-fixed #bss-stage {
+  width: ${w}px; min-height: ${h}px; position: relative; margin: 0 auto;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.12);
+}
+body.bss-fixed #bss-stage::after {
+  content: ''; position: absolute; left: 0; top: 0; width: 100%; height: ${h}px;
+  pointer-events: none; border: 1px dashed rgba(79, 140, 255, .45);
+}
+body.bss-fixed #bss-stage .fx-cover-wrap { width: ${w}px; min-height: ${h}px; }
+body.bss-fixed #bss-stage > div > .book-cover,
+body.bss-fixed #bss-stage > div > .po-cover,
+body.bss-fixed #bss-stage > div > .fx-cover-wrap,
+body.bss-fixed #bss-stage > div > .fx-page { min-height: ${h}px; }`;
+}
+
 export function canvasCss(project, page) {
   return [
     BEHAVIOR_CSS,
     generateCss(page.root),
     localCssText(project, page),
+    fixedPageCss(project, page),
   ].filter(Boolean).join('\n');
 }
 
@@ -231,6 +282,8 @@ export function buildDocument(page, project, opts = {}) {
   });
 
   const fontCss = project.font ? fontLinkHref(project.font) : '';
+  // fixed-layout pages (comics, covers, reports) are a box of their own
+  const fixed = project.format === 'epub' && isFixedPage(page, project);
   // Bootstrap's own JS ships only when the page actually asks for it (a modal,
   // an accordion, tabs…) — a static landing page stays a single lightweight file
   const needsBs = usesBootstrap || projectUsesBootstrap(project);
@@ -287,8 +340,11 @@ export function buildDocument(page, project, opts = {}) {
     split
       ? `<script src="${prefix}assets/js/site.js" defer></script>`
       : `<style>${nl}${[BEHAVIOR_CSS, generateCss(page.root), localCssText(project, page)].filter(Boolean).join(nl)}${nl}</style>`,
+    // a fixed-layout book page keeps its page box outside the book too, so the
+    // Preview and a website export show the same page the e-reader gets
+    fixed ? `<style>${nl}${fixedPageCss(project, page, { forExport: true })}${nl}</style>` : '',
     '</head>',
-    '<body>',
+    `<body${fixed ? ' class="bss-fixed"' : ''}>`,
     body,
     ...(split
       ? [project.customJs ? `<script src="${prefix}assets/js/custom.js"></script>` : '']

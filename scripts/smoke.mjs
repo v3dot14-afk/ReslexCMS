@@ -194,7 +194,11 @@ async function main() {
   ok(!safe.has('modal') && !safe.has('carousel') && !safe.has('navbar') && !safe.has('form'),
     'book set hides site-only components');
   ok(safe.has('content-chapter') && safe.has('epub-toc-page') && safe.has('table'), 'book set keeps prose + tables');
-  ok(BOOK_BLOCK_KEYS.length >= 15 && BOOK_BLOCK_KEYS.includes('book-chapter-open'), `book blocks (${BOOK_BLOCK_KEYS.length})`);
+  // book mode offers *book pages only*: website section blocks (heroes, features,
+  // stats, footers…) are deliberately out of the EPUB set
+  ok(BOOK_BLOCK_KEYS.length >= 8 && BOOK_BLOCK_KEYS.includes('book-chapter-open'), `book blocks (${BOOK_BLOCK_KEYS.length})`);
+  const blockGroupsShown = new Set(await import('../src/data/blocks.js').then((m) => m.BLOCKS.filter((b) => BOOK_BLOCK_KEYS.includes(b.key)).map((b) => b.group)));
+  ok([...blockGroupsShown].every((g) => g === 'Book Pages'), `book blocks are book pages only (${[...blockGroupsShown].join(', ')})`);
   const leaking = ALL_COMPONENTS.filter((c) => safe.has(c.key) && !isEpubSafe(c.html)
     && c.group !== 'Icons' && !['text-page', 'verse', 'epigraph', 'initial-cap', 'footnote-ref', 'centre-page',
       'table', 'table-striped', 'content-chapter', 'content-section', 'content-rule', 'content-figure',
@@ -464,7 +468,7 @@ async function main() {
   const styleTab = Array.from(document.querySelectorAll('.right-tabs button')).find((b) => b.textContent.includes('Style'));
   flushSync(() => styleTab.click());
   await new Promise((r) => setTimeout(r, 30));
-  ok(document.querySelector('.right-body .panel') && (document.querySelector('.panel-style') || document.body.textContent.includes('No element selected')), 'style panel renders');
+  ok(document.querySelector('.right-body .panel') && (document.querySelector('.panel-style') || /No element selected|Элемент не выбран/.test(document.body.textContent)), 'style panel renders');
 
   /* ---------------------------------------------------------- templates */
   const { TEMPLATES: ALL_TEMPLATES, templateByKey } = await import('../src/data/templates.js');

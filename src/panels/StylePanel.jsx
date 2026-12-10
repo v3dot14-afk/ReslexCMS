@@ -6,9 +6,11 @@ import { STYLE_GROUPS } from '../data/styleData.js';
 import FontPicker from '../ui/FontPicker.jsx';
 import ValueCombo from '../ui/ValueCombo.jsx';
 import { VALUE_SUGGESTIONS } from '../data/valueSuggestions.js';
+import { useT } from '../i18n.js';
 
 export default function StylePanel() {
   const st = useStore();
+  const t = useT();
   const root = treeRoot();
   const node = root && st.ui.selectedId ? findNode(root, st.ui.selectedId) : null;
   const bp = st.ui.styleBp;
@@ -20,8 +22,8 @@ export default function StylePanel() {
         <div className="panel-scroll">
           <div className="opt-none">
             <i className="bi bi-palette"></i>
-            <div className="fw-semibold">No element selected</div>
-            <div className="text-secondary small">Select an element to edit its styles visually. Everything you change lands in styles.css.</div>
+            <div className="fw-semibold">{t('style.noElement')}</div>
+            <div className="text-secondary small">{t('style.noElementHint')}</div>
           </div>
         </div>
       </div>
@@ -44,7 +46,7 @@ export default function StylePanel() {
     updateNode(node.id, (n) => {
       if (pseudo === 'hover') n.styles.hover = {};
       else n.styles[bp] = {};
-    }, { label: 'Clear styles' });
+    }, { label: t('style.clearStyles') });
   };
 
   const inherited = bp !== 'base';
@@ -57,7 +59,7 @@ export default function StylePanel() {
             <button
               key={b.key}
               className={bp === b.key ? 'is-active' : ''}
-              title={b.key === 'base' ? 'All viewports' : `min-width: ${b.min}px`}
+              title={b.key === 'base' ? t('style.allViewports') : `min-width: ${b.min}px`}
               onClick={() => setUi({ styleBp: b.key })}
             >
               {b.label}
@@ -65,16 +67,16 @@ export default function StylePanel() {
           ))}
         </div>
         <div className="pseudo-tabs">
-          <button className={pseudo === 'base' ? 'is-active' : ''} onClick={() => setUi({ stylePseudo: 'base' })}>Base</button>
+          <button className={pseudo === 'base' ? 'is-active' : ''} onClick={() => setUi({ stylePseudo: 'base' })}>{t('style.base')}</button>
           <button className={pseudo === 'hover' ? 'is-active' : ''} onClick={() => setUi({ stylePseudo: 'hover' })}>:hover</button>
         </div>
       </div>
 
       <div className="style-current">
         <code>{node.tag}{node.attrs?.id ? '#' + node.attrs.id : ''}{node.class ? '.' + node.class.trim().split(/\s+/)[0] : ''}</code>
-        <span className="style-bp-chip">{pseudo === 'hover' ? ':hover' : bp === 'base' ? 'all sizes' : `≥ ${BREAKPOINTS.find((b) => b.key === bp).min}px`}</span>
-        {inherited && <span className="style-inherit-note">editing {bp} override</span>}
-        <button className="style-clear-btn" onClick={clearAll} title="Clear styles at this breakpoint">Clear</button>
+        <span className="style-bp-chip">{pseudo === 'hover' ? ':hover' : bp === 'base' ? t('style.allSizes') : `≥ ${BREAKPOINTS.find((b) => b.key === bp).min}px`}</span>
+        {inherited && <span className="style-inherit-note">{t('style.editingOverride', { bp })}</span>}
+        <button className="style-clear-btn" onClick={clearAll} title={t('style.clearAtBp')}>{t('style.clear')}</button>
       </div>
 
       <div className="panel-scroll">
@@ -88,7 +90,7 @@ export default function StylePanel() {
           />
         ))}
         <div className="style-footer-note small text-secondary">
-          Styles are written to <code>styles.css</code> automatically and export with your site.
+          {t('style.footer1')} <code>styles.css</code> {t('style.footer2')}
         </div>
       </div>
     </div>
@@ -96,13 +98,14 @@ export default function StylePanel() {
 }
 
 function StyleGroup({ group, values, inheritedValues, onSet }) {
+  const t = useT();
   const [open, setOpen] = useState(group.key === 'typography' || group.key === 'spacing');
   return (
     <div className="opt-section">
       <button className="opt-section-head" onClick={() => setOpen(!open)}>
         <i className={`bi bi-chevron-right twisty ${open ? 'open' : ''}`}></i>
         <i className={`bi ${group.icon}`}></i>
-        {group.name}
+        {t(group.name)}
         {countSet(group, values) > 0 && <span className="style-count">{countSet(group, values)}</span>}
       </button>
       {open && (
@@ -127,6 +130,7 @@ function countSet(group, values) {
 }
 
 function PropRow({ prop, value, placeholder, onChange }) {
+  const t = useT();
   const [fontOpen, setFontOpen] = useState(false);
   if (prop.type === 'multi') {
     return <MultiProp prop={prop} value={value} onChange={onChange} />;
@@ -134,7 +138,7 @@ function PropRow({ prop, value, placeholder, onChange }) {
   if (prop.fonts) {
     return (
       <div className="style-row style-row-font">
-        <span className="style-name" title={prop.key}>{prop.label}</span>
+        <span className="style-name" title={prop.key}>{t(prop.label)}</span>
         <div className="style-input-wrap font-field">
           <input
             className="form-control form-control-sm"
@@ -144,14 +148,14 @@ function PropRow({ prop, value, placeholder, onChange }) {
           />
           <button
             className="font-field-btn"
-            title="Pick a font (installed, web, system)"
+            title={t('style.pickFont')}
             onClick={() => setFontOpen(true)}
           ><i className="bi bi-chevron-down"></i></button>
-          {value && <button className="style-x" title="Clear" onClick={() => onChange('')}><i className="bi bi-x"></i></button>}
+          {value && <button className="style-x" title={t('style.clear')} onClick={() => onChange('')}><i className="bi bi-x"></i></button>}
           {fontOpen && (
             <FontPicker
               value={value}
-              title="Font family"
+              title={t('style.fontFamily')}
               fitTo="right"
               onChange={(stack) => onChange(stack)}
               onClose={() => setFontOpen(false)}
@@ -163,7 +167,7 @@ function PropRow({ prop, value, placeholder, onChange }) {
   }
   return (
     <div className="style-row">
-      <span className="style-name" title={prop.key}>{prop.label}</span>
+      <span className="style-name" title={prop.key}>{t(prop.label)}</span>
       <div className="style-input-wrap">
         {prop.type === 'select' ? (
           <select className="form-select form-select-sm" value={value} onChange={(e) => onChange(e.target.value)}>
@@ -187,7 +191,7 @@ function PropRow({ prop, value, placeholder, onChange }) {
                 options={VALUE_SUGGESTIONS[prop.key]}
                 placeholder={placeholder || prop.placeholder || ''}
                 onChange={onChange}
-                title={`Ready-made values for ${prop.label.toLowerCase()}`}
+                title={t('style.readyValues', { prop: t(prop.label).toLowerCase() })}
               />
             ) : (
               <input
@@ -207,16 +211,17 @@ function PropRow({ prop, value, placeholder, onChange }) {
 
 
 function MultiProp({ prop, value, onChange }) {
+  const t = useT();
   // value like "16px 20px" — we edit side inputs using shorthand-ish fields:
   // top right bottom left as individual custom props is complex; instead edit shorthand directly
   return (
     <div className="style-row">
-      <span className="style-name">{prop.label}</span>
+      <span className="style-name">{t(prop.label)}</span>
       <div className="style-input-wrap">
         <input
           className="form-control form-control-sm"
           value={value}
-          placeholder="e.g. 16px 24px  or  16px 24px 32px 40px"
+          placeholder={t('style.multiPlaceholder')}
           onChange={(e) => onChange(e.target.value)}
         />
         {value && <button className="style-x" onClick={() => onChange('')}><i className="bi bi-x"></i></button>}

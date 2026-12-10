@@ -36,6 +36,8 @@ page.on('request', (req) => {
 page.on('pageerror', (e) => pageErrors.push(String(e)));
 page.on('requestfailed', (r) => { if (r.url().startsWith('file:')) failedLocal.push(r.url()); });
 
+// start from English so the checks can assert the English copy
+await page.evaluateOnNewDocument(() => { try { localStorage.setItem('reslex.lang', 'en'); } catch {} });
 const resp = await page.goto(START, { waitUntil: 'load' });
 check('release is a single file opened from disk', fs.existsSync(path.join(APP, 'index.html')));
 check('page loads from file://', !!resp);

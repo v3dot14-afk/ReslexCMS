@@ -30,6 +30,8 @@ async function main() {
   });
   page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 
+// start from English so the checks can assert the English copy
+await page.evaluateOnNewDocument(() => { try { localStorage.setItem('reslex.lang', 'en'); } catch {} });
   await page.goto('http://localhost:5173/', { waitUntil: 'networkidle0', timeout: 60000 });
   await page.waitForSelector('.stage-iframe', { timeout: 20000 });
   await new Promise((r) => setTimeout(r, 1200));
@@ -146,7 +148,7 @@ async function main() {
   });
   await new Promise((r) => setTimeout(r, 200));
   await page.evaluate(() => {
-    const b = Array.from(document.querySelectorAll('.menu-item')).find((x) => x.textContent.includes('New Design'));
+    const b = Array.from(document.querySelectorAll('.menu-item')).find((x) => /New design|New Design|Новый дизайн/i.test(x.textContent));
     b.click();
   });
   await new Promise((r) => setTimeout(r, 400));
@@ -156,7 +158,7 @@ async function main() {
   // CMS dialog
   await new Promise((r) => setTimeout(r, 200));
   await page.evaluate(() => {
-    const b = Array.from(document.querySelectorAll('.topbar button')).find((x) => x.textContent.includes('CMS'));
+    const b = Array.from(document.querySelectorAll('.topbar button')).find((x) => /CMS/.test(x.textContent));
     b.click();
   });
   await new Promise((r) => setTimeout(r, 400));

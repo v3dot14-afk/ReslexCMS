@@ -1,5 +1,6 @@
 // Floating UI: context menus, dialogs, toasts and the preview modal.
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { useT } from '../i18n.js';
 import {
   useStore, closeContextMenu, closeDialog, setUi, toast, commit,
   openDialog, updateNode, treeRoot, setActivePage,
@@ -73,12 +74,13 @@ export function ContextMenu() {
 
 export function Toasts() {
   const st = useStore();
+  const t = useT();
   return (
     <div className="toasts">
-      {st.ui.toasts.map((t) => (
-        <div key={t.id} className={`toast-item toast-${t.type}`}>
-          <i className={`bi ${t.type === 'error' ? 'bi-exclamation-circle' : t.type === 'success' ? 'bi-check-circle' : 'bi-info-circle'}`}></i>
-          {t.message}
+      {st.ui.toasts.map((item) => (
+        <div key={item.id} className={`toast-item toast-${item.type}`}>
+          <i className={`bi ${item.type === 'error' ? 'bi-exclamation-circle' : item.type === 'success' ? 'bi-check-circle' : 'bi-info-circle'}`}></i>
+          {item.isKey ? t(item.message) : item.message}
         </div>
       ))}
     </div>
@@ -139,6 +141,7 @@ export function Dialogs() {
 
 function CssFileSettingsDialog({ fileId, onClose }) {
   const st = useStore();
+  const t = useT();
   const file = (st.project?.cssFiles || []).find((f) => f.id === fileId);
   const [name, setName] = useState(file?.name || '');
   const [type, setType] = useState(file?.type || 'local');
@@ -163,27 +166,27 @@ function CssFileSettingsDialog({ fileId, onClose }) {
   };
 
   return (
-    <Modal title="Stylesheet settings" onClose={onClose} width={460}
-      footer={<><button className="btn-ghost" onClick={onClose}>Cancel</button>
-        <button className="btn-primary" onClick={ok}>Save</button></>}>
-      <label className="form-label">File name</label>
+    <Modal title={t('dlg.stylesheetSettings')} onClose={onClose} width={460}
+      footer={<><button className="btn-ghost" onClick={onClose}>{t('ok.cancel')}</button>
+        <button className="btn-primary" onClick={ok}>{t('ok.save')}</button></>}>
+      <label className="form-label">{t('dlg.fileName')}</label>
       <input className="form-control mb-3" value={name} onChange={(e) => setName(e.target.value)} />
-      <label className="form-label">Type</label>
+      <label className="form-label">{t('dlg.type')}</label>
       <div className="mb-3 d-flex gap-3">
-        <label className="check-row"><input type="radio" checked={type === 'local'} onChange={() => setType('local')} /><span>Local file</span></label>
-        <label className="check-row"><input type="radio" checked={type === 'external'} onChange={() => setType('external')} /><span>External URL</span></label>
+        <label className="check-row"><input type="radio" checked={type === 'local'} onChange={() => setType('local')} /><span>{t('dlg.localFile')}</span></label>
+        <label className="check-row"><input type="radio" checked={type === 'external'} onChange={() => setType('external')} /><span>{t('dlg.externalUrl')}</span></label>
       </div>
       {type === 'external' && (
         <>
-          <label className="form-label">Stylesheet URL</label>
+          <label className="form-label">{t('dlg.stylesheetUrl')}</label>
           <input className="form-control mb-3" placeholder="https://cdn.example.com/lib.css" value={href}
             onChange={(e) => setHref(e.target.value)} />
         </>
       )}
-      <label className="form-label">Applies to</label>
+      <label className="form-label">{t('dlg.appliesTo')}</label>
       <div className="mb-2 d-flex gap-3">
-        <label className="check-row"><input type="radio" checked={allPages} onChange={() => setAllPages(true)} /><span>All pages</span></label>
-        <label className="check-row"><input type="radio" checked={!allPages} onChange={() => setAllPages(false)} /><span>Selected pages</span></label>
+        <label className="check-row"><input type="radio" checked={allPages} onChange={() => setAllPages(true)} /><span>{t('design.allPages')}</span></label>
+        <label className="check-row"><input type="radio" checked={!allPages} onChange={() => setAllPages(false)} /><span>{t('dlg.selectedPages')}</span></label>
       </div>
       {!allPages && (
         <div className="design-list" style={{ maxHeight: 160, overflow: 'auto' }}>
@@ -226,19 +229,20 @@ function TemplateThumb({ tpl, page }) {
 }
 
 function TemplatesDialog({ onClose }) {
+  const t = useT();
   const [cat, setCat] = useState('All');
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState(null);   // template being configured
   const [chosen, setChosen] = useState(null);   // Set of slugs
   const cats = ['All', ...Array.from(new Set(TEMPLATES.map((t) => t.category)))];
-  const list = TEMPLATES.filter((t) =>
-    (cat === 'All' || t.category === cat) &&
-    (t.name.toLowerCase().includes(q.toLowerCase()) || t.description.toLowerCase().includes(q.toLowerCase()))
+  const list = TEMPLATES.filter((tpl) =>
+    (cat === 'All' || tpl.category === cat) &&
+    (tpl.name.toLowerCase().includes(q.toLowerCase()) || tpl.description.toLowerCase().includes(q.toLowerCase()))
   );
 
-  const choose = (t) => {
-    setPicked(t);
-    setChosen(new Set(t.pages.map((p) => p.slug)));
+  const choose = (tpl) => {
+    setPicked(tpl);
+    setChosen(new Set(tpl.pages.map((p) => p.slug)));
   };
 
   const homeSlug = picked ? (picked.pages.find((p) => p.slug === 'index.html') || picked.pages[0]).slug : 'index.html';
@@ -261,7 +265,7 @@ function TemplatesDialog({ onClose }) {
 
   if (picked) {
     return (
-      <Modal title={`${picked.name} — pages`} onClose={onClose} width={720}>
+      <Modal title={`${picked.name} — ${t('dlg.pages')}`} onClose={onClose} width={720}>
         <div className="pages-pick">
           <div className="pages-pick-preview">
             <TemplateThumb tpl={picked} page={picked.pages[0]} />
@@ -269,7 +273,7 @@ function TemplatesDialog({ onClose }) {
               <div className="pages-pick-cat">{picked.category}</div>
               <div className="pages-pick-desc">{picked.description}</div>
               <div className="pages-pick-facts">
-                <span><i className="bi bi-file-earmark-text"></i> {picked.pages.length} pages</span>
+                <span><i className="bi bi-file-earmark-text"></i> {picked.pages.length} {t('dlg.pages')}</span>
                 <span><i className="bi bi-palette"></i> {THEMES.find((t) => t.key === picked.theme)?.name || picked.theme}</span>
                 {picked.font ? <span><i className="bi bi-fonts"></i> {picked.font}</span> : null}
               </div>
@@ -277,9 +281,9 @@ function TemplatesDialog({ onClose }) {
           </div>
           <div className="pages-pick-side">
             <div className="pages-pick-toolbar">
-              <span className="pages-pick-count">{count} of {picked.pages.length} pages</span>
-              <button className="btn-mini" onClick={() => setChosen(new Set(picked.pages.map((p) => p.slug)))}>{allOn ? 'All selected' : 'Select all'}</button>
-              <button className="btn-mini" onClick={() => setChosen(new Set([homeSlug]))}>Home only</button>
+              <span className="pages-pick-count">{t('dlg.pagesOf', { count, total: picked.pages.length })}</span>
+              <button className="btn-mini" onClick={() => setChosen(new Set(picked.pages.map((p) => p.slug)))}>{allOn ? t('dlg.allSelected') : t('dlg.selectAll')}</button>
+              <button className="btn-mini" onClick={() => setChosen(new Set([homeSlug]))}>{t('dlg.homeOnly')}</button>
             </div>
             <div className="pages-pick-list">
               {picked.pages.map((p, i) => {
@@ -292,7 +296,7 @@ function TemplatesDialog({ onClose }) {
                     <span className="pages-pick-main">
                       <span className="pages-pick-name">
                         {p.name}
-                        {isHome && <span className="pages-pick-badge">Home · always</span>}
+                        {isHome && <span className="pages-pick-badge">{t('dlg.homeAlways')}</span>}
                       </span>
                       <span className="pages-pick-slug">{p.slug}</span>
                     </span>
@@ -304,9 +308,11 @@ function TemplatesDialog({ onClose }) {
           </div>
         </div>
         <div className="pages-pick-actions">
-          <button className="btn-mini" onClick={() => setPicked(null)}><i className="bi bi-arrow-left"></i> Back</button>
+          <button className="btn-mini" onClick={() => setPicked(null)}><i className="bi bi-arrow-left"></i> {t('ok.back')}</button>
           <button className="btn btn-primary btn-sm" onClick={create} disabled={!count}>
-            <i className="bi bi-file-earmark-plus"></i> Create site ({count} page{count === 1 ? '' : 's'})
+            <i className="bi bi-file-earmark-plus"></i> {picked.format === 'epub'
+              ? t('dlg.createBook', { count })
+              : t('dlg.createSite', { count })}
           </button>
         </div>
       </Modal>
@@ -321,24 +327,25 @@ function TemplatesDialog({ onClose }) {
             <button key={c} className={cat === c ? 'is-active' : ''} onClick={() => setCat(c)}>{c}</button>
           ))}
         </div>
-        <input className="form-control form-control-sm" placeholder="Filter templates…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="form-control form-control-sm" placeholder={t('dlg.filterTemplates')} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <div className="tpl-grid">
-        {list.map((t) => (
-          <button key={t.key} className="tpl-card" onClick={() => choose(t)}>
-            <TemplateThumb tpl={t} page={t.pages[0]} />
-            <div className="tpl-name">{t.name}</div>
-            <div className="tpl-desc">{t.description}</div>
-            <div className="tpl-pages">{t.pages.length} pages</div>
+        {list.map((tpl) => (
+          <button key={tpl.key} className="tpl-card" onClick={() => choose(tpl)}>
+            <TemplateThumb tpl={tpl} page={tpl.pages[0]} />
+            <div className="tpl-name">{tpl.name}</div>
+            <div className="tpl-desc">{tpl.description}</div>
+            <div className="tpl-pages">{tpl.pages.length} {t('dlg.pages')}</div>
           </button>
         ))}
-        {!list.length && <div className="panel-empty">No templates match</div>}
+        {!list.length && <div className="panel-empty">{t('dlg.noTemplates')}</div>}
       </div>
     </Modal>
   );
 }
 
 function ExportDialog({ onClose }) {
+  const t = useT();
   const [cdn, setCdn] = useState(false);
   const [minify, setMinify] = useState(false);
   const [pageOnly, setPageOnly] = useState(false);
@@ -355,66 +362,66 @@ function ExportDialog({ onClose }) {
   }, { coalesce: 'site-url' });
   return (
     <Modal
-      title="Export website"
+      title={isBook ? t('dlg.exportBook') : t('dlg.exportSite')}
       onClose={onClose}
       width={520}
       footer={
         <>
-          <button className="btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="btn-ghost" onClick={onClose}>{t('ok.cancel')}</button>
           <button className="btn-primary" onClick={() => {
             onClose();
             exportDesign({ cdn, minify, seo, sitemap, assets, images: withImages, onlyPageId: pageOnly ? st.project.activePageId : null });
           }}>
-            <i className="bi bi-download"></i> {pageOnly ? 'Export HTML' : `Export ${st.project.pages.length} pages (.zip)`}
+            <i className="bi bi-download"></i> {pageOnly ? t('dlg.exportHtml') : t('dlg.exportPagesZip', { n: st.project.pages.length })}
           </button>
         </>
       }
     >
       <p className="small text-secondary mb-3">
         {pageOnly
-          ? 'The active page is written as one self-contained HTML file with your theme, styles and scripts.'
-          : `${st.project.pages.length} pages are written into one .zip — index.html, about.html, … — each with your theme, styles and scripts inlined.`}
+          ? t('dlg.exportOneHint')
+          : t('dlg.exportZipHint', { n: st.project.pages.length })}
       </p>
       <div className="export-choice">
-        <div className="form-label small text-secondary">Archive layout</div>
+        <div className="form-label small text-secondary">{t('dlg.archiveLayout')}</div>
         <label className={`export-opt ${assets === 'single' ? 'is-on' : ''}`}>
           <input type="radio" name="assets" checked={assets === 'single'} onChange={() => setAssets('single')} />
-          <span><b>One self-contained file per page</b>
-            <div className="small text-secondary">CSS, icons and images are inlined — works from any folder</div></span>
+          <span><b>{t('dlg.singleTitle')}</b>
+            <div className="small text-secondary">{t('dlg.singleHint')}</div></span>
         </label>
         <label className={`export-opt ${assets === 'split' ? 'is-on' : ''}`}>
           <input type="radio" name="assets" checked={assets === 'split'} onChange={() => setAssets('split')} />
-          <span><b>Separate HTML, CSS, JS and images</b>
-            <div className="small text-secondary">pages/ · assets/css/ · assets/js/ · assets/images/ — clean for editing or versioning</div></span>
+          <span><b>{t('dlg.splitTitle')}</b>
+            <div className="small text-secondary">{t('dlg.splitHint')}</div></span>
         </label>
       </div>
       <label className="check-row">
         <input type="checkbox" checked={withImages} onChange={(e) => setWithImages(e.target.checked)} />
-        <span><b>Include images from the media library</b><div className="small text-secondary">copied into assets/images/ (or inlined)</div></span>
+        <span><b>{t('dlg.imagesTitle')}</b><div className="small text-secondary">{t('dlg.imagesHint')}</div></span>
       </label>
       <label className="check-row">
         <input type="checkbox" checked={cdn} onChange={(e) => setCdn(e.target.checked)} />
-        <span><b>Use CDN for libraries</b><div className="small text-secondary">Bootstrap &amp; icons load from jsDelivr instead of being inlined</div></span>
+        <span><b>{t('dlg.cdnTitle')}</b><div className="small text-secondary">{t('dlg.cdnHint')}</div></span>
       </label>
       <label className="check-row">
         <input type="checkbox" checked={minify} onChange={(e) => setMinify(e.target.checked)} />
-        <span><b>Minify HTML</b><div className="small text-secondary">Remove extra whitespace from the output</div></span>
+        <span><b>{t('dlg.minifyTitle')}</b><div className="small text-secondary">{t('dlg.minifyHint')}</div></span>
       </label>
       <label className="check-row">
         <input type="checkbox" checked={pageOnly} onChange={(e) => setPageOnly(e.target.checked)} />
-        <span><b>Active page only</b><div className="small text-secondary">Otherwise every page is exported, packed into a .zip</div></span>
+        <span><b>{t('dlg.pageOnlyTitle')}</b><div className="small text-secondary">{t('dlg.pageOnlyHint')}</div></span>
       </label>
       <label className="check-row">
         <input type="checkbox" checked={seo} onChange={(e) => setSeo(e.target.checked)} />
-        <span><b>SEO meta tags</b><div className="small text-secondary">Open Graph &amp; Twitter card tags in the page head</div></span>
+        <span><b>{t('dlg.seoTitle')}</b><div className="small text-secondary">{t('dlg.seoHint')}</div></span>
       </label>
       <label className="check-row">
         <input type="checkbox" checked={sitemap} onChange={(e) => setSitemap(e.target.checked)} />
-        <span><b>Generate sitemap.xml</b><div className="small text-secondary">Downloads a sitemap for every page alongside the HTML</div></span>
+        <span><b>{t('dlg.sitemapTitle')}</b><div className="small text-secondary">{t('dlg.sitemapHint')}</div></span>
       </label>
       {sitemap && (
         <div className="mb-2">
-          <label className="form-label small text-secondary">Website URL (for sitemap &amp; og:url)</label>
+          <label className="form-label small text-secondary">{t('dlg.siteUrl')}</label>
           <input className="form-control form-control-sm" placeholder="https://mysite.com"
             value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} />
         </div>
@@ -422,14 +429,16 @@ function ExportDialog({ onClose }) {
       <div className="export-alt">
         {isBook && (
           <button className="btn-ghost w-100 mb-2" onClick={() => { onClose(); exportEpub(); }}>
-            <i className="bi bi-book"></i> Export book (.epub)
+            <i className="bi bi-book"></i> {t('dlg.exportEpub')}
           </button>
         )}
-        <button className="btn-ghost w-100 mb-2" onClick={() => { onClose(); openAllPages(); }}>
-          <i className="bi bi-window-stack"></i> Open every page in new tabs
-        </button>
+        {!isBook && (
+          <button className="btn-ghost w-100 mb-2" onClick={() => { onClose(); openAllPages(); }}>
+            <i className="bi bi-window-stack"></i> {t('dlg.openAllPages')}
+          </button>
+        )}
         <button className="btn-ghost w-100" onClick={() => { onClose(); saveProjectFile(); }}>
-          <i className="bi bi-save"></i> Save project file (.rbsx) instead
+          <i className="bi bi-save"></i> {t('dlg.saveProject')}
         </button>
       </div>
     </Modal>
@@ -443,6 +452,7 @@ function ExportDialog({ onClose }) {
  * Both work, so a prompt always has a caption, a value and a named button.
  */
 function PromptDialog({ title, label, message, value = '', placeholder, confirmLabel, onOk, onConfirm, onClose }) {
+  const t = useT();
   const [val, setVal] = useState(value ?? '');
   const ok = () => {
     onClose();
@@ -453,7 +463,7 @@ function PromptDialog({ title, label, message, value = '', placeholder, confirmL
   return (
     <Modal title={title} onClose={onClose} width={440}
       footer={<>
-        <button className="btn-ghost" onClick={onClose}>Отмена</button>
+        <button className="btn-ghost" onClick={onClose}>{t('ok.cancel')}</button>
         <button className="btn-primary" onClick={ok}>{confirmLabel || 'OK'}</button>
       </>}>
       {caption && <label className="form-label">{caption}</label>}
@@ -472,11 +482,12 @@ function PromptDialog({ title, label, message, value = '', placeholder, confirmL
   );
 }
 
-function ConfirmDialog({ title, message, confirmLabel = 'Confirm', onConfirm, onClose }) {
+function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose }) {
+  const t = useT();
   return (
     <Modal title={title} onClose={onClose} width={440}
-      footer={<><button className="btn-ghost" onClick={onClose}>Cancel</button>
-        <button className="btn-danger" onClick={() => { onClose(); onConfirm && onConfirm(); }}>{confirmLabel}</button></>}>
+      footer={<><button className="btn-ghost" onClick={onClose}>{t('ok.cancel')}</button>
+        <button className="btn-danger" onClick={() => { onClose(); onConfirm && onConfirm(); }}>{confirmLabel || t('ok.confirm')}</button></>}>
       <p className="mb-0">{message}</p>
     </Modal>
   );
@@ -484,11 +495,12 @@ function ConfirmDialog({ title, message, confirmLabel = 'Confirm', onConfirm, on
 
 function RenamePageDialog({ pageId, onClose }) {
   const st = useStore();
+  const t = useT();
   const page = st.project.pages.find((p) => p.id === pageId);
   const [name, setName] = useState(page?.name || '');
   if (!page) return null;
   const ok = () => {
-    commit('Rename page', (d) => {
+    commit(t('dlg.renamePage'), (d) => {
       const p = d.pages.find((x) => x.id === pageId);
       if (p && name.trim()) p.name = name.trim();
       return true;
@@ -496,9 +508,9 @@ function RenamePageDialog({ pageId, onClose }) {
     onClose();
   };
   return (
-    <Modal title="Rename page" onClose={onClose} width={420}
-      footer={<><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={ok}>Rename</button></>}>
-      <label className="form-label">Page name</label>
+    <Modal title={t('dlg.renamePage')} onClose={onClose} width={420}
+      footer={<><button className="btn-ghost" onClick={onClose}>{t('ok.cancel')}</button><button className="btn-primary" onClick={ok}>{t('ok.rename')}</button></>}>
+      <label className="form-label">{t('dlg.pageName')}</label>
       <input className="form-control" autoFocus value={name} onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && ok()} />
     </Modal>
@@ -506,19 +518,20 @@ function RenamePageDialog({ pageId, onClose }) {
 }
 
 function RenameLabelDialog({ id, onClose }) {
+  const t = useT();
   const root = treeRoot();
   const node = root ? findNode(root, id) : null;
   const [name, setName] = useState(node?.label || '');
   if (!node) return null;
   const ok = () => {
-    updateNode(id, (n) => { n.label = name.trim(); }, { label: 'Rename label' });
+    updateNode(id, (n) => { n.label = name.trim(); }, { label: t('dlg.renameLabel') });
     onClose();
   };
   return (
-    <Modal title="Rename label" onClose={onClose} width={420}
-      footer={<><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={ok}>Rename</button></>}>
-      <p className="small text-secondary">Labels show up in the Overview panel instead of the auto-generated tag name.</p>
-      <input className="form-control" autoFocus value={name} placeholder="e.g. Hero section" onChange={(e) => setName(e.target.value)}
+    <Modal title={t('dlg.renameLabel')} onClose={onClose} width={420}
+      footer={<><button className="btn-ghost" onClick={onClose}>{t('ok.cancel')}</button><button className="btn-primary" onClick={ok}>{t('ok.rename')}</button></>}>
+      <p className="small text-secondary">{t('dlg.renameLabelHint')}</p>
+      <input className="form-control" autoFocus value={name} placeholder={t('dlg.renameLabelPh')} onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && ok()} />
     </Modal>
   );
@@ -526,6 +539,7 @@ function RenameLabelDialog({ id, onClose }) {
 
 function PageSettingsDialog({ pageId, onClose }) {
   const st = useStore();
+  const t = useT();
   const page = st.project.pages.find((p) => p.id === pageId);
   const collections = st.project.cms?.collections || [];
   const [form, setForm] = useState({
@@ -538,7 +552,7 @@ function PageSettingsDialog({ pageId, onClose }) {
   if (!page) return null;
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const ok = () => {
-    commit('Page settings', (d) => {
+    commit(t('dlg.pageSettings'), (d) => {
       const p = d.pages.find((x) => x.id === pageId);
       if (!p) return false;
       p.title = form.title;
@@ -553,24 +567,24 @@ function PageSettingsDialog({ pageId, onClose }) {
   };
   const items = collections.find((c) => c.id === form.coll)?.items || [];
   return (
-    <Modal title="Page settings" onClose={onClose} width={520}
-      footer={<><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={ok}>Save</button></>}>
-      <label className="form-label">File name (slug)</label>
+    <Modal title={t('dlg.pageSettings')} onClose={onClose} width={520}
+      footer={<><button className="btn-ghost" onClick={onClose}>{t('ok.cancel')}</button><button className="btn-primary" onClick={ok}>{t('ok.save')}</button></>}>
+      <label className="form-label">{t('dlg.fileSlug')}</label>
       <input className="form-control mb-3" value={form.slug} onChange={set('slug')} placeholder="about.html" />
-      <label className="form-label">Browser title</label>
+      <label className="form-label">{t('dlg.browserTitle')}</label>
       <input className="form-control mb-3" value={form.title} onChange={set('title')} placeholder="About — My Site" />
-      <label className="form-label">Meta description</label>
+      <label className="form-label">{t('dlg.metaDescription')}</label>
       <textarea className="form-control mb-3" rows={3} value={form.description} onChange={set('description')} />
       {collections.length > 0 && (
         <>
-          <label className="form-label">CMS content source (for bound elements outside loops)</label>
+          <label className="form-label">{t('dlg.cmsSource')}</label>
           <div className="d-flex gap-2">
             <select className="form-select" value={form.coll} onChange={(e) => setForm((f) => ({ ...f, coll: e.target.value, item: '' }))}>
-              <option value="">— none —</option>
+              <option value="">{t('dlg.noneDash')}</option>
               {collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
             <select className="form-select" value={form.item} onChange={set('item')} disabled={!form.coll}>
-              <option value="">— item —</option>
+              <option value="">{t('dlg.itemDash')}</option>
               {items.map((it) => (
                 <option key={it.id} value={it.id}>
                   {String(it.values[collections.find((c) => c.id === form.coll)?.fields[0]?.key] || it.id).slice(0, 40)}
@@ -585,6 +599,7 @@ function PageSettingsDialog({ pageId, onClose }) {
 }
 
 function AddToLibraryDialog({ id, onClose }) {
+  const t = useT();
   const [name, setName] = useState('');
   const ok = () => {
     const root = treeRoot();
@@ -594,39 +609,40 @@ function AddToLibraryDialog({ id, onClose }) {
     import('../store.js').then((s) => s.updateLibrary((lib) => {
       lib.custom.push({ id: uid('c'), name: name.trim(), html });
     }));
-    toast(`“${name.trim()}” added to library`, 'success');
+    toast(t('dlg.addedToLibrary', { name: name.trim() }), 'success');
     onClose();
   };
   return (
-    <Modal title="Add to Library" onClose={onClose} width={440}
-      footer={<><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={ok}>Add</button></>}>
-      <p className="small text-secondary">Save this element as a reusable User component. It will appear in the Components panel under “User”.</p>
-      <label className="form-label">Component name</label>
-      <input className="form-control" autoFocus value={name} placeholder="My header" onChange={(e) => setName(e.target.value)}
+    <Modal title={t('dlg.addToLibrary')} onClose={onClose} width={440}
+      footer={<><button className="btn-ghost" onClick={onClose}>{t('ok.cancel')}</button><button className="btn-primary" onClick={ok}>{t('dlg.add')}</button></>}>
+      <p className="small text-secondary">{t('dlg.addToLibraryHint')}</p>
+      <label className="form-label">{t('lib.componentName')}</label>
+      <input className="form-control" autoFocus value={name} placeholder={t('dlg.myHeader')} onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && ok()} />
     </Modal>
   );
 }
 
 function ShortcutsDialog({ onClose }) {
+  const t = useT();
   const rows = [
-    ['Ctrl+Z / Ctrl+Shift+Z', 'Undo / Redo'],
-    ['Ctrl+C / Ctrl+X / Ctrl+V', 'Copy / Cut / Paste'],
-    ['Ctrl+D', 'Duplicate selection'],
-    ['Delete', 'Delete selection'],
-    ['Ctrl+S', 'Save project file'],
-    ['Ctrl+E', 'Export HTML'],
-    ['Ctrl+P', 'Preview'],
-    ['Ctrl+N', 'New design'],
-    ['Escape', 'Deselect / cancel inline edit'],
-    ['Double-click text', 'Edit text inline'],
-    ['Enter (while editing)', 'Commit text edit'],
-    ['Ctrl+Enter (in code)', 'Apply code changes'],
-    ['Alt+click a link', 'Open the linked page'],
-    ['Ctrl+Click / Shift+Click', 'Multi-select elements'],
+    ['Ctrl+Z / Ctrl+Shift+Z', t('sc.undo')],
+    ['Ctrl+C / Ctrl+X / Ctrl+V', t('sc.clipboard')],
+    ['Ctrl+D', t('sc.duplicate')],
+    ['Delete', t('sc.delete')],
+    ['Ctrl+S', t('sc.save')],
+    ['Ctrl+E', t('sc.export')],
+    ['Ctrl+P', t('sc.preview')],
+    ['Ctrl+N', t('sc.new')],
+    ['Escape', t('sc.escape')],
+    [t('sc.dblClick'), t('sc.inline')],
+    [t('sc.enterEdit'), t('sc.commitText')],
+    ['Ctrl+Enter', t('sc.applyCode')],
+    [t('sc.altClick'), t('sc.openPage')],
+    ['Ctrl+Click / Shift+Click', t('sc.multi')],
   ];
   return (
-    <Modal title="Keyboard shortcuts" onClose={onClose} width={480}>
+    <Modal title={t('top.shortcuts')} onClose={onClose} width={480}>
       <table className="shortcut-table">
         <tbody>
           {rows.map(([k, v]) => (
@@ -639,19 +655,20 @@ function ShortcutsDialog({ onClose }) {
 }
 
 function AboutDialog({ onClose }) {
+  const t = useT();
   return (
-    <Modal title="About" onClose={onClose} width={440}>
+    <Modal title={t('dlg.about')} onClose={onClose} width={440}>
       <div className="about-box">
         <div className="brand-logo about-logo">R</div>
         <h4 className="mb-1">Reslex Studio</h4>
-        <div className="text-secondary small mb-3">Visual builder for Bootstrap 5 websites — an analog of Bootstrap Studio, runs locally in your browser.</div>
+        <div className="text-secondary small mb-3">{t('dlg.aboutLead')}</div>
         <ul className="small text-secondary ps-3 mb-0">
-          <li>Drag &amp; drop stage with live Bootstrap rendering</li>
-          <li>Component &amp; block library, layers, pages, themes</li>
-          <li>Visual style editor with responsive breakpoints</li>
-          <li>Built-in CMS with loops and content binding</li>
-          <li>HTML / CSS / JS editors and one-click export</li>
-          <li>55 multi-page designs, smart guides, works offline</li>
+          <li>{t('dlg.about1')}</li>
+          <li>{t('dlg.about2')}</li>
+          <li>{t('dlg.about3')}</li>
+          <li>{t('dlg.about4')}</li>
+          <li>{t('dlg.about5')}</li>
+          <li>{t('dlg.about6')}</li>
         </ul>
       </div>
     </Modal>
@@ -693,13 +710,14 @@ function ReleaseNotesDialog({ onClose }) {
 
 function SettingsDialog({ onClose }) {
   const st = useStore();
+  const t = useT();
   return (
-    <Modal title="Settings" onClose={onClose} width={460}
-      footer={<button className="btn-primary" onClick={onClose}>Done</button>}>
-      <label className="form-label">Website URL (used for meta tags on export)</label>
+    <Modal title={t('dlg.settings')} onClose={onClose} width={460}
+      footer={<button className="btn-primary" onClick={onClose}>{t('dlg.done')}</button>}>
+      <label className="form-label">{t('dlg.siteUrlMeta')}</label>
       <input className="form-control mb-3" defaultValue={st.project.settings?.websiteUrl || ''}
-        onBlur={(e) => commit('Settings', (d) => { d.settings = d.settings || {}; d.settings.websiteUrl = e.target.value; })} />
-      <div className="small text-secondary">Projects autosave to your browser storage every few seconds.</div>
+        onBlur={(e) => commit(t('dlg.settings'), (d) => { d.settings = d.settings || {}; d.settings.websiteUrl = e.target.value; })} />
+      <div className="small text-secondary">{t('dlg.autosaveNote')}</div>
     </Modal>
   );
 }
@@ -707,6 +725,7 @@ function SettingsDialog({ onClose }) {
 /* ------------------------------------------------------------------ image dialogs */
 
 function AddImageDialog({ onClose }) {
+  const t = useT();
   const [url, setUrl] = useState('');
   const fileRef = useRef(null);
   const submit = () => {
@@ -714,13 +733,13 @@ function AddImageDialog({ onClose }) {
     onClose();
   };
   return (
-    <Modal title="Add image" onClose={onClose} width={460}
-      footer={<><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={submit}>Add</button></>}>
-      <label className="form-label">Image URL</label>
+    <Modal title={t('dlg.addImage')} onClose={onClose} width={460}
+      footer={<><button className="btn-ghost" onClick={onClose}>{t('ok.cancel')}</button><button className="btn-primary" onClick={submit}>{t('dlg.add')}</button></>}>
+      <label className="form-label">{t('dlg.imageUrl')}</label>
       <input className="form-control mb-3" autoFocus value={url} placeholder="https://…/photo.jpg"
         onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} />
       <button className="btn-ghost w-100" onClick={() => fileRef.current?.click()}>
-        <i className="bi bi-upload"></i> or upload from your computer
+        <i className="bi bi-upload"></i> {t('dlg.orUpload')}
       </button>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => {
         const f = e.target.files?.[0];
@@ -729,8 +748,8 @@ function AddImageDialog({ onClose }) {
           try {
             const img = await addImageFile(f);
             registerImage(img);
-            toast(`Added ${img.name}`);
-          } catch { toast('Upload failed', 'error'); }
+            toast(t('design.imageAdded', { name: img.name }));
+          } catch { toast(t('dlg.uploadFailed'), 'error'); }
         }
         onClose();
       }} />
@@ -740,14 +759,15 @@ function AddImageDialog({ onClose }) {
 
 function PickImageDialog({ targetId, onClose }) {
   const st = useStore();
+  const t = useT();
   const images = st.project.images || [];
   const [url, setUrl] = useState('');
   const pick = (src) => {
-    updateNode(targetId, (n) => { n.attrs.src = src; }, { label: 'Set image' });
+    updateNode(targetId, (n) => { n.attrs.src = src; }, { label: t('dlg.setImage') });
     onClose();
   };
   return (
-    <Modal title="Choose image" onClose={onClose} width={560}>
+    <Modal title={t('dlg.chooseImage')} onClose={onClose} width={560}>
       {images.length > 0 && (
         <div className="pick-grid mb-3">
           {images.map((img) => (
@@ -758,10 +778,10 @@ function PickImageDialog({ targetId, onClose }) {
         </div>
       )}
       <div className="input-group">
-        <input className="form-control" placeholder="Paste image URL…" value={url} onChange={(e) => setUrl(e.target.value)} />
-        <button className="btn btn-primary" disabled={!url.trim()} onClick={() => pick(url.trim())}>Use</button>
+        <input className="form-control" placeholder={t('dlg.pasteUrl')} value={url} onChange={(e) => setUrl(e.target.value)} />
+        <button className="btn btn-primary" disabled={!url.trim()} onClick={() => pick(url.trim())}>{t('dlg.use')}</button>
       </div>
-      <div className="small text-secondary mt-2">Tip: drop image files onto the stage to add and insert them.</div>
+      <div className="small text-secondary mt-2">{t('dlg.imageTip')}</div>
     </Modal>
   );
 }
@@ -770,13 +790,14 @@ function PickImageDialog({ targetId, onClose }) {
 
 function CmsDialog({ collectionId, onClose }) {
   const st = useStore();
+  const t = useT();
   const collections = st.project.cms?.collections || [];
   const [activeId, setActiveId] = useState(collectionId || collections[0]?.id || null);
   const active = collections.find((c) => c.id === activeId) || null;
 
   const addCollection = () => {
-    const col = makeCollection(`Collection ${collections.length + 1}`);
-    commit('Add collection', (d) => {
+    const col = makeCollection(`${t('dlg.collection')} ${collections.length + 1}`);
+    commit(t('dlg.addCollection'), (d) => {
       d.cms = d.cms || { collections: [] };
       d.cms.collections.push(col);
       return true;
@@ -786,11 +807,11 @@ function CmsDialog({ collectionId, onClose }) {
 
   const removeCollection = (id) => {
     openDialog('confirm', {
-      title: 'Delete collection',
-      message: 'Items and bindings to this collection will stop working. Continue?',
-      confirmLabel: 'Delete',
+      title: t('dlg.deleteCollection'),
+      message: t('dlg.deleteCollectionMsg'),
+      confirmLabel: t('ok.delete'),
       onConfirm: () => {
-        commit('Delete collection', (d) => {
+        commit(t('dlg.deleteCollection'), (d) => {
           d.cms.collections = d.cms.collections.filter((c) => c.id !== id);
           return true;
         });
@@ -800,8 +821,8 @@ function CmsDialog({ collectionId, onClose }) {
   };
 
   return (
-    <Modal title="CMS — Collections" onClose={onClose} width={760}
-      footer={<button className="btn-primary" onClick={onClose}>Done</button>}>
+    <Modal title={t('dlg.cmsTitle')} onClose={onClose} width={760}
+      footer={<button className="btn-primary" onClick={onClose}>{t('dlg.done')}</button>}>
       <div className="cms-layout">
         <div className="cms-side">
           {collections.map((c) => (
@@ -811,14 +832,14 @@ function CmsDialog({ collectionId, onClose }) {
               <small>{c.items.length}</small>
             </div>
           ))}
-          <button className="design-add" onClick={addCollection}><i className="bi bi-plus-lg"></i> Collection</button>
+          <button className="design-add" onClick={addCollection}><i className="bi bi-plus-lg"></i> {t('dlg.collection')}</button>
         </div>
         <div className="cms-main">
           {!active && (
             <div className="panel-empty">
               <i className="bi bi-database"></i>
-              <div>Create a collection to manage structured content</div>
-              <button className="btn-primary mt-2" onClick={addCollection}>New collection</button>
+              <div>{t('dlg.createCollection')}</div>
+              <button className="btn-primary mt-2" onClick={addCollection}>{t('design.newCollection')}</button>
             </div>
           )}
           {active && <CollectionEditor coll={active} onRemove={() => removeCollection(active.id)} />}
@@ -829,6 +850,7 @@ function CmsDialog({ collectionId, onClose }) {
 }
 
 function CollectionEditor({ coll, onRemove }) {
+  const t = useT();
   const [itemName, setItemName] = useState('');
   const upd = (recipe, label) => commit(label, (d) => {
     const c = d.cms.collections.find((x) => x.id === coll.id);
@@ -839,13 +861,13 @@ function CollectionEditor({ coll, onRemove }) {
 
   const addField = () => {
     const n = coll.fields.length + 1;
-    upd((c) => c.fields.push({ key: `field${n}`, name: `Field ${n}`, type: 'text' }), 'Add field');
+    upd((c) => c.fields.push({ key: `field${n}`, name: `${t('dlg.field')} ${n}`, type: 'text' }), t('dlg.addField'));
   };
 
   const addItem = () => {
     const item = makeItem(coll, itemName ? { [coll.fields[0]?.key || 'name']: itemName } : {});
     setItemName('');
-    upd((c) => c.items.push(item), 'Add item');
+    upd((c) => c.items.push(item), t('dlg.addItem'));
   };
 
   return (
@@ -854,50 +876,50 @@ function CollectionEditor({ coll, onRemove }) {
         <input
           className="form-control form-control-sm cms-name"
           value={coll.name}
-          onChange={(e) => upd((c) => { c.name = e.target.value; }, 'Rename collection')}
+          onChange={(e) => upd((c) => { c.name = e.target.value; }, t('dlg.renameCollection'))}
         />
-        <button className="btn-mini btn-danger-ghost" onClick={onRemove}><i className="bi bi-trash"></i> Delete</button>
+        <button className="btn-mini btn-danger-ghost" onClick={onRemove}><i className="bi bi-trash"></i> {t('ok.delete')}</button>
       </div>
 
       <div className="cms-block">
         <div className="cms-block-title">
-          Fields
-          <button className="btn-mini" onClick={addField}><i className="bi bi-plus-lg"></i> Field</button>
+          {t('dlg.fields')}
+          <button className="btn-mini" onClick={addField}><i className="bi bi-plus-lg"></i> {t('dlg.field')}</button>
         </div>
         <div className="cms-fields">
           {coll.fields.map((f, i) => (
             <div key={i} className="cms-field">
               <input className="form-control form-control-sm" value={f.name}
-                onChange={(e) => upd((c) => { c.fields[i].name = e.target.value; }, 'Edit field')} />
-              <input className="form-control form-control-sm" value={f.key} title="Field key (used for binding)"
+                onChange={(e) => upd((c) => { c.fields[i].name = e.target.value; }, t('dlg.editField'))} />
+              <input className="form-control form-control-sm" value={f.key} title={t('dlg.fieldKey')}
                 onChange={(e) => {
                   const k = e.target.value.replace(/[^\w]/g, '');
                   upd((c) => {
                     const old = c.fields[i].key;
                     c.fields[i].key = k;
                     c.items.forEach((it) => { if (it.values[old] !== undefined) { it.values[k] = it.values[old]; delete it.values[old]; } });
-                  }, 'Edit field key');
+                  }, t('dlg.editFieldKey'));
                 }} />
               <select className="form-select form-select-sm" value={f.type}
-                onChange={(e) => upd((c) => { c.fields[i].type = e.target.value; }, 'Edit field type')}>
-                {FIELD_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+                onChange={(e) => upd((c) => { c.fields[i].type = e.target.value; }, t('dlg.editFieldType'))}>
+                {FIELD_TYPES.map((ft) => <option key={ft.key} value={ft.key}>{t(ft.label)}</option>)}
               </select>
-              <button className="attr-del" onClick={() => upd((c) => { c.fields.splice(i, 1); }, 'Remove field')}><i className="bi bi-x"></i></button>
+              <button className="attr-del" onClick={() => upd((c) => { c.fields.splice(i, 1); }, t('dlg.removeField'))}><i className="bi bi-x"></i></button>
             </div>
           ))}
-          {!coll.fields.length && <div className="small text-secondary">No fields yet.</div>}
+          {!coll.fields.length && <div className="small text-secondary">{t('dlg.noFields')}</div>}
         </div>
       </div>
 
       <div className="cms-block">
         <div className="cms-block-title">
-          Items <span className="text-secondary">({coll.items.length})</span>
+          {t('dlg.items')} <span className="text-secondary">({coll.items.length})</span>
         </div>
         <div className="cms-add-item">
-          <input className="form-control form-control-sm" placeholder={`New ${coll.fields[0]?.name || 'item'}…`}
+          <input className="form-control form-control-sm" placeholder={t('dlg.newItem', { field: coll.fields[0]?.name || t('dlg.item') })}
             value={itemName} onChange={(e) => setItemName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && addItem()} />
-          <button className="btn-mini" onClick={addItem}><i className="bi bi-plus-lg"></i> Add</button>
+          <button className="btn-mini" onClick={addItem}><i className="bi bi-plus-lg"></i> {t('dlg.add')}</button>
         </div>
         <div className="cms-items">
           {coll.items.map((item) => (
@@ -908,7 +930,7 @@ function CollectionEditor({ coll, onRemove }) {
                 <button className="attr-del" onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  upd((c) => { c.items = c.items.filter((x) => x.id !== item.id); }, 'Delete item');
+                  upd((c) => { c.items = c.items.filter((x) => x.id !== item.id); }, t('dlg.deleteItem'));
                 }}><i className="bi bi-trash"></i></button>
               </summary>
               <div className="cms-item-body">
@@ -921,14 +943,14 @@ function CollectionEditor({ coll, onRemove }) {
                         onChange={(e) => upd((c) => {
                           const it = c.items.find((x) => x.id === item.id);
                           it.values[f.key] = e.target.value;
-                        }, 'Edit item', `item-${item.id}-${f.key}`)} />
+                        }, t('dlg.editItem'), `item-${item.id}-${f.key}`)} />
                     ) : f.type === 'image' || f.type === 'url' ? (
                       <div className="input-group input-group-sm">
                         <input className="form-control" value={item.values[f.key] || ''}
                           onChange={(e) => upd((c) => {
                             const it = c.items.find((x) => x.id === item.id);
                             it.values[f.key] = e.target.value;
-                          }, 'Edit item', `item-${item.id}-${f.key}`)} />
+                          }, t('dlg.editItem'), `item-${item.id}-${f.key}`)} />
                         {f.type === 'image' && String(item.values[f.key] || '').length > 0 && (
                           <img className="cms-thumb" src={item.values[f.key]} alt="" />
                         )}
@@ -939,7 +961,7 @@ function CollectionEditor({ coll, onRemove }) {
                         onChange={(e) => upd((c) => {
                           const it = c.items.find((x) => x.id === item.id);
                           it.values[f.key] = e.target.value;
-                        }, 'Edit item', `item-${item.id}-${f.key}`)} />
+                        }, t('dlg.editItem'), `item-${item.id}-${f.key}`)} />
                     )}
                     {f.type === 'markdown' && item.values[f.key] && (
                       <div className="cms-md-preview" dangerouslySetInnerHTML={{ __html: mdToHtml(item.values[f.key]) }} />
@@ -949,13 +971,12 @@ function CollectionEditor({ coll, onRemove }) {
               </div>
             </details>
           ))}
-          {!coll.items.length && <div className="small text-secondary">No items yet — add the first one above.</div>}
+          {!coll.items.length && <div className="small text-secondary">{t('dlg.noItems')}</div>}
         </div>
       </div>
 
       <div className="cms-help small text-secondary">
-        <i className="bi bi-info-circle"></i> Drag a <b>CMS Loop</b> from Components → CMS onto the stage, pick this collection,
-        then bind child elements to fields in Options → CMS Binding.
+        <i className="bi bi-info-circle"></i> {t('dlg.cmsHelp1')} <b>{t('opt.cmsLoop')}</b> {t('dlg.cmsHelp2')}
       </div>
     </div>
   );
@@ -965,6 +986,7 @@ function CollectionEditor({ coll, onRemove }) {
 
 export function PreviewModal() {
   const st = useStore();
+  const t = useT();
   const [mode, setMode] = useState('stage');  // 'stage' = as in the editor, or a device width
   const [html, setHtml] = useState(null);
   const [fit, setFit] = useState(1);          // scale when the frame is wider than the screen
@@ -1042,33 +1064,35 @@ export function PreviewModal() {
       if (e.source !== iframeRef.current?.contentWindow) return;
       const target = st.project?.pages.find((p) => p.slug === data.slug);
       if (target) setActivePage(target.id);
-      else toast(`No page named ${data.slug} in this design`, 'info');
+      else toast(t('dlg.noSuchPage', { slug: data.slug }), 'info');
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [open, st.project?.pages]);
+    // `t` follows `ui.lang`, which lives in the same store read above
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, st.project?.pages, st.ui.lang]);
 
   if (!open || !st.project || !page) return null;
 
-  const activeName = VIEWPORTS.find((v) => v.width === width)?.name || (mode === 'stage' ? 'Editor stage' : 'Custom');
-  const widthLabel = targetWidth ? `${targetWidth}px` : 'Full width';
+  const activeName = t(VIEWPORTS.find((v) => v.width === width)?.name || (mode === 'stage' ? 'dlg.editorStage' : 'dlg.custom'));
+  const widthLabel = targetWidth ? `${targetWidth}px` : t('dlg.fullWidth');
 
   return (
     <div className="preview-backdrop">
       <div className="preview-bar">
-        <div className="preview-title"><i className="bi bi-play-fill"></i> Preview — {page.name}</div>
-        <div className="vp-switch" title="Viewport width">
+        <div className="preview-title"><i className="bi bi-play-fill"></i> {t('ok.preview')} — {page.name}</div>
+        <div className="vp-switch" title={t('dlg.viewport')}>
           <button
             className={mode === 'stage' ? 'is-active' : ''}
             onClick={() => setMode('stage')}
-            title={`Same width as the editor (${stageWidth || 1200}px)`}
+            title={t('dlg.sameWidth', { px: stageWidth || 1200 })}
           ><i className="bi bi-columns-gap"></i></button>
           {VIEWPORTS.filter((v) => v.width).map((v) => (
             <button
               key={v.name}
               className={mode === v.width ? 'is-active' : ''}
               onClick={() => setMode(v.width)}
-              title={`${v.name} — ${v.width}px`}
+              title={`${t(v.name)} — ${v.width}px`}
             ><i className={`bi ${v.icon}`}></i></button>
           ))}
         </div>
@@ -1080,8 +1104,8 @@ export function PreviewModal() {
           <button className="btn-mini" onClick={() => {
             const blob = new Blob([html], { type: 'text/html' });
             window.open(URL.createObjectURL(blob), '_blank', 'noopener');
-          }}><i className="bi bi-box-arrow-up-right"></i> New tab</button>
-          <button className="btn-mini" onClick={() => setUi({ previewOpen: false })}><i className="bi bi-x-lg"></i> Close</button>
+          }}><i className="bi bi-box-arrow-up-right"></i> {t('dlg.newTab')}</button>
+          <button className="btn-mini" onClick={() => setUi({ previewOpen: false })}><i className="bi bi-x-lg"></i> {t('ok.close')}</button>
         </div>
       </div>
       <div className="preview-stage" ref={stageRef}>
@@ -1105,7 +1129,7 @@ export function PreviewModal() {
             />
           </div>
         ) : (
-          <div className="preview-loading"><div className="spinner-border text-primary"></div> Building preview…</div>
+          <div className="preview-loading"><div className="spinner-border text-primary"></div> {t('dlg.buildingPreview')}</div>
         )}
       </div>
     </div>

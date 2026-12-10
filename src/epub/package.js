@@ -5,22 +5,48 @@ import { escapeHtml } from '../model.js';
 export const EPUB_OEBPS = 'OEBPS';
 export const EPUB_MIMETYPE = 'application/epub+zip';
 
-/** urn:uuid:… preferably from the project, else derived from its id. */
+/** A stable UUID-shaped id (8-4-4-4-12) from any seeded string. */
+export function uuidFrom(seed) {
+  // four independent 32-bit hashes → 32 hex digits → UUID v4 shape
+  const chunks = [0x811c9dc5, 0x01000193, 0x9e3779b1, 0x85ebca6b].map((start, k) => {
+    let h = start >>> 0;
+    const text = String(seed) + '#' + k;
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h.toString(16).padStart(8, '0');
+  });
+  const joined = chunks.join('');
+  return `${joined.slice(0, 8)}-${joined.slice(8, 12)}-4${joined.slice(13, 16)}-8${joined.slice(17, 20)}-${joined.slice(20, 32)}`;
+}
+
+/**
+ * urn:uuid / urn:isbn for the package document. Always a valid 36-character
+ * UUID: readers and epubcheck reject a short or malformed identifier, and the
+ * NCX `dtb:uid` must carry exactly the same string as `dc:identifier`.
+ */
 export function bookIdentifier(project) {
   const raw = String(project?.isbn || '').trim();
   if (raw) {
-    const clean = raw.replace(/^urn:isbn:/i, '');
-    return /^97[89]\d{9}$/.test(clean) ? `urn:isbn:${clean}` : `urn:uuid:${clean}`;
+    const clean = raw.replace(/^urn:(isbn|uuid):/i, '');
+    if (/^97[89]\d{10}$/.test(clean)) return `urn:isbn:${clean}`;
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean)) return `urn:uuid:${clean.toLowerCase()}`;
+    return `urn:uuid:${uuidFrom(clean)}`;
   }
-  const seed = String(project?.id || project?.name || 'book');
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  const hex = h.toString(16).padStart(8, '0');
-  return `urn:uuid:${hex.slice(0, 8)}-${hex.slice(0, 4)}-4${hex.slice(0, 3)}-8${hex.slice(0, 3)}-${hex}${hex.slice(0, 4)}`.slice(0, 45);
+  return `urn:uuid:${uuidFrom(`${project?.id || ''}|${project?.name || 'book'}`)}`;
 }
 
 export function bookLanguage(project) {
   return String(project?.language || 'en').trim() || 'en';
+}
+
+/** Cover as a packaged file name (`cover.jpg`), whatever the project stored. */
+export function coverName(project) {
+  const raw = String(project?.book?.cover || '').trim();
+  if (!raw) return '';
+  const img = (project?.images || []).find((i) => i.id === raw || imageName(i) === raw);
+  return img ? imageName(img) : raw;
 }
 
 /** Book metadata with the EPUB 3 defaults filled in. */
@@ -36,7 +62,9 @@ export function bookMeta(project) {
     date: String(book.date || new Date().toISOString().slice(0, 10)),
     subject: String(book.subject || '').trim(),
     identifier: bookIdentifier(project),
-    cover: String(book.cover || '').trim(),
+    // an imported book may store the packaged file name; the exporter always
+    // works with the file name, the OPF meta needs the manifest item id
+    cover: coverName(project),
     direction: book.direction === 'rtl' ? 'rtl' : 'ltr',
   };
 }
@@ -58,11 +86,17 @@ export function packageOpf(project) {
   const m = bookMeta(project);
   const pages = spinePages(project);
   const images = (project.images || []).filter((i) => /^img-|^[a-z0-9]+$/i.test(i.id));
-  const cover = m.cover ? `    <meta name="cover" content="${escapeHtml(m.cover)}" />\n` : '';
-  const items = pages.map((p) => {
-    const props = p.epub?.fixedLayout ? ' properties="rendition:layout-pre-paginated"' : '';
-    return `    <item id="${escapeHtml(pageId(p))}" href="${escapeHtml(epubHref(p))}" media-type="application/xhtml+xml"${props} />`;
-  }).join('\n');
+  // `<meta name="cover">` (EPUB 2) points at a manifest *item id*, not a file
+  // name: the cover image item carries `properties="cover-image"` for EPUB 3.
+  const coverImg = images.find((img) => imageName(img) === m.cover);
+  const cover = coverImg ? `    <meta name="cover" content="${escapeHtml(coverImg.id)}" />\n` : '';
+  const coverPage = m.cover && pages.some((p) => epubHref(p) === 'cover.xhtml');
+  const items = pages
+    .filter((p) => !(coverPage && epubHref(p) === 'cover.xhtml'))
+    .map((p) => {
+      const props = p.epub?.fixedLayout ? ' properties="rendition:layout-pre-paginated"' : '';
+      return `    <item id="${escapeHtml(pageId(p))}" href="${escapeHtml(epubHref(p))}" media-type="application/xhtml+xml"${props} />`;
+    }).join('\n');
   const imgItems = images.map((img) => {
     const name = imageName(img);
     const type = mediaTypeOf(name);
@@ -72,6 +106,12 @@ export function packageOpf(project) {
   const spine = pages.map((p) =>
     `    <itemref idref="${escapeHtml(pageId(p))}"${p.epub?.linear === false ? ' linear="no"' : ''} />`
   ).join('\n');
+  // the visible cover page must be in the manifest *and* the spine, otherwise
+  // readers open the book on the first chapter and the cover is unreachable
+  const coverItem = coverPage
+    ? `    <item id="page-cover-xhtml" href="cover.xhtml" media-type="application/xhtml+xml"${fixedLayoutProp(true)} />\n`
+    : '';
+  const coverRef = coverPage ? `    <itemref idref="page-cover-xhtml" linear="yes" />\n` : '';
   const fixed = (project.book?.layout || 'reflowable') === 'fixed';
   const meta = [
     `    <dc:title id="title">${escapeHtml(m.title)}</dc:title>`,
@@ -85,8 +125,10 @@ export function packageOpf(project) {
     `    <dc:date>${escapeHtml(m.date)}</dc:date>`,
   ].filter(Boolean).join('\n');
 
+  // a single fixed page is enough to need the rendition vocabulary
+  const anyFixed = fixed || pages.some((p) => p.epub?.fixedLayout);
   return `<?xml version="1.0" encoding="UTF-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="pub-id" xml:lang="${escapeHtml(m.language)}"${fixed ? ' prefix="rendition: http://www.idpf.org/vocab/rendition/#"' : ''}>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="pub-id" xml:lang="${escapeHtml(m.language)}"${anyFixed ? ' prefix="rendition: http://www.idpf.org/vocab/rendition/#"' : ''}>
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 ${meta}
     <meta property="dcterms:modified">${modifiedStamp()}</meta>
@@ -95,18 +137,29 @@ ${cover}${fixed ? `    <meta property="rendition:layout">pre-paginated</meta>\n`
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav" />
     <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml" />
     <item id="css" href="styles/book.css" media-type="text/css" />
-${items}
+${coverItem}${items}
 ${imgItems}
   </manifest>
-  <spine${fixed ? ' page-progression-direction="' + m.direction + '"' : ` toc="ncx"${m.direction === 'rtl' ? ' page-progression-direction="rtl"' : ''}`}>
-${spine}
+  <spine toc="ncx"${m.direction === 'rtl' ? ' page-progression-direction="rtl"' : ''}>
+${coverRef}${spine}
   </spine>
   <guide>
     <reference type="toc" title="Table of Contents" href="nav.xhtml" />
-    <reference type="text" title="Start" href="${escapeHtml(pages[0] ? epubHref(pages[0]) : 'index.xhtml')}" />
+    <reference type="text" title="Start" href="${escapeHtml(startHref(project))}" />
   </guide>
 </package>
 `;
+}
+
+function fixedLayoutProp(on) {
+  return on ? ' properties="rendition:layout-pre-paginated"' : '';
+}
+
+/** First page a reader should land on (never the cover, never an excluded page). */
+export function startHref(project) {
+  const pages = chapterPages(project);
+  const first = pages.find((p) => p.epub?.linear !== false && epubHref(p) !== 'cover.xhtml') || pages[0];
+  return first ? epubHref(first) : 'nav.xhtml';
 }
 
 function modifiedStamp() {
@@ -182,7 +235,7 @@ ${items}
   <nav epub:type="landmarks" id="landmarks" hidden="hidden">
     <ol>
       <li><a epub:type="toc" href="nav.xhtml">Contents</a></li>
-      <li><a epub:type="bodymatter" href="${escapeHtml(pages[0] ? epubHref(pages[0]) : 'index.xhtml')}">Start</a></li>
+      <li><a epub:type="bodymatter" href="${escapeHtml(startHref(project))}">Start</a></li>
     </ol>
   </nav>
 </body>
@@ -190,29 +243,48 @@ ${items}
 `;
 }
 
-/** NCX (EPUB 2 compatibility) — readers that ignore navigation documents use this. */
+/**
+ * NCX (EPUB 2 compatibility — Kindle conversions, older ADE).
+ *
+ * Shape matters here: `<navMap>` must contain at least one `<navPoint>`, each
+ * point needs a unique `id`, a contiguous `playOrder` and a `<content src>` that
+ * exists in the manifest. The `dtb:uid` has to be the same string as
+ * `dc:identifier`, and `dtb:depth` must describe the tree the NCX really has.
+ */
 export function tocNcx(project) {
   const m = bookMeta(project);
   const pages = chapterPages(project);
   let order = 0;
-  const points = pages.map((p) => {
+  const point = (label, src, children = '', indent = '    ') => {
     order += 1;
-    return `    <navPoint id="navPoint-${order}" playOrder="${order}">
-      <navLabel><text>${escapeHtml(p.epub?.tocLabel || p.name || p.slug)}</text></navLabel>
-      <content src="${escapeHtml(epubHref(p))}" />
-    </navPoint>`;
+    const id = `navPoint-${order}`;
+    const mine = order;
+    const kids = children || '';
+    return `${indent}<navPoint id="${id}" playOrder="${mine}">\n`
+      + `${indent}  <navLabel><text>${escapeHtml(label)}</text></navLabel>\n`
+      + `${indent}  <content src="${escapeHtml(src)}" />${kids ? `\n${kids}\n${indent}` : ''}</navPoint>`;
+  };
+  const points = pages.map((p) => {
+    const children = (p.epub?.tocChildren || [])
+      .filter((c) => c && c.anchor)
+      .map((c) => point(c.label || p.name, `${epubHref(p)}#${c.anchor}`, '', '        '))
+      .join('\n');
+    return point(p.epub?.tocLabel || p.name || p.slug, epubHref(p), children);
   }).join('\n');
+  // NCX cannot be empty: fall back to the start page so the file stays valid
+  const body = points || point(m.title, startHref(project));
+  const depth = pages.some((p) => (p.epub?.tocChildren || []).length) ? 2 : 1;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1" xml:lang="${escapeHtml(m.language)}">
   <head>
     <meta name="dtb:uid" content="${escapeHtml(m.identifier)}" />
-    <meta name="dtb:depth" content="2" />
+    <meta name="dtb:depth" content="${depth}" />
     <meta name="dtb:totalPageCount" content="0" />
     <meta name="dtb:maxPageNumber" content="0" />
   </head>
   <docTitle><text>${escapeHtml(m.title)}</text></docTitle>
 ${m.author ? `  <docAuthor><text>${escapeHtml(m.author)}</text></docAuthor>\n` : ''}  <navMap>
-${points}
+${body}
   </navMap>
 </ncx>
 `;

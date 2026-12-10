@@ -1,7 +1,7 @@
 // EPUB 3 writer: turns the book design into a spec-compliant .epub archive.
 import { serializeNode, generateCss, escapeHtml, parseHtml } from '../model.js';
 import { THEME_CSS } from '../data/themeCss.js';
-import { themeSlug, localCssText } from '../render.js';
+import { themeSlug, localCssText, isFixedPage, fixedPageCss } from '../render.js';
 import { BEHAVIOR_CSS } from '../behavior.js';
 import { INLINE_ICON_CSS } from '../ui/iconCss.js';
 import {
@@ -123,7 +123,6 @@ export function bookCss(project, page, allPages = null) {
   const iconScan = JSON.stringify([page?.root || {}, (allPages || []).map((p) => p?.root)]);
   const usedIcons = new Set(iconScan.match(/\bbi-[a-z0-9-]+/g) || []);
   const iconCss = usedIcons.size ? iconSubset(INLINE_ICON_CSS, usedIcons) : '';
-  const fixed = (project.book?.layout || 'reflowable') === 'fixed';
   const pageW = Number(project.book?.pageWidth) || 1200;
   const pageH = Number(project.book?.pageHeight) || 1600;
   const font = project.font || 'Georgia, serif';
@@ -147,7 +146,7 @@ img, svg { max-width: 100%; height: auto; }
 .toc-title { font-size: 1.6em; margin: 0 0 1em; }
 nav[epub|type="toc"] ol { list-style: none; padding-left: 0; }
 nav[epub|type="toc"] li { margin: .35em 0; }
-${fixed ? `
+${(project.book?.layout || 'reflowable') === 'fixed' ? `
 /* fixed layout: the page box is the viewport */
 html, body { width: ${pageW}px; height: ${pageH}px; overflow: hidden; }
 .book-page { position: relative; width: ${pageW}px; height: ${pageH}px; overflow: hidden; }
@@ -170,10 +169,14 @@ function pagesLocalCss(project) {
 /** A single chapter as an EPUB 3 XHTML document. */
 export function chapterDocument(page, project) {
   const m = bookMeta(project);
-  const fixed = page.epub?.fixedLayout ?? (project.book?.layout === 'fixed');
+  // same rule as the stage and the OPF: the page's own setting wins
+  const fixed = isFixedPage(page, project);
   const pageW = Number(project.book?.pageWidth) || 1200;
   const pageH = Number(project.book?.pageHeight) || 1600;
   const body = chapterBody(page, project);
+  // one page box, expressed the same way the stage and the Preview express it:
+  // #bss-stage is the page, so the export cleans it and the CSS can size it
+  const fixedCss = fixed ? fixedPageCss(project, page, { forExport: true, rootId: 'bss-stage' }) : '';
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeHtml(m.language)}" lang="${escapeHtml(m.language)}"${m.direction === 'rtl' ? ' dir="rtl"' : ''}>
@@ -181,7 +184,7 @@ export function chapterDocument(page, project) {
   <meta charset="utf-8" />
   <title>${escapeHtml(page.epub?.tocLabel || page.name)}</title>
   <link rel="stylesheet" type="text/css" href="styles/book.css" />
-  ${fixed ? `<meta name="viewport" content="width=${pageW}, height=${pageH}" />` : ''}
+  ${fixed ? `<meta name="viewport" content="width=${pageW}, height=${pageH}" />\n  <style type="text/css">${fixedCss}</style>` : ''}
 </head>
 <body epub:type="bodymatter"${fixed ? ' class="book-page"' : ''}>
 ${body}
@@ -228,11 +231,13 @@ export function epubFiles(project) {
     { name: `${EPUB_OEBPS}/styles/book.css`, data: bookCss(project, pages[0], pages) },
   ];
 
+  // The visible cover page exists exactly when a cover image is set: the OPF
+  // declares it in the manifest and the spine (see packageOpf).
   if (m.cover) files.push({ name: `${EPUB_OEBPS}/cover.xhtml`, data: coverDocument(project) });
-  // cover page in the spine (the cover *image* is declared in the OPF manifest)
-
 
   for (const page of pages) {
+    // a book page that is itself the cover is written by coverDocument above
+    if (m.cover && epubHref(page) === 'cover.xhtml') continue;
     files.push({ name: `${EPUB_OEBPS}/${epubHref(page)}`, data: chapterDocument(page, project) });
   }
 

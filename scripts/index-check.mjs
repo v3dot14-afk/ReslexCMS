@@ -82,6 +82,8 @@ tab.on('pageerror', (e) => errors.push(String(e)));
 tab.on('console', (m) => { if (m.type() === 'error' && !/CONNECTION|fonts\.g/.test(m.text())) errors.push(m.text()); });
 const cdp = await tab.createCDPSession();
 await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: DL });
+// start from English so the checks can assert the English copy
+await tab.evaluateOnNewDocument(() => { try { localStorage.setItem('reslex.lang', 'en'); } catch {} });
 await tab.goto('http://localhost:5173/', { waitUntil: 'load' });
 await tab.waitForSelector('.stage-iframe');
 await sleep(2000);
@@ -125,7 +127,7 @@ await sleep(500);
 const terms = await tab.evaluate(() => Array.from(document.querySelectorAll('.index-row .index-term')).map((e) => e.textContent.trim()));
 check('the template ships with index terms', terms.length >= 6, terms.join(', '));
 
-await tab.evaluate(() => Array.from(document.querySelectorAll('.index-bar button')).find((b) => /Собрать/.test(b.textContent)).click());
+await tab.evaluate(() => Array.from(document.querySelectorAll('.index-bar button')).find((b) => /Собрать|Build/.test(b.textContent)).click());
 await sleep(1500);
 const built = await tab.evaluate(() => ({
   pageName: document.querySelector('.code-path, .editor-path')?.textContent?.trim(),
@@ -133,7 +135,7 @@ const built = await tab.evaluate(() => ({
   stageText: document.querySelector('.stage-iframe').contentDocument.body.innerText,
 }));
 check('building the index creates a page with entries',
-  /Nova|Index/i.test(built.stageText) && built.facts.some((f) => /терминов/.test(f)), built.facts.join(' | '));
+  /Nova|Index/i.test(built.stageText) && built.facts.some((f) => /terms?|терминов/.test(f)), built.facts.join(' | '));
 const wanted = ['Pier', 'Salt house', 'Lighthouse'];
 check('the built index lists the marked terms',
   wanted.every((t) => built.stageText.includes(t)),

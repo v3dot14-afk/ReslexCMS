@@ -1,4 +1,5 @@
 // Bottom editor panel — HTML, CSS and JS editing with syntax highlighting.
+import { useT } from '../i18n.js';
 import { useRef, useState, useEffect, useMemo } from 'react';
 import { useStore, setUi, commit, toast, treeRoot, treeOf, syncMasterInstances } from '../store.js';
 import { highlight } from '../editor/highlight.js';
@@ -34,6 +35,7 @@ export function brokenMarkup(html) {
 
 /** Editor that swaps between highlighted <pre> and a raw <textarea>. */
 function CodeBox({ value, lang, readOnly, onChange, onApply, findOpen, onFindClose }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);  // textarea focused (caret visible)
   const taRef = useRef(null);
   const preRef = useRef(null);
@@ -125,7 +127,7 @@ function CodeBox({ value, lang, readOnly, onChange, onApply, findOpen, onFindClo
       <i className="bi bi-search find-icon"></i>
       <input
         className="form-control form-control-sm find-input"
-        placeholder="Find"
+        placeholder={t('editor.find')}
         autoFocus
         value={fq}
         onChange={(e) => { setFq(e.target.value); setFIdx(0); }}
@@ -133,24 +135,24 @@ function CodeBox({ value, lang, readOnly, onChange, onApply, findOpen, onFindClo
       <span className="find-count">
         {fq ? (matches.length ? `${Math.min(fIdx + 1, matches.length)} / ${matches.length}` : '0 / 0') : ''}
       </span>
-      <button className="btn-mini" disabled={!matches.length} onClick={() => gotoMatch(fIdx - 1)} title="Previous (Shift+Enter)">
+      <button className="btn-mini" disabled={!matches.length} onClick={() => gotoMatch(fIdx - 1)} title={t('editor.prev')}>
         <i className="bi bi-chevron-up"></i>
       </button>
-      <button className="btn-mini" disabled={!matches.length} onClick={() => gotoMatch(fIdx + 1)} title="Next (Enter)">
+      <button className="btn-mini" disabled={!matches.length} onClick={() => gotoMatch(fIdx + 1)} title={t('editor.next')}>
         <i className="bi bi-chevron-down"></i>
       </button>
       <input
         className="form-control form-control-sm find-input"
-        placeholder="Replace"
+        placeholder={t('editor.replace')}
         value={fr}
         onChange={(e) => setFr(e.target.value)}
       />
-      <label className="find-case small" title="Match case">
+      <label className="find-case small" title={t('editor.matchCase')}>
         <input type="checkbox" checked={fCase} onChange={(e) => { setFCase(e.target.checked); setFIdx(0); }} /> Aa
       </label>
-      <button className="btn-mini" disabled={readOnly || !matches.length} onClick={doReplaceOne}>Replace</button>
-      <button className="btn-mini" disabled={readOnly || !matches.length} onClick={doReplaceAll}>All</button>
-      <button className="btn-mini" onClick={onFindClose} title="Close (Esc)"><i className="bi bi-x-lg"></i></button>
+      <button className="btn-mini" disabled={readOnly || !matches.length} onClick={doReplaceOne}>{t('editor.replaceOne')}</button>
+      <button className="btn-mini" disabled={readOnly || !matches.length} onClick={doReplaceAll}>{t('editor.replaceAll')}</button>
+      <button className="btn-mini" onClick={onFindClose} title={t('editor.closeEsc')}><i className="bi bi-x-lg"></i></button>
     </div>
   ) : null;
 
@@ -212,14 +214,14 @@ function CodeBox({ value, lang, readOnly, onChange, onApply, findOpen, onFindClo
         )}
         {onApply && (
           <div className="code-apply">
-            <span className="small text-secondary">Changes apply on blur or Ctrl+Enter</span>
+            <span className="small text-secondary">{t('editor.applyHint')}</span>
             <button className="btn-mini" onClick={() => {
               setEditing(false);
               if (draft === value) return;
               const res = onChange(draft);
               if (res === false) setRejected(draft); else setRejected(null);
             }}>
-              <i className="bi bi-check2"></i> Apply
+              <i className="bi bi-check2"></i> {t('editor.apply')}
             </button>
           </div>
         )}
@@ -230,6 +232,7 @@ function CodeBox({ value, lang, readOnly, onChange, onApply, findOpen, onFindClo
 
 export default function EditorPanel() {
   const st = useStore();
+  const t = useT();
   const project = st.project;
   const page = activePageOf(st);
   const tab = st.ui.editorTab;
@@ -267,13 +270,13 @@ export default function EditorPanel() {
   const currentJs = file === 'behavior-js' ? BEHAVIOR_JS : project.customJs || '';
   const html = serializeNode(root, { mode: 'model', pretty: true });
 
-  const setCss = (val) => commit('Edit CSS', (d) => {
+  const setCss = (val) => commit(t('editor.editCss'), (d) => {
     const f = (d.cssFiles || []).find((x) => x.id === file);
     if (!f) return false;
     f.content = val;
     return true;
   }, { coalesce: `css-edit-${file}` });
-  const setJs = (val) => commit('Edit JS', (d) => { d.customJs = val; }, { coalesce: 'js-edit' });
+  const setJs = (val) => commit(t('editor.editJs'), (d) => { d.customJs = val; }, { coalesce: 'js-edit' });
 
   const applyHtml = (val) => {
     // An unterminated comment or tag makes the browser swallow everything after
@@ -281,10 +284,10 @@ export default function EditorPanel() {
     // word. Refuse such markup and say why instead of silently erasing the page.
     const broken = brokenMarkup(val);
     if (broken) {
-      toast(`${broken} — HTML not applied, the page left as it was`, 'error', 6000);
+      toast(t('editor.htmlBroken', { problem: broken }), 'error', 6000);
       return false;
     }
-    const ok = commit('Edit HTML', (draft) => {
+    const ok = commit(t('editor.editHtml'), (draft) => {
       const tree = treeOf(draft);
       if (!tree) return false;
       const root = tree.root;
@@ -310,16 +313,16 @@ export default function EditorPanel() {
       return true;
     });
     if (!ok) {
-      toast('Could not apply HTML', 'error');
+      toast('editor.applyFailed', 'error');
       return false;
     }
-    toast('HTML applied');
+    toast('editor.applied');
     return true;
   };
 
   return (
     <div className={`editor-panel ${wrap ? 'is-wrap' : ''}`}>
-      <Resizer axis="y" target="editor" label="Drag to resize the code panel" />
+      <Resizer axis="y" target="editor" label={t('app.resizeEditor')} />
       <div className="editor-tabs">
         {files.map((f) => (
           <button
@@ -353,18 +356,18 @@ export default function EditorPanel() {
         <div className="editor-spacer"></div>
         <button
           className={`btn-mini ${st.ui.findOpen ? 'is-active' : ''}`}
-          title="Find & Replace (Ctrl+F)"
+          title={t('editor.findReplace')}
           onClick={() => setUi({ findOpen: !st.ui.findOpen })}
         ><i className="bi bi-search"></i></button>
         <button
           className={`btn-mini ${wrap ? 'is-active' : ''}`}
-          title={wrap ? 'Soft wrap is on — long lines wrap' : 'Soft wrap is off — long lines scroll'}
+          title={wrap ? t('editor.wrapOn') : t('editor.wrapOff')}
           onClick={() => setUi({ codeWrap: !wrap })}
         ><i className="bi bi-text-paragraph"></i></button>
         {tab === 'html' && (
-          <button className="btn-mini" title="Format" onClick={() => toast('HTML is already formatted')}><i className="bi bi-align-left"></i></button>
+          <button className="btn-mini" title={t('editor.format')} onClick={() => toast('editor.alreadyFormatted')}><i className="bi bi-align-left"></i></button>
         )}
-        <button className="btn-mini" onClick={() => setUi({ editorOpen: false })} title="Close panel"><i className="bi bi-chevron-down"></i></button>
+        <button className="btn-mini" onClick={() => setUi({ editorOpen: false })} title={t('editor.closePanel')}><i className="bi bi-chevron-down"></i></button>
       </div>
 
       <div className="editor-body">

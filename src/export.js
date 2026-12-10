@@ -1,5 +1,6 @@
 // Export & project file I/O.
 import { getState, toast, replaceProject, activePage } from './store.js';
+import { t_ } from './i18n.js';
 import {
   buildDocument, inlineAssets, inlineAssetsSync, siteBaseUrl, pageAssetName,
 } from './render.js';
@@ -61,7 +62,7 @@ export function exportDesign(options = {}) {
 
   const pages = onlyPageId ? project.pages.filter((p) => p.id === onlyPageId) : project.pages;
   if (!pages.length) {
-    toast('This design has no pages to export', 'error');
+    toast('toast.noPages', 'error');
     return;
   }
 
@@ -73,7 +74,7 @@ export function exportDesign(options = {}) {
       html: buildDocument(p, project, { cdn, minify, seo, inline }),
     }));
   } catch (e) {
-    toast(`Export failed: ${e.message}`, 'error', 4000);
+    toast(t_('toast.exportFailed', { msg: e.message }), 'error', 4000);
     return;
   }
 
@@ -85,32 +86,32 @@ export function exportDesign(options = {}) {
   if (built.length === 1) {
     const one = built[0];
     download(`${slug}-${one.slug.replace(/\.html$/, '')}.html`, one.html, 'text/html');
-    toast(`Exported ${one.slug} (${(one.html.length / 1024).toFixed(0)} KB)`, 'success');
+    toast(t_('toast.exportedOne', { slug: one.slug, kb: (one.html.length / 1024).toFixed(0) }), 'success');
   } else {
     const files = built.map((p) => ({ name: p.slug, data: p.html }));
     const base = siteBaseUrl(project);
     if (sitemap) {
       if (base) files.push({ name: 'sitemap.xml', data: buildSitemap(project, base) });
-      else toast('Set the website URL in Settings to include sitemap.xml', 'info', 3000);
+      else toast('toast.noSiteUrlSitemap', 'info', 3000);
     }
     try {
       const zip = makeZip(files);
       download(`${slug}.zip`, zip, 'application/zip');
       const kb = built.reduce((n, p) => n + p.html.length, 0) / 1024;
-      toast(`Exported ${built.length} pages → ${slug}.zip (${kb.toFixed(0)} KB)`, 'success', 3500);
+      toast(t_('toast.exportedZip', { n: built.length, slug, kb: kb.toFixed(0) }), 'success', 3500);
     } catch (e) {
       // never leave the user with a silent no-op
-      toast(`Could not build the .zip (${e.message}) — trying single files`, 'error', 4000);
+      toast(t_('toast.zipFailed', { msg: e.message }), 'error', 4000);
       built.forEach((one, i) => setTimeout(() => download(one.slug, one.html, 'text/html'), i * 400));
     }
   }
 
   if (sitemap && built.length === 1) {
     const base = siteBaseUrl(project);
-    if (!base) toast('Set the website URL in Settings to export sitemap.xml', 'error');
+    if (!base) toast('toast.noSiteUrl', 'error');
     else {
       download('sitemap.xml', buildSitemap(project, base), 'application/xml');
-      toast('sitemap.xml downloaded', 'success');
+      toast('toast.sitemapDone', 'success');
     }
   }
 }
@@ -170,9 +171,14 @@ export function exportSplit(project, pages, opts) {
   try {
     const zip = makeZip(files);
     download(`${slug}.zip`, zip, 'application/zip');
-    toast(`Exported ${pages.length} pages + ${files.length - pages.length} asset files${imageCount ? ` (${imageCount} images)` : ''} → ${slug}.zip`, 'success', 4000);
+    toast(t_('toast.exportedFull', {
+      n: pages.length,
+      files: files.length - pages.length,
+      imgs: imageCount ? t_('toast.images', { n: imageCount }) : '',
+      slug,
+    }), 'success', 4000);
   } catch (e) {
-    toast(`Could not build the .zip (${e.message})`, 'error', 4000);
+    toast(t_('toast.zipFailedShort', { msg: e.message }), 'error', 4000);
   }
 }
 
@@ -182,7 +188,7 @@ export function exportEpub() {
   const project = st.project;
   if (!project) return;
   if (project.format !== 'epub') {
-    toast('Switch the project to Book mode first', 'error');
+    toast('toast.bookModeFirst', 'error');
     return;
   }
   const slug = (project.name || 'book').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'book';
@@ -191,9 +197,9 @@ export function exportEpub() {
     const zip = makeZip(files);
     download(`${slug}.epub`, zip, 'application/epub+zip');
     const chapters = project.pages.length;
-    toast(`Exported ${chapters} chapters → ${slug}.epub (${(zip.size / 1024).toFixed(0)} KB)`, 'success', 4000);
+    toast(t_('toast.epubDone', { n: chapters, slug, kb: (zip.size / 1024).toFixed(0) }), 'success', 4000);
   } catch (e) {
-    toast(`Could not build the .epub (${e.message})`, 'error', 4000);
+    toast(t_('toast.epubFailed', { msg: e.message }), 'error', 4000);
   }
 }
 
@@ -219,7 +225,7 @@ export function saveProjectFile() {
   if (!st.project) return;
   const slug = (st.project.name || 'design').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design';
   download(`${slug}.rbsx`, JSON.stringify(st.project, null, 2), 'application/json');
-  toast('Project file saved (.rbsx)');
+  toast('toast.projectSaved');
 }
 
 export function openProjectFile() {
@@ -236,9 +242,9 @@ export function openProjectFile() {
         if (!data.pages || !Array.isArray(data.pages)) throw new Error('bad');
         if (!data.cms) data.cms = { collections: [] };
         replaceProject(data);
-        toast(`Opened “${data.name}”`);
+        toast(t_('toast.projectOpened', { name: data.name }));
       } catch {
-        toast('Not a valid Reslex design file', 'error');
+        toast('toast.badProject', 'error');
       }
     };
     reader.readAsText(file);
@@ -254,9 +260,9 @@ export async function copyExportHtml() {
   const html = buildDocument(page, st.project, { inline });
   try {
     await navigator.clipboard.writeText(html);
-    toast('Full page HTML copied to clipboard');
+    toast('toast.pageHtmlCopied');
   } catch {
-    toast('Clipboard unavailable', 'error');
+    toast('toast.clipboardUnavailable', 'error');
   }
 }
 

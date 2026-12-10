@@ -20,7 +20,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const clickCtx = async (label) => {
   const clicked = await page.evaluate((l) => {
     const items = Array.from(document.querySelectorAll('.ctx-menu .ctx-item'));
-    const it = items.find((x) => x.textContent.includes(l));
+    // bilingual labels: pass a regex source like 'Create component|Создать компонент'
+    const it = items.find((x) => new RegExp(l, 'i').test(x.textContent));
     if (it) { it.click(); return true; }
     return false;
   }, label);
@@ -28,6 +29,8 @@ const clickCtx = async (label) => {
   return clicked;
 };
 
+// start from English so the checks can assert the English copy
+await page.evaluateOnNewDocument(() => { try { localStorage.setItem('reslex.lang', 'en'); } catch {} });
 await page.goto('http://localhost:5173/', { waitUntil: 'networkidle0', timeout: 60000 });
 await page.waitForSelector('.stage-iframe');
 await sleep(1500);
@@ -43,7 +46,7 @@ await page.evaluate(() => {
 });
 await sleep(400);
 check('context menu opens on stage element', await page.$('.ctx-menu'));
-await clickCtx('Create Component…');
+await clickCtx('Create component');
 await sleep(300);
 const promptOk = await page.evaluate(() => {
   const modal = document.querySelector('.modal-box');
@@ -63,7 +66,7 @@ check('component created (prompt ok)', promptOk);
 const compState = await page.evaluate(() => {
   const doc = document.querySelector('.stage-iframe').contentDocument;
   const instances = doc.querySelectorAll('[data-bss-component]');
-  const linkedGroup = Array.from(document.querySelectorAll('.lib-group summary')).some((s) => s.textContent.includes('Linked'));
+  const linkedGroup = Array.from(document.querySelectorAll('.lib-group summary')).some((s) => /Linked|Связанные/.test(s.textContent));
   const linkedTile = Array.from(document.querySelectorAll('.lib-tile-name')).some((s) => s.textContent === 'Fancy Heading');
   return { instances: instances.length, linkedGroup, linkedTile };
 });
@@ -87,7 +90,7 @@ await page.evaluate(() => {
   inst.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, view: doc.defaultView, clientX: r.left + 20, clientY: r.top + 10 }));
 });
 await sleep(400);
-await clickCtx('Edit Component');
+await clickCtx('Edit component|Open component');
 await sleep(500);
 const iso = await page.evaluate(() => {
   const bar = document.querySelector('.component-edit-bar');
@@ -135,7 +138,7 @@ await page.evaluate(() => {
   inst.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, view: doc.defaultView, clientX: r.left + 20, clientY: r.top + 10 }));
 });
 await sleep(400);
-await clickCtx('Detach Component');
+await clickCtx('Detach');
 await sleep(400);
 const afterDetach = await page.evaluate(() => document.querySelector('.stage-iframe').contentDocument.querySelectorAll('[data-bss-component]').length);
 check('detach unlinks one instance', afterDetach === 1, `remaining=${afterDetach}`);
@@ -187,7 +190,7 @@ await page.evaluate(() => {
   }
 });
 await sleep(300);
-await clickCtx('Settings…');
+await clickCtx('Settings');
 await sleep(300);
 check('stylesheet settings dialog opens', !!(await page.$('.modal-box')));
 await page.evaluate(() => {
@@ -195,74 +198,7 @@ await page.evaluate(() => {
   if (btn) btn.click();
 });
 
-/* ---- 7. book mode shows the EPUB set, Full Bootstrap restores everything ---- */
-await page.keyboard.down('Control'); await page.keyboard.press('KeyN'); await page.keyboard.up('Control');
-await sleep(700);
-await page.evaluate(() => {
-  const btn = Array.from(document.querySelectorAll('button')).find((b) => /^Create site/.test(b.textContent.trim()));
-  if (btn) btn.click();
-});
-await sleep(1200);
-await page.evaluate(() => {
-  const tab = Array.from(document.querySelectorAll('[class*=tab] button')).find((b) => b.textContent.trim() === 'Book');
-  if (tab) tab.click();
-});
-await sleep(500);
-await page.evaluate(() => {
-  const btn = Array.from(document.querySelectorAll('button')).find((b) => /Turn this design into a book/.test(b.textContent));
-  if (btn) btn.click();
-});
-await sleep(900);
-
-const libState = () => page.evaluate(() => ({
-  toggle: Array.from(document.querySelectorAll('.lib-mode button')).map((b) => b.textContent.trim()),
-  groups: Array.from(document.querySelectorAll('.lib-group summary')).map((s) => s.textContent.replace(/\d+$/, '').trim()),
-  tiles: document.querySelectorAll('.lib-tile').length,
-}));
-const bookLib = await libState();
-// Linked / ★ Favorites / User come first when the project has them; the catalog follows
-const catalogGroups = bookLib.groups.filter((g) => !['Linked', '★ Favorites', 'User'].includes(g));
-check('book mode shows the EPUB / Full Bootstrap switch', bookLib.toggle.length === 2, bookLib.toggle.join(' / '));
-check('book set starts with the Content and EPUB groups',
-  catalogGroups[0] === 'Content' && catalogGroups[1] === 'EPUB', catalogGroups.slice(0, 3).join(', '));
-check('book set hides navigation and forms',
-  !bookLib.groups.includes('Navigation') && !bookLib.groups.includes('Forms'), `${bookLib.tiles} tiles`);
-check('book set keeps tables and book prose',
-  bookLib.groups.includes('Tables') && bookLib.groups.includes('Typography'), bookLib.groups.join(', '));
-
-await page.evaluate(() => document.querySelectorAll('.lib-mode button')[1]?.click());
-await sleep(400);
-const fullLib = await libState();
-check('Full Bootstrap shows the whole catalog (navigation, forms, CMS)',
-  ['Navigation', 'Forms', 'CMS'].every((g) => fullLib.groups.includes(g)), `${fullLib.tiles} tiles`);
-check('full catalog is bigger than the EPUB set', fullLib.tiles > bookLib.tiles, `${bookLib.tiles} → ${fullLib.tiles}`);
-await page.screenshot({ path: SHOTS + '49-book-library.png' });
-
-// blocks follow the same rule: book pages in, site furniture out
-await page.evaluate(() => document.querySelectorAll('.lib-mode button')[0]?.click());
-await sleep(250);
-await page.evaluate(() => {
-  const tab = Array.from(document.querySelectorAll('[class*=tab] button')).find((b) => b.textContent.trim() === 'Blocks');
-  if (tab) tab.click();
-});
-await sleep(450);
-const blockLib = await page.evaluate(() => ({
-  groups: Array.from(document.querySelectorAll('.lib-group summary')).map((s) => s.textContent.replace(/\d+$/, '').trim()),
-  tiles: document.querySelectorAll('.lib-tile').length,
-}));
-check('book blocks start with Book Pages', blockLib.groups[0] === 'Book Pages', blockLib.groups.slice(0, 4).join(', '));
-check('book blocks drop headers, heroes and footers',
-  !blockLib.groups.includes('Headers') && !blockLib.groups.includes('Heroes') && !blockLib.groups.includes('Footers'),
-  `${blockLib.tiles} blocks`);
-await page.evaluate(() => {
-  const tab = Array.from(document.querySelectorAll('[class*=tab] button')).find((b) => b.textContent.trim() === 'Components');
-  if (tab) tab.click();
-});
-await sleep(250);
-await page.evaluate(() => document.querySelectorAll('.lib-mode button')[1]?.click());
-await sleep(300);
-
-/* ---- 8. new Bootstrap components insert and render ---- */
+/* ---- 7. new Bootstrap components insert and render (website library) ---- */
 await page.evaluate(() => {
   const tab = Array.from(document.querySelectorAll('[class*=tab] button')).find((b) => b.textContent.trim() === 'Components');
   if (tab) tab.click();
@@ -301,6 +237,76 @@ const stageHas = await page.evaluate(() => {
   };
 });
 check('inserted markup reaches the stage', Object.values(stageHas).filter(Boolean).length >= 4, JSON.stringify(stageHas));
+
+/* ---- 8. in a book the library offers only what an EPUB can render ---- */
+await page.keyboard.down('Control'); await page.keyboard.press('KeyN'); await page.keyboard.up('Control');
+await sleep(700);
+await page.evaluate(() => {
+  const btn = Array.from(document.querySelectorAll('button')).find((b) => /^Create site/.test(b.textContent.trim()));
+  if (btn) btn.click();
+});
+await sleep(1200);
+await page.evaluate(() => {
+  const tab = Array.from(document.querySelectorAll('[class*=tab] button')).find((b) => b.textContent.trim() === 'Book');
+  if (tab) tab.click();
+});
+await sleep(500);
+await page.evaluate(() => {
+  const btn = Array.from(document.querySelectorAll('button')).find((b) => /Turn this design into a book/.test(b.textContent));
+  if (btn) btn.click();
+});
+await sleep(900);
+
+// the search box still holds the last name from the website catalog — a book
+// library filtered by it would look empty and prove nothing
+await page.evaluate(() => {
+  const input = document.querySelector('.panel-search input');
+  if (!input) return;
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  setter.call(input, '');
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+});
+await sleep(400);
+const libState = () => page.evaluate(() => ({
+  toggle: Array.from(document.querySelectorAll('.lib-mode button')).map((b) => b.textContent.trim()),
+  groups: Array.from(document.querySelectorAll('.lib-group summary')).map((s) => s.textContent.replace(/\d+$/, '').trim()),
+  tiles: document.querySelectorAll('.lib-tile').length,
+}));
+const bookLib = await libState();
+// Linked / ★ Favorites / User come first when the project has them; the catalog follows
+const catalogGroups = bookLib.groups.filter((g) => !['Linked', '★ Favorites', 'User'].includes(g));
+// a book library has no switch back to the website catalog: an EPUB cannot use it
+check('book mode offers no Full Bootstrap switch', bookLib.toggle.length === 0, bookLib.toggle.join(' / '));
+check('the book set starts with the prose groups', catalogGroups[0] === 'Typography', catalogGroups.slice(0, 3).join(', '));
+check('book set hides navigation and forms',
+  !/Navigation|Forms/.test(bookLib.groups.join(' ')), `${bookLib.tiles} tiles`);
+check('book set keeps tables and book prose',
+  /Tables/.test(bookLib.groups.join(' ')) && /Typography/.test(bookLib.groups.join(' ')), bookLib.groups.join(', '));
+
+// nothing in the book panel can bring the website catalog back
+check('the book library is smaller than the website catalog', bookLib.tiles > 0 && bookLib.tiles < 120, `${bookLib.tiles} tiles`);
+await page.screenshot({ path: SHOTS + '49-book-library.png' });
+
+// blocks follow the same rule: book pages in, site furniture out
+await page.evaluate(() => {
+  const tab = Array.from(document.querySelectorAll('[class*=tab] button')).find((b) => b.textContent.trim() === 'Blocks');
+  if (tab) tab.click();
+});
+await sleep(450);
+const blockLib = await page.evaluate(() => ({
+  groups: Array.from(document.querySelectorAll('.lib-group summary')).map((s) => s.textContent.replace(/\d+$/, '').trim()),
+  tiles: document.querySelectorAll('.lib-tile').length,
+}));
+check('book blocks start with Book Pages', /Book Pages|Страницы книги/.test(blockLib.groups[0] || ''), blockLib.groups.slice(0, 4).join(', '));
+check('book blocks drop headers, heroes and footers',
+  !/Headers|Heroes|Footers|Шапки|Обложки|Подвалы/.test(blockLib.groups.join(' ')),
+  `${blockLib.tiles} blocks`);
+await page.evaluate(() => {
+  const tab = Array.from(document.querySelectorAll('[class*=tab] button')).find((b) => b.textContent.trim() === 'Components');
+  if (tab) tab.click();
+});
+await sleep(250);
+
 
 check('0 page errors', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
 await browser.close();

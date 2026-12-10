@@ -34,6 +34,8 @@ page.on('pageerror', (e) => pageErrors.push(String(e)));
 const cdp = await page.target().createCDPSession();
 await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DL });
 
+// start from English so the checks can assert the English copy
+await page.evaluateOnNewDocument(() => { try { localStorage.setItem('reslex.lang', 'en'); } catch {} });
 await page.goto(`file://${path.join(APP, 'index.html')}`, { waitUntil: 'load' });
 await new Promise((r) => setTimeout(r, 2200));
 

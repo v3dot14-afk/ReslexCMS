@@ -31,6 +31,8 @@ await rm(DL, { recursive: true, force: true });
 await mkdir(DL, { recursive: true });
 await client.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DL, eventsEnabled: true });
 
+// start from English so the checks can assert the English copy
+await page.evaluateOnNewDocument(() => { try { localStorage.setItem('reslex.lang', 'en'); } catch {} });
 await page.goto(URL, { waitUntil: 'load' });
 await new Promise((r) => setTimeout(r, 2200));
 

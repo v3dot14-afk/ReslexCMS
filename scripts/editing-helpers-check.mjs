@@ -21,6 +21,8 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
+// start from English so the checks can assert the English copy
+await page.evaluateOnNewDocument(() => { try { localStorage.setItem('reslex.lang', 'en'); } catch {} });
 await page.goto(URL, { waitUntil: 'load' });
 await page.waitForSelector('.stage-iframe', { timeout: 20000 });
 await new Promise((r) => setTimeout(r, 2200));

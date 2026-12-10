@@ -1,4 +1,5 @@
 // Context menu item builders shared across panels and the stage.
+import { t_ } from '../i18n.js';
 import {
   copySelected, cutSelected, pasteClipboard, duplicateSelected, deleteSelected,
   moveElement, commit, updateNode, select, toast, openDialog, getState,
@@ -23,50 +24,50 @@ export function canvasContextMenu(rid) {
   const isRoot = root && root.id === rid;
   const items = [];
 
-  items.push({ label: 'Cut', icon: 'bi-scissors', shortcut: 'Ctrl+X', onClick: () => cutSelected(), disabled: isRoot });
-  items.push({ label: 'Copy', icon: 'bi-clipboard', shortcut: 'Ctrl+C', onClick: () => copySelected() });
-  items.push({ label: 'Paste into', icon: 'bi-clipboard-check', shortcut: 'Ctrl+V', onClick: () => pasteClipboard(rid), disabled: !getState().ui.clipboard });
-  items.push({ label: 'Duplicate', icon: 'bi-copy', shortcut: 'Ctrl+D', onClick: () => duplicateSelected(), disabled: isRoot });
+  items.push({ label: t_('ctx.cut'), icon: 'bi-scissors', shortcut: 'Ctrl+X', onClick: () => cutSelected(), disabled: isRoot });
+  items.push({ label: t_('ctx.copy'), icon: 'bi-clipboard', shortcut: 'Ctrl+C', onClick: () => copySelected() });
+  items.push({ label: t_('ctx.pasteInto'), icon: 'bi-clipboard-check', shortcut: 'Ctrl+V', onClick: () => pasteClipboard(rid), disabled: !getState().ui.clipboard });
+  items.push({ label: t_('ctx.duplicate'), icon: 'bi-copy', shortcut: 'Ctrl+D', onClick: () => duplicateSelected(), disabled: isRoot });
   items.push(sep());
-  items.push({ label: 'Move up', icon: 'bi-arrow-up', onClick: () => moveElement(rid, -1), disabled: isRoot });
-  items.push({ label: 'Move down', icon: 'bi-arrow-down', onClick: () => moveElement(rid, 1), disabled: isRoot });
+  items.push({ label: t_('ctx.moveUp'), icon: 'bi-arrow-up', onClick: () => moveElement(rid, -1), disabled: isRoot });
+  items.push({ label: t_('ctx.moveDown'), icon: 'bi-arrow-down', onClick: () => moveElement(rid, 1), disabled: isRoot });
   items.push(sep());
 
   if (!isText(node)) {
     if (node.componentRef) {
-      items.push({ label: 'Edit Component', icon: 'bi-boxes', onClick: () => enterComponentEdit(node.componentRef) });
-      items.push({ label: 'Update Component from Instance', icon: 'bi-arrow-repeat', onClick: () => updateComponentFromInstance(rid) });
-      items.push({ label: 'Detach Component', icon: 'bi-link-45deg', onClick: () => detachComponentInstance(rid) });
+      items.push({ label: t_('ctx.editComponent'), icon: 'bi-boxes', onClick: () => enterComponentEdit(node.componentRef) });
+      items.push({ label: t_('ctx.updateComponent'), icon: 'bi-arrow-repeat', onClick: () => updateComponentFromInstance(rid) });
+      items.push({ label: t_('ctx.detach'), icon: 'bi-link-45deg', onClick: () => detachComponentInstance(rid) });
       items.push(sep());
     } else if (!isRoot) {
       items.push({
-        label: 'Create Component…', icon: 'bi-boxes',
+        label: t_('ctx.createComponent'), icon: 'bi-boxes',
         onClick: () => openDialog('prompt', {
-          title: 'Create component', label: 'Component name',
+          title: t_('ctx.createComponentTitle'), label: t_('ctx.componentName'),
           value: node.label || 'My Component',
           onOk: (name) => createComponentFromSelection(name),
         }),
       });
     }
     items.push({
-      label: 'Add to Library', icon: 'bi-bookmark-star', onClick: () => openDialog('addToLibrary', { id: rid }),
+      label: t_('ctx.addToLibrary'), icon: 'bi-bookmark-star', onClick: () => openDialog('addToLibrary', { id: rid }),
     });
     items.push({
-      label: 'Convert to Custom Code', icon: 'bi-code-slash', onClick: () => convertToCustomCode(rid), disabled: isRoot,
+      label: t_('ctx.customCode'), icon: 'bi-code-slash', onClick: () => convertToCustomCode(rid), disabled: isRoot,
     });
     items.push({
-      label: 'Copy HTML', icon: 'bi-filetype-html', onClick: () => {
+      label: t_('ctx.copyHtml'), icon: 'bi-filetype-html', onClick: () => {
         const html = serializeNode(node, { mode: 'model', pretty: true });
-        navigator.clipboard?.writeText(html).then(() => toast('HTML copied')).catch(() => toast('Clipboard unavailable', 'error'));
+        navigator.clipboard?.writeText(html).then(() => toast('toast.htmlCopied')).catch(() => toast('toast.clipboardUnavailable', 'error'));
       },
     });
     items.push(sep());
   }
 
-  items.push({ label: 'Hide / Show', icon: node.hidden ? 'bi-eye' : 'bi-eye-slash', onClick: () => updateNode(rid, (n) => { n.hidden = !n.hidden; }, { label: 'Toggle visibility' }), disabled: isRoot });
-  items.push({ label: 'Rename label…', icon: 'bi-pencil', onClick: () => openDialog('renameLabel', { id: rid }), disabled: isRoot });
+  items.push({ label: t_('ctx.hideShow'), icon: node.hidden ? 'bi-eye' : 'bi-eye-slash', onClick: () => updateNode(rid, (n) => { n.hidden = !n.hidden; }, { label: t_('ctx.toggleVisibility') }), disabled: isRoot });
+  items.push({ label: t_('ctx.renameLabel'), icon: 'bi-pencil', onClick: () => openDialog('renameLabel', { id: rid }), disabled: isRoot });
   items.push(sep());
-  items.push({ label: 'Delete', icon: 'bi-trash', shortcut: 'Del', danger: true, onClick: () => deleteSelected(), disabled: isRoot });
+  items.push({ label: t_('ctx.delete'), icon: 'bi-trash', shortcut: 'Del', danger: true, onClick: () => deleteSelected(), disabled: isRoot });
   return items;
 }
 
@@ -95,7 +96,7 @@ export function convertToCustomCode(rid) {
     if (done && tree.masterId) syncMasterInstances(draft, tree.masterId);
     return done;
   });
-  if (ok) { select(rid); toast('Converted to Custom Code'); }
+  if (ok) { select(rid); toast('toast.convertedToCode'); }
 }
 
 export function layerContextMenu(rid) {
@@ -104,24 +105,24 @@ export function layerContextMenu(rid) {
   if (!node) return [];
   const isRoot = root && root.id === rid;
   return [
-    { label: 'Select', icon: 'bi-cursor', onClick: () => select(rid) },
-    { label: 'Copy', icon: 'bi-clipboard', onClick: () => copySelected() },
-    { label: 'Paste into', icon: 'bi-clipboard-check', onClick: () => pasteClipboard(rid), disabled: !getState().ui.clipboard },
-    { label: 'Duplicate', icon: 'bi-copy', onClick: () => duplicateSelected(), disabled: isRoot },
+    { label: t_('ctx.select'), icon: 'bi-cursor', onClick: () => select(rid) },
+    { label: t_('ctx.copy'), icon: 'bi-clipboard', onClick: () => copySelected() },
+    { label: t_('ctx.pasteInto'), icon: 'bi-clipboard-check', onClick: () => pasteClipboard(rid), disabled: !getState().ui.clipboard },
+    { label: t_('ctx.duplicate'), icon: 'bi-copy', onClick: () => duplicateSelected(), disabled: isRoot },
     { sep: true },
-    { label: 'Move up', icon: 'bi-arrow-up', onClick: () => moveElement(rid, -1), disabled: isRoot },
-    { label: 'Move down', icon: 'bi-arrow-down', onClick: () => moveElement(rid, 1), disabled: isRoot },
+    { label: t_('ctx.moveUp'), icon: 'bi-arrow-up', onClick: () => moveElement(rid, -1), disabled: isRoot },
+    { label: t_('ctx.moveDown'), icon: 'bi-arrow-down', onClick: () => moveElement(rid, 1), disabled: isRoot },
     { sep: true },
-    { label: 'Rename label…', icon: 'bi-pencil', onClick: () => openDialog('renameLabel', { id: rid }), disabled: isRoot },
-    { label: 'Add to Library', icon: 'bi-bookmark-star', onClick: () => openDialog('addToLibrary', { id: rid }), disabled: isRoot || isText(node) },
+    { label: t_('ctx.renameLabel'), icon: 'bi-pencil', onClick: () => openDialog('renameLabel', { id: rid }), disabled: isRoot },
+    { label: t_('ctx.addToLibrary'), icon: 'bi-bookmark-star', onClick: () => openDialog('addToLibrary', { id: rid }), disabled: isRoot || isText(node) },
     ...(!isText(node) && node.componentRef ? [
       { sep: true },
-      { label: 'Edit Component', icon: 'bi-boxes', onClick: () => enterComponentEdit(node.componentRef) },
-      { label: 'Update Component from Instance', icon: 'bi-arrow-repeat', onClick: () => updateComponentFromInstance(rid) },
-      { label: 'Detach Component', icon: 'bi-link-45deg', onClick: () => detachComponentInstance(rid) },
+      { label: t_('ctx.editComponent'), icon: 'bi-boxes', onClick: () => enterComponentEdit(node.componentRef) },
+      { label: t_('ctx.updateComponent'), icon: 'bi-arrow-repeat', onClick: () => updateComponentFromInstance(rid) },
+      { label: t_('ctx.detach'), icon: 'bi-link-45deg', onClick: () => detachComponentInstance(rid) },
     ] : []),
     { sep: true },
-    { label: 'Delete', icon: 'bi-trash', danger: true, onClick: () => deleteSelected(), disabled: isRoot },
+    { label: t_('ctx.delete'), icon: 'bi-trash', danger: true, onClick: () => deleteSelected(), disabled: isRoot },
   ];
 }
 
@@ -130,7 +131,7 @@ export function componentContextMenu(item) {
   const isFav = fav.includes(item.key);
   return [
     {
-      label: isFav ? 'Remove from Favorites' : 'Add to Favorites',
+      label: isFav ? t_('ctx.removeFav') : t_('ctx.addFav'),
       icon: isFav ? 'bi-star-fill' : 'bi-star',
       onClick: () => {
         updateLibrary((lib) => {
@@ -139,9 +140,9 @@ export function componentContextMenu(item) {
         });
       },
     },
-    { label: 'Insert into page', icon: 'bi-plus-circle', onClick: () => insertByKey(item) },
-    { label: 'Copy HTML', icon: 'bi-filetype-html', onClick: () => {
-      navigator.clipboard?.writeText(item.html).then(() => toast('Component HTML copied')).catch(() => {});
+    { label: t_('ctx.insert'), icon: 'bi-plus-circle', onClick: () => insertByKey(item) },
+    { label: t_('ctx.copyHtml'), icon: 'bi-filetype-html', onClick: () => {
+      navigator.clipboard?.writeText(item.html).then(() => toast('toast.componentHtmlCopied')).catch(() => {});
     } },
   ];
 }
@@ -162,13 +163,13 @@ export function insertByKey(item) {
     const pages = s.project?.pages || [];
     const idx = indexOf(pages);
     if (!idx.length) {
-      toast('Сначала пометьте термины в панели Outline → Index', 'info', 4200);
+      toast('toast.markTermsFirst', 'info', 4200);
       return;
     }
     const html = buildIndexHtml(idx, termAnchorPlan(pages));
     const { nodes } = parseHtml(html, collectIds(root));
     if (nodes.length) insertNodes(nodes, root.id, null);
-    toast(`Указатель собран из ${idx.length} терминов`, 'success');
+    toast(t_('toast.indexMade', { n: idx.length }), 'success');
     return;
   }
   const used = collectIds(root);
@@ -189,13 +190,13 @@ export function insertByKey(item) {
 
 export function pageContextMenu(pageId) {
   return [
-    { label: 'Open', icon: 'bi-box-arrow-in-right', onClick: () => setActivePage(pageId) },
-    { label: 'Rename…', icon: 'bi-pencil', onClick: () => openDialog('renamePage', { pageId }) },
-    { label: 'Duplicate', icon: 'bi-copy', onClick: () => duplicatePage(pageId) },
-    { label: 'Page settings…', icon: 'bi-gear', onClick: () => openDialog('pageSettings', { pageId }) },
+    { label: t_('ctx.open'), icon: 'bi-box-arrow-in-right', onClick: () => setActivePage(pageId) },
+    { label: t_('ctx.rename'), icon: 'bi-pencil', onClick: () => openDialog('renamePage', { pageId }) },
+    { label: t_('ctx.duplicate'), icon: 'bi-copy', onClick: () => duplicatePage(pageId) },
+    { label: t_('ctx.pageSettings'), icon: 'bi-gear', onClick: () => openDialog('pageSettings', { pageId }) },
     { sep: true },
-    { label: 'Export HTML', icon: 'bi-download', onClick: () => import('../export.js').then((m) => m.exportPage(pageId)) },
-    { label: 'Delete', icon: 'bi-trash', danger: true, onClick: () => deletePage(pageId) },
+    { label: t_('ctx.exportHtml'), icon: 'bi-download', onClick: () => import('../export.js').then((m) => m.exportPage(pageId)) },
+    { label: t_('ctx.delete'), icon: 'bi-trash', danger: true, onClick: () => deletePage(pageId) },
   ];
 }
 
@@ -224,13 +225,13 @@ export function duplicatePage(pageId) {
 
 export function deletePage(pageId) {
   const s = getState();
-  if (s.project.pages.length <= 1) { toast('A design needs at least one page', 'error'); return; }
+  if (s.project.pages.length <= 1) { toast('toast.tooFewPages', 'error'); return; }
   openDialog('confirm', {
-    title: 'Delete page',
-    message: 'Delete this page and all of its content? This can be undone with Ctrl+Z.',
-    confirmLabel: 'Delete',
+    title: t_('ctx.deletePage'),
+    message: t_('ctx.deletePageMsg'),
+    confirmLabel: t_('ctx.delete'),
     onConfirm: () => {
-      commit('Delete page', (draft) => {
+      commit(t_('ctx.deletePage'), (draft) => {
         const i = draft.pages.findIndex((p) => p.id === pageId);
         if (i < 0) return false;
         draft.pages.splice(i, 1);
@@ -259,24 +260,24 @@ export function fileContextMenu(fileKey) {
   const cssFile = (p?.cssFiles || []).find((f) => f.id === fileKey) || null;
   const isLocalCss = cssFile && cssFile.type === 'local';
   return [
-    { label: 'Open in Editor', icon: 'bi-code-slash', disabled: !!cssFile && cssFile.type === 'external',
+    { label: t_('ctx.openInEditor'), icon: 'bi-code-slash', disabled: !!cssFile && cssFile.type === 'external',
       onClick: () => setUi({ editorOpen: true, editorTab: isJs ? 'js' : 'css', editorFile: fileKey }) },
-    cssFile && { label: 'Settings…', icon: 'bi-gear', onClick: () => openDialog('cssFileSettings', { fileId: fileKey }) },
-    !isGenerated && { label: 'Copy all content', icon: 'bi-clipboard', onClick: () => {
+    cssFile && { label: t_('ctx.settings'), icon: 'bi-gear', onClick: () => openDialog('cssFileSettings', { fileId: fileKey }) },
+    !isGenerated && { label: t_('ctx.copyAll'), icon: 'bi-clipboard', onClick: () => {
       const proj = getState().project;
       const content = cssFile ? (cssFile.content || '') : isJs ? proj.customJs : '';
-      navigator.clipboard?.writeText(content || '').then(() => toast('Copied'));
+      navigator.clipboard?.writeText(content || '').then(() => toast('toast.copied'));
     } },
-    isLocalCss && { label: 'Clear', icon: 'bi-eraser', danger: true, onClick: () => {
-      commit('Clear stylesheet', (draft) => {
+    isLocalCss && { label: t_('style.clear'), icon: 'bi-eraser', danger: true, onClick: () => {
+      commit(t_('style.clear'), (draft) => {
         const f = (draft.cssFiles || []).find((x) => x.id === fileKey);
         if (!f) return false;
         f.content = '';
         return true;
       });
     } },
-    cssFile && { label: 'Delete stylesheet', icon: 'bi-trash', danger: true, onClick: () => {
-      commit('Delete stylesheet', (draft) => {
+    cssFile && { label: t_('ctx.deleteStylesheet'), icon: 'bi-trash', danger: true, onClick: () => {
+      commit(t_('ctx.deleteStylesheet'), (draft) => {
         const i = (draft.cssFiles || []).findIndex((x) => x.id === fileKey);
         if (i < 0) return false;
         draft.cssFiles.splice(i, 1);
@@ -284,7 +285,7 @@ export function fileContextMenu(fileKey) {
       });
       const ui = getState().ui;
       if (ui.editorFile === fileKey) setUi({ editorFile: 'generated' });
-      toast('Stylesheet deleted');
+      toast('toast.stylesheetDeleted');
     } },
   ].filter(Boolean);
 }

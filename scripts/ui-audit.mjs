@@ -25,6 +25,8 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
+// start from English so the checks can assert the English copy
+await page.evaluateOnNewDocument(() => { try { localStorage.setItem('reslex.lang', 'en'); } catch {} });
 await page.goto(URL, { waitUntil: 'load' });
 await page.waitForSelector('.stage-iframe', { timeout: 20000 });
 await new Promise((r) => setTimeout(r, 2200));
@@ -145,6 +147,16 @@ const audit = () => page.evaluate(() => {
     overflowing: Array.from(new Set(overflowing)).slice(0, 8),
     clippedText: Array.from(new Set(clippedText)).slice(0, 8),
     scrollX: document.documentElement.scrollWidth > window.innerWidth + 2,
+    scrollDetail: (() => {
+      const sw = document.documentElement.scrollWidth;
+      const iw = window.innerWidth;
+      if (sw <= iw + 2) return '';
+      const culprits = [...document.querySelectorAll('body *')]
+        .filter((el) => rect(el).right > iw + 2)
+        .slice(0, 4)
+        .map((el) => `${el.tagName}.${(el.className || '').toString().split(' ')[0]}@${Math.round(rect(el).right)}`);
+      return `sw=${sw} iw=${iw} ${culprits.join(' ')}`;
+    })(),
   };
 });
 
@@ -379,7 +391,8 @@ check('a project theme applies to the design', beforeTheme.body !== afterTheme.b
 check('the project theme keeps the accent colour', beforeTheme.btn !== afterTheme.btn,
   `${beforeTheme.btn} → ${afterTheme.btn}`);
 res = await audit();
-check('the applied theme leaves no layout damage', res.overlaps.length === 0 && !res.scrollX, res.overlaps.join(' | '));
+check('the applied theme leaves no layout damage', res.overlaps.length === 0 && !res.scrollX,
+  [...res.overlaps, res.scrollX ? `horizontal scroll ${res.scrollDetail}` : ''].filter(Boolean).join(' | '));
 
 check('no page errors during the audit', errors.length === 0, errors.slice(0, 2).join(' | '));
 

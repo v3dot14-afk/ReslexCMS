@@ -5,6 +5,7 @@ import {
   moveSection, moveSectionBy, setHeadingLevel, renameHeading, isAuthoredId,
 } from './outline-edit.js';
 import { adoptProjectImages } from './ui/imageRuntime.js';
+import { t_ } from './i18n.js';
 
 const HISTORY_LIMIT = 80;
 const AUTOSAVE_KEY = 'reslex-studio-autosave-v1';
@@ -65,7 +66,7 @@ function defaultUi() {
     revealSeq: 0,       // bumped on every reveal request, even for the same id
     editingId: null,
     editingComponent: null, // linked-component isolation mode (master id)
-    viewport: { name: 'Responsive', width: null },
+    viewport: { name: 'vp.Responsive', width: null },
     zoom: 1,
     leftTopTab: 'components',
     leftBottomTab: 'overview',
@@ -84,13 +85,13 @@ function defaultUi() {
     clipboard: null,
     findOpen: false,
     componentSearch: '',
-    libraryFull: false,     // book mode: show the whole Bootstrap catalog, not just the EPUB set
     expandedLayers: {},
     savedAt: null,
     dirty: false,
     previewOpen: false,
     codeWrap: false,        // soft-wrap long lines in the code panel
     uiTheme: 'dark',        // application chrome
+    lang: 'en',             // interface language: 'en' | 'ru'
     layout: { ...DEFAULT_LAYOUT },
   };
 }
@@ -152,7 +153,8 @@ export function getState() {
 /** Called once from main.jsx: session-persisted chrome settings. */
 export function initUiPrefs() {
   const uiTheme = localStorage.getItem('reslex.uiTheme') === 'light' ? 'light' : 'dark';
-  state = { ...state, ui: { ...state.ui, uiTheme, layout: loadLayout() } };
+  const lang = localStorage.getItem('reslex.lang') === 'ru' ? 'ru' : 'en';
+  state = { ...state, ui: { ...state.ui, uiTheme, lang, layout: loadLayout() } };
 }
 
 export function setUiTheme(uiTheme) {
@@ -335,7 +337,7 @@ export function autosave() {
     localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(state.project));
     setState({ ui: { ...state.ui, dirty: false, savedAt: Date.now() } });
   } catch {
-    toast('Autosave failed — storage full. Export the project to a file.', 'error');
+    toast('toast.autosaveFailed', 'error');
   }
 }
 
@@ -420,7 +422,9 @@ export function toggleSelect(id) {
 let toastSeq = 0;
 export function toast(message, type = 'info', timeout = 3200) {
   const id = ++toastSeq;
-  const item = { id, message, type };
+  // a dictionary key (recognised by its dotted, lower-case shape) is translated
+  // at display time, so a toast raised before a language switch still follows
+  const item = { id, message, type, isKey: /^[a-z]+\.[a-zA-Z0-9_.]+$/.test(String(message)) };
   setUi({ toasts: [...state.ui.toasts, item] });
   setTimeout(() => {
     const cur = getState();
@@ -501,7 +505,7 @@ export function markIndexTerm(id, term, options = {}) {
       const only = (n.children || []).length === 1 && first && isText(first);
       if (only && first.text.trim() !== clean) first.text = clean;
     }
-  }, { label: 'Mark index term' });
+  }, { label: t_('store.markIndexTerm') });
 }
 
 /** All marks of one term across the book — the panel lists occurrences. */
@@ -531,7 +535,7 @@ export function unmarkIndexTerm(id) {
     delete n.attrs['data-index'];
     delete n.attrs['data-index-sub'];
     delete n.attrs['data-index-see'];
-  }, { label: 'Remove index mark' });
+  }, { label: t_('store.removeIndexMark') });
 }
 
 /** Rename a term across the whole book (one commit → one undo step). */
@@ -632,7 +636,7 @@ export function insertSubjectIndex(html, anchors = [], options = {}) {
         return true;
       }
     }
-    const name = options.name || 'Index';
+    const name = options.name || t_('store.indexPage');
     const slugBase = options.slug || 'index.html';
     const taken = new Set(draft.pages.map((p) => p.slug));
     let slug = slugBase;
@@ -647,7 +651,7 @@ export function insertSubjectIndex(html, anchors = [], options = {}) {
   });
   if (ok && madeId) {
     setActivePage(madeId);
-    toast(`Index built — ${anchors.length} anchors, page “${options.name || 'Index'}”`, 'success');
+    toast(t_('toast.indexBuilt', { n: anchors.length, name: options.name || t_('store.indexPage') }), 'success');
   }
   return ok;
 }
@@ -707,11 +711,11 @@ export function setElementAnchor(nodeId, name, message) {
     });
   }
   if (taken.has(clean)) {
-    toast(`«${clean}» уже занято другим элементом`, 'error');
+    toast(t_('toast.anchorTaken', { id: clean }), 'error');
     return false;
   }
   const ok = updateNode(nodeId, (n) => { n.attrs = n.attrs || {}; n.attrs.id = clean; },
-    { label: 'Set anchor id' });
+    { label: t_('store.setAnchorId') });
   if (ok && message) toast(message, 'success');
   return ok;
 }
@@ -842,14 +846,14 @@ export function createComponentFromSelection(name) {
     if (tree.masterId) syncMasterInstances(draft, tree.masterId);
     return true;
   });
-  if (ok && created) toast(`Component “${created.name}” created — right-click → Edit Component`, 'success');
+  if (ok && created) toast(t_('toast.componentCreated', { name: created.name }), 'success');
   return created;
 }
 
 /** Insert a fresh instance of a linked component into the active tree. */
 export function insertComponentInstance(masterId, parentId = null, index = null) {
   if (state.ui.editingComponent === masterId) {
-    toast('Cannot insert a component into itself', 'error');
+    toast('toast.cannotInsertSelf', 'error');
     return false;
   }
   let newId = null;
@@ -908,7 +912,7 @@ export function detachComponentInstance(rid) {
     if (tree.masterId) syncMasterInstances(draft, tree.masterId);
     return true;
   });
-  if (ok) toast('Component detached');
+  if (ok) toast('toast.componentDetached');
   return ok;
 }
 
@@ -931,7 +935,7 @@ export function updateComponentFromInstance(rid) {
     syncMasterInstances(draft, m.id);
     return true;
   });
-  if (ok && ref) toast('Component updated from instance', 'success');
+  if (ok && ref) toast('toast.componentUpdated', 'success');
   return ok;
 }
 
@@ -950,7 +954,7 @@ export function deleteComponentMaster(masterId) {
   });
   if (ok) {
     if (state.ui.editingComponent === masterId) exitComponentEdit();
-    toast('Component deleted — instances detached');
+    toast('toast.componentDeleted');
   }
   return ok;
 }
@@ -1096,7 +1100,7 @@ export function copySelected() {
   walk(root, (n) => { if (n.id === id) src = n; });
   if (!src) return;
   setUi({ clipboard: JSON.parse(JSON.stringify(src)) });
-  toast('Copied to clipboard');
+  toast('toast.copied');
 }
 
 export function cutSelected() {

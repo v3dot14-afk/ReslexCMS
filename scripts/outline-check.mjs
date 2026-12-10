@@ -85,6 +85,8 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+// start from English so the checks can assert the English copy
+await page.evaluateOnNewDocument(() => { try { localStorage.setItem('reslex.lang', 'en'); } catch {} });
 await page.goto(URL, { waitUntil: 'load' });
 await page.waitForSelector('.stage-iframe', { timeout: 20000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -124,7 +126,8 @@ const openMenu = async (index) => {
 };
 const pickMenu = async (label) => {
   const ok = await page.evaluate((l) => {
-    const b = [...document.querySelectorAll('.ctx-item')].find((x) => x.textContent.includes(l));
+    const re = new RegExp(l);
+    const b = [...document.querySelectorAll('.ctx-item')].find((x) => re.test(x.textContent));
     if (b) b.click();
     return !!b;
   }, label);
@@ -134,14 +137,14 @@ const pickMenu = async (label) => {
 
 const menu = await openMenu(1);
 check('the heading menu explains itself in plain words',
-  menu.some((m) => /Переименовать/.test(m)) && menu.some((m) => /Повысить/.test(m))
-  && menu.some((m) => /Поднять раздел/.test(m)) && menu.some((m) => /якор/i.test(m)),
+  menu.some((m) => /Rename|Переименовать/.test(m)) && menu.some((m) => /Promote|Повысить/.test(m))
+  && menu.some((m) => /Move section up|Поднять раздел/.test(m)) && menu.some((m) => /anchor|якор/i.test(m)),
   menu.length ? menu.slice(1, 5).join(' · ') : 'no menu');
 await page.screenshot({ path: SHOTS + '58-outline-menu.png' });
 
 // demote → the stage heading changes tag, promote → back
 const beforeDemote = (await heads())[1];
-await pickMenu('Понизить');
+await pickMenu('Demote|Понизить');
 const afterDemote = (await heads())[1];
 check('demoting a heading works on the page, not just in the list',
   Number(afterDemote.tag.slice(1)) === Number(beforeDemote.tag.slice(1)) + 1,
@@ -149,13 +152,13 @@ check('demoting a heading works on the page, not just in the list',
 const stageAfterDemote = (await stageHeads()).find((h) => h.text === beforeDemote.text);
 check('the stage shows the new heading level', stageAfterDemote?.tag === afterDemote.tag, stageAfterDemote?.tag || 'heading missing');
 await openMenu(1);
-await pickMenu('Повысить');
+await pickMenu('Promote|Повысить');
 check('promoting restores the level', (await heads())[1].tag === beforeDemote.tag, (await heads())[1].tag);
 
 // move a whole section up
 const stageBefore = (await stageHeads()).map((h) => h.text);
 await openMenu(1);
-await pickMenu('Поднять раздел');
+await pickMenu('Move section up|Поднять раздел');
 const stageAfter = (await stageHeads()).map((h) => h.text);
 check('moving a section really reorders the page',
   stageBefore[0] !== stageAfter[0] && stageAfter.join('|') !== stageBefore.join('|'),
@@ -164,13 +167,13 @@ check('moving a section really reorders the page',
 // rename through the menu
 const renameTarget = (await heads())[0];
 await openMenu(0);
-await pickMenu('Переименовать');
+await pickMenu('Rename|Переименовать');
 const prompt = await page.evaluate(() => {
   const box = document.querySelector('.modal-box');
   return box ? { caption: box.querySelector('label')?.textContent || '', value: box.querySelector('input')?.value || '', ok: [...box.querySelectorAll('button')].map((b) => b.textContent.trim()) } : null;
 });
 check('the rename prompt opens with the current title filled in',
-  !!prompt && prompt.value === renameTarget.text && prompt.ok.some((b) => /Переименовать/.test(b)),
+  !!prompt && prompt.value === renameTarget.text && prompt.ok.some((b) => /Rename|Переименовать/.test(b)),
   prompt ? `«${prompt.value}» → ${prompt.ok[prompt.ok.length - 1]}` : 'no dialog');
 await page.evaluate(() => {
   const box = document.querySelector('.modal-box');
@@ -178,7 +181,7 @@ await page.evaluate(() => {
   const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
   setter.call(input, 'Intro renamed');
   input.dispatchEvent(new Event('input', { bubbles: true }));
-  [...box.querySelectorAll('button')].find((b) => /Переименовать|Сохранить/.test(b.textContent)).click();
+  [...box.querySelectorAll('button')].find((b) => /Rename|Переименовать|Save|Сохранить|OK/.test(b.textContent)).click();
 });
 await sleep(700);
 check('the renamed heading shows on the stage', (await stageHeads()).some((h) => h.text === 'Intro renamed'),
@@ -186,9 +189,9 @@ check('the renamed heading shows on the stage', (await stageHeads()).some((h) =>
 
 // one-click anchor + the link it produces
 await openMenu(0);
-const anchorLabel = await page.evaluate(() => [...document.querySelectorAll('.ctx-item')].map((b) => b.textContent.trim()).find((x) => /якорем/i.test(x)) || '');
+const anchorLabel = await page.evaluate(() => [...document.querySelectorAll('.ctx-item')].map((b) => b.textContent.trim()).find((x) => /anchor|якор/i.test(x)) || '');
 check('the menu offers a ready-made anchor', /#/.test(anchorLabel), anchorLabel);
-await pickMenu('якорем');
+await pickMenu('Make anchor|якор');
 const anchorId = await page.evaluate(() => {
   const doc = document.querySelector('.stage-iframe').contentDocument;
   const h = [...doc.querySelectorAll('h1,h2,h3')].find((x) => x.textContent.trim() === 'Intro renamed');
@@ -198,7 +201,8 @@ check('the heading really gets the id', anchorId === 'intro-renamed', anchorId |
 await openMenu(0);
 const withAnchor = await page.evaluate(() => [...document.querySelectorAll('.ctx-item')].map((b) => b.textContent.trim()));
 check('an anchored heading offers its link for copying',
-  withAnchor.some((m) => /Скопировать ссылку .*#intro-renamed/.test(m)), withAnchor.find((m) => /Скопировать ссылку/.test(m)) || '');
+  withAnchor.some((m) => /Copy link|Скопировать ссылку/.test(m) && /#intro-renamed/.test(m)),
+  withAnchor.find((m) => /Copy link|Скопировать ссылку/.test(m)) || '');
 await page.screenshot({ path: SHOTS + '60-outline-anchor.png' });
 
 /* ------------------------------------------------- 3. the index editor (book) */
@@ -260,25 +264,26 @@ await page.evaluate(() => {
 await sleep(400);
 const termMenu = await page.evaluate(() => [...document.querySelectorAll('.ctx-item')].map((b) => b.textContent.trim()));
 check('the term menu offers the index operations',
-  termMenu.some((m) => /Переименовать/.test(m)) && termMenu.some((m) => /См\./.test(m)) && termMenu.some((m) => /Подзапись/.test(m)),
+  termMenu.some((m) => /Rename|Переименовать/.test(m)) && termMenu.some((m) => /See|См\./.test(m))
+  && termMenu.some((m) => /Sub-entry|Подзапись/.test(m)),
   termMenu.join(' · '));
-await pickMenu('См.');
+await pickMenu('See …|См\.');
 const seePrompt = await page.evaluate(() => {
   const box = document.querySelector('.modal-box');
   return box ? [...box.querySelectorAll('button')].map((b) => b.textContent.trim()) : null;
 });
-check('the "см." prompt names its button in Russian', !!seePrompt && seePrompt.includes('Сохранить'), (seePrompt || []).join(' / '));
+check('the “see” prompt offers a Save button', !!seePrompt && seePrompt.some((b) => /Save|Сохранить/.test(b)), (seePrompt || []).join(' / '));
 await page.evaluate(() => {
   const box = document.querySelector('.modal-box');
   const input = box.querySelector('input');
   const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
   setter.call(input, 'Tide');
   input.dispatchEvent(new Event('input', { bubbles: true }));
-  [...box.querySelectorAll('button')].find((b) => /Сохранить/.test(b.textContent)).click();
+  [...box.querySelectorAll('button')].find((b) => /Save|Сохранить/.test(b.textContent)).click();
 });
 await sleep(800);
 const withSee = await termRows();
-check('the cross-reference shows up on the term', /см\. Tide/.test(withSee[0].meta), `${withSee[0].term}: ${withSee[0].meta}`);
+check('the cross-reference shows up on the term', /See also Tide|см\. Tide/i.test(withSee[0].meta), `${withSee[0].term}: ${withSee[0].meta}`);
 await page.screenshot({ path: SHOTS + '59-index-editor.png' });
 
 check('no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));

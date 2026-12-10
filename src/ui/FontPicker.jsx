@@ -2,19 +2,22 @@
 // live sample of every family and one-click "use on the selected element".
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStore, getState, toast } from '../store.js';
+import { useT, t_ } from '../i18n.js';
 import {
   WEB_FONT_STACK, DESKTOP_FONTS, GENERIC_FAMILIES, detectLocalFonts, familyStack, splitFamilies,
 } from '../data/fontData.js';
 
 const GROUPS = [
-  { key: 'installed', label: 'Installed', icon: 'bi-laptop' },
-  { key: 'web', label: 'Web fonts', icon: 'bi-globe2' },
-  { key: 'system', label: 'System', icon: 'bi-cpu' },
-  { key: 'generic', label: 'Generic', icon: 'bi-type' },
+  { key: 'installed', label: 'fontGroup.Installed', icon: 'bi-laptop' },
+  { key: 'web', label: 'fontGroup.Web fonts', icon: 'bi-globe2' },
+  { key: 'system', label: 'fontGroup.System', icon: 'bi-cpu' },
+  { key: 'generic', label: 'fontGroup.Generic', icon: 'bi-type' },
 ];
 
-export default function FontPicker({ value, onChange, onClose, title = 'Font family', fitTo = 'left' }) {
+export default function FontPicker({ value, onChange, onClose, title, fitTo = 'left' }) {
   const st = useStore();
+  const t = useT();
+  const headTitle = title || t('style.fontFamily');
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('installed');
   const [installed, setInstalled] = useState(null);
@@ -89,13 +92,13 @@ export default function FontPicker({ value, onChange, onClose, title = 'Font fam
     >
       <div className="font-picker-head">
         <i className="bi bi-fonts"></i>
-        <span>{title}</span>
-        <button className="modal-x" onClick={onClose} title="Close"><i className="bi bi-x-lg"></i></button>
+        <span>{headTitle}</span>
+        <button className="modal-x" onClick={onClose} title={t('ok.close')}><i className="bi bi-x-lg"></i></button>
       </div>
       <input
         className="form-control form-control-sm"
         autoFocus
-        placeholder="Search fonts… (or type any family)"
+        placeholder={t('font.search')}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => {
@@ -112,15 +115,15 @@ export default function FontPicker({ value, onChange, onClose, title = 'Font fam
             key={g.key}
             className={group === g.key && !needle ? 'is-active' : ''}
             onClick={() => { setGroup(g.key); setQ(''); }}
-            title={g.key === 'installed' && installed ? `${installed.length} installed` : g.label}
+            title={g.key === 'installed' && installed ? t('font.installedCount', { n: installed.length }) : t(g.label)}
           >
-            <i className={`bi ${g.icon}`}></i> {g.label}
+            <i className={`bi ${g.icon}`}></i> {t(g.label)}
           </button>
         ))}
       </div>
       {group === 'installed' && installed && !installed.length && !needle && (
         <div className="font-picker-note">
-          No local fonts detected in this environment — web and system lists still work.
+          {t('font.noLocal')}
         </div>
       )}
       <div className="font-picker-list">
@@ -129,7 +132,7 @@ export default function FontPicker({ value, onChange, onClose, title = 'Font fam
             key={f}
             className={`font-row ${current === f ? 'is-active' : ''}`}
             onClick={() => apply(f)}
-            title={`Use ${f}`}
+            title={t('font.use', { name: f })}
           >
             <span className="font-row-name" style={{ fontFamily: familyStack(f) }}>{f}</span>
             <span className="font-row-sample" style={{ fontFamily: familyStack(f) }}>Ag</span>
@@ -138,10 +141,10 @@ export default function FontPicker({ value, onChange, onClose, title = 'Font fam
         ))}
         {!items.length && (
           <div className="font-picker-note">
-            {needle ? `Nothing matches “${q}”.` : 'No fonts in this group on this system.'}
+            {needle ? t('font.nothingMatches', { q }) : t('font.emptyGroup')}
             {!needle && group !== 'web' && (
               <button className="btn-mini mt-1" onClick={() => setGroup('web')}>
-                <i className="bi bi-globe2"></i> Show web fonts
+                <i className="bi bi-globe2"></i> {t('font.showWeb')}
               </button>
             )}
           </div>
@@ -149,27 +152,27 @@ export default function FontPicker({ value, onChange, onClose, title = 'Font fam
       </div>
       {!st.ui.selectedId && (
         <div className="font-picker-hint">
-          Applies to the whole design. To style one element, select it and use Style → Typography → Font family.
+          {t('font.appliesAll')}
         </div>
       )}
       <div className="font-picker-foot">
         <div className="font-picker-custom">
           <input
             className="form-control form-control-sm"
-            placeholder="Custom stack, e.g. Inter, sans-serif"
+            placeholder={t('font.customPlaceholder')}
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && custom.trim()) apply(custom.trim()); }}
           />
-          <button className="btn-mini" disabled={!custom.trim()} onClick={() => apply(custom.trim())}>Use</button>
+          <button className="btn-mini" disabled={!custom.trim()} onClick={() => apply(custom.trim())}>{t('font.useBtn')}</button>
         </div>
         {st.ui.selectedId && (
           <div className="font-picker-apply">
             <button className="btn-mini w-100" onClick={() => apply(current || q || 'Inter', true)}>
-              <i className="bi bi-brush"></i> Apply to the selected element
+              <i className="bi bi-brush"></i> {t('font.applySelected')}
             </button>
             <div className="font-picker-hint">
-              Fonts from this menu style one element; use the toolbar font button to set the font of the whole design.
+              {t('font.applyNote')}
             </div>
           </div>
         )}
@@ -183,7 +186,7 @@ export function applyToSelection(stack) {
   const s = getState();
   const ids = s.ui.selectedIds?.length ? s.ui.selectedIds : (s.ui.selectedId ? [s.ui.selectedId] : []);
   if (!ids.length) {
-    toast('Select an element first', 'info');
+    toast(t_('font.selectFirst'), 'info');
     return;
   }
   const targets = ids.filter((id) => id);
@@ -193,6 +196,6 @@ export function applyToSelection(stack) {
       n.styles.base = n.styles.base || {};
       n.styles.base['font-family'] = stack;
     }, 'Font family');
-    toast(`Font applied to ${targets.length} element${targets.length === 1 ? '' : 's'}`, 'success', 2000);
+    toast(t_('font.applied', { n: targets.length }), 'success', 2000);
   });
 }
