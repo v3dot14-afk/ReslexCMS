@@ -863,6 +863,31 @@ export default function Canvas() {
     return () => window.removeEventListener('resize', onResize);
   }, [updateOverlay]);
 
+  // A "reveal" request comes from anywhere that jumps to an element (Links
+  // panel, outline, index, find). It is keyed by a sequence number, so jumping
+  // to the element that is already selected still scrolls it into view.
+  useEffect(() => {
+    const rid = st.ui.revealId;
+    if (!loaded || !rid) return;
+    const doc = iframeRef.current?.contentDocument;
+    const el = doc?.querySelector(`[data-rid="${cssEscape(rid)}"]`);
+    if (!el) return;
+    const frame = doc.documentElement;
+    const r = el.getBoundingClientRect();
+    const viewH = frame.clientHeight || doc.body?.clientHeight || 0;
+    const viewW = frame.clientWidth || doc.body?.clientWidth || 0;
+    const above = r.top < 0;
+    const below = r.bottom > viewH;
+    const offside = r.left < 0 || r.right > viewW;
+    if (above || below || offside) {
+      el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+      setTimeout(updateOverlay, 320);
+    } else {
+      updateOverlay();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, st.ui.revealSeq]);
+
   // bind events once per iframe document (handles StrictMode remounts too)
   const boundDocRef = useRef(null);
   const setupDoc = useCallback(() => {

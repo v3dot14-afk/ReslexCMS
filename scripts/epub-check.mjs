@@ -136,8 +136,10 @@ check('stylesheet keeps the book typography', /font-family:\s*Georgia/.test(css)
 const ch1 = await readFile(`${out}/OEBPS/chapter-1.xhtml`, 'utf8');
 check('chapter is well-formed XHTML', ch1.startsWith('<?xml') && /xmlns="http:\/\/www.w3.org\/1999\/xhtml"/.test(ch1));
 check('chapter has no editor bookkeeping attributes', !/data-rid/.test(ch1) && !/data-bss-/.test(ch1));
-check('chapter keeps the manuscript text', ch1.includes('The tide came in the way it always did'),
-  ch1.match(/<p[^>]*>([^<]{0,40})/g)?.length + ' paragraphs');
+/* the manuscript may wrap indexed words in spans, so compare the text content */
+const ch1Text = ch1.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+check('chapter keeps the manuscript text', ch1Text.includes('The tide came in the way it always did'),
+  ch1.match(/<p[^>]*>/g)?.length + ' paragraphs');
 
 /* ------------------------------------------------- fixed-layout variant */
 

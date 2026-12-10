@@ -46,6 +46,14 @@ export const BEHAVIOR_CSS = `
 .epigraph { margin: 0; padding-left: 1rem; border-left: 2px solid var(--bs-border-color, #dee2e6); }
 .epigraph .blockquote { font-size: 1.05rem; font-style: italic; margin: 0; }
 .columns-2 { column-count: 2; column-gap: 2rem; }
+/* subject index: printed-book look, sub-entries hang under their term */
+.index-list { font-size: .95em; }
+.index-list > li { break-inside: avoid; margin-bottom: .35em; }
+.index-term { font-weight: 600; }
+.index-see { color: var(--bs-secondary-color, #6c757d); }
+.index-subs { list-style: none; padding-left: 1.1em; margin: .15em 0 0; }
+.index-subs li { color: var(--bs-secondary-color, #6c757d); }
+.index-subs li::before { content: '– '; color: var(--bs-tertiary-color, #999); }
 @media (max-width: 575.98px) { .columns-2 { column-count: 1; } }
 .chapter-title { margin-bottom: .4em; }
 .chapter-lead { font-size: 1.15rem; color: var(--bs-secondary-color, #6c757d); }

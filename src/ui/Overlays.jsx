@@ -436,15 +436,38 @@ function ExportDialog({ onClose }) {
   );
 }
 
-function PromptDialog({ title, label, value = '', onOk, onClose }) {
-  const [val, setVal] = useState(value);
-  const ok = () => { onClose(); onOk && onOk(val); };
+/**
+ * One-field prompt. Two calling conventions are in use across the app:
+ *   { label, onOk }                       — internal dialogs
+ *   { message, confirmLabel, onConfirm }  — the panel side (Outline, Index)
+ * Both work, so a prompt always has a caption, a value and a named button.
+ */
+function PromptDialog({ title, label, message, value = '', placeholder, confirmLabel, onOk, onConfirm, onClose }) {
+  const [val, setVal] = useState(value ?? '');
+  const ok = () => {
+    onClose();
+    if (onOk) onOk(val);
+    if (onConfirm) onConfirm(val);
+  };
+  const caption = label || message || '';
   return (
-    <Modal title={title} onClose={onClose} width={420}
-      footer={<><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={ok}>OK</button></>}>
-      <label className="form-label">{label}</label>
-      <input className="form-control" autoFocus value={val} onChange={(e) => setVal(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter') ok(); }} />
+    <Modal title={title} onClose={onClose} width={440}
+      footer={<>
+        <button className="btn-ghost" onClick={onClose}>Отмена</button>
+        <button className="btn-primary" onClick={ok}>{confirmLabel || 'OK'}</button>
+      </>}>
+      {caption && <label className="form-label">{caption}</label>}
+      <input
+        className="form-control"
+        autoFocus
+        value={val}
+        placeholder={placeholder || ''}
+        onChange={(e) => setVal(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') ok();
+          if (e.key === 'Escape') onClose();
+        }}
+      />
     </Modal>
   );
 }

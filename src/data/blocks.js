@@ -819,17 +819,15 @@ BLOCKS.push(
   <p class="mb-1">Set in Georgia. Designed in Reslex Studio. First edition, 2026.</p>
   <p class="mb-0">Harbour Press · All rights reserved.</p>
 </section>`, ['colophon', 'copyright', 'выходные данные']),
-  B('book-index', 'Index Page', 'Book Pages', 'bi-list-columns', `<section>
-  <h2 class="h4 mb-3">Index</h2>
-  <ul class="list-unstyled small columns-2">
-    <li>harbour, 12, 44</li>
-    <li>lighthouse, 31</li>
-    <li>salt house, 7, 68</li>
-    <li>tide, 3, 19, 55</li>
-    <li>Oskar, 26</li>
-    <li>logbook, 9</li>
+  /* the index is generated from the book, not copied — insertByKey builds it */
+  B('book-index', 'Index Page', 'Book Pages', 'bi-list-columns', `<section class="epub-index" data-bss="index">
+  <h2 class="h5 mb-3">Index</h2>
+  <ul class="list-unstyled index-list columns-2">
+    <li><span class="index-term">Harbour</span> <a href="chapter-1.html#ix-harbour">Chapter One</a>, <a href="chapter-2.html#ix-harbour-2">Chapter Two</a></li>
+    <li><span class="index-term">Salt house</span>
+      <ul class="index-subs"><li><span class="index-sub-item">roof, <a href="chapter-1.html#ix-salt-house">Chapter One</a></span></li></ul></li>
   </ul>
-</section>`, ['index', 'указатель']),
+</section>`, ['index', 'указатель', 'предметный']),
   B('book-back-cover', 'Blurb / Back Cover', 'Book Pages', 'bi-book-half', `<section class="py-5">
   <p class="lead">A house by the water, a father's logbook and one word in the margin: <em>later</em>.</p>
   <p class="text-secondary">Elena Varga's debut is a quiet, salt-bright novel about the things we leave tied to a cleat.</p>

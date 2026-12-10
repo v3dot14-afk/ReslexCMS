@@ -20,6 +20,8 @@
     "icons": "node scripts/make-icon-css.mjs",
     "themes": "node scripts/make-theme-css.mjs",
     "test:audit": "vite-node scripts/ui-audit.mjs",
+    "test:outline": "vite-node scripts/outline-check.mjs",
+    "test:index": "vite-node scripts/index-check.mjs",
     "test:edit": "vite-node scripts/editing-helpers-check.mjs"
   },
   "repository": {

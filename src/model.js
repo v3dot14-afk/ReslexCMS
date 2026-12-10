@@ -319,10 +319,19 @@ const BIND_KEY_SAFE = /^[a-zA-Z0-9_-]+$/;
 function serializeAttrs(node, { domId, forExport }) {
   const parts = [];
   const id = domId || node.id;
-  if (id) parts.push(`id="${escapeAttr(id)}"`);
+  // An element may carry two ids in the model: the generated one (used as the
+  // DOM id / data-rid) and the id the author typed in Options. Only one may be
+  // emitted — otherwise `<a id="rx1" id="features">` makes every #features link
+  // dead, because the browser keeps the first attribute and ignores the second.
+  const authored = node.attrs?.id;
+  const useAuthored = authored && (!id || authored !== id);
+  const domAttr = id && !useAuthored ? id : '';
+  if (domAttr) parts.push(`id="${escapeAttr(domAttr)}"`);
+  if (useAuthored) parts.push(`id="${escapeAttr(authored)}"`);
   if (node.class && node.class.trim()) parts.push(`class="${escapeAttr(node.class.trim())}"`);
   for (const [name, value] of Object.entries(node.attrs || {})) {
     if (!ATTR_NAME_SAFE.test(name)) continue;
+    if (name.toLowerCase() === 'id') continue; // already emitted above
     if (value === true) parts.push(name);
     else if (value === false || value == null || value === '') continue;
     else parts.push(`${name}="${escapeAttr(value)}"`);

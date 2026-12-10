@@ -126,6 +126,9 @@ await page.evaluate(() => {
 });
 await new Promise((r) => setTimeout(r, 1500));
 
+/* remember the untouched markup so a destructive test can restore it */
+await page.evaluate(() => { window.__pristineHtml = document.querySelector('.code-ta').value; });
+
 /* ---------------- 3. preview matches the editor ---------------- */
 const metrics = (selector) => page.evaluate((sel) => {
   const f = document.querySelector(sel);
@@ -216,11 +219,46 @@ check('typing keeps the colours (transparent textarea over the highlighted code)
 check('the caret stays visible over the highlight', typing.caret !== 'rgba(0, 0, 0, 0)', typing.caret);
 const typedRendered = await page.evaluate(() => document.querySelector('.code-pre').textContent.includes('highlighted test'));
 check('typed code is rendered by the highlighter', typedRendered);
-/* undo the test insertion so the design stays clean */
+/* malformed markup is refused with a reason and keeps the page intact —
+   an unterminated comment would otherwise swallow the whole design */
+await page.keyboard.down('Control');
+await page.keyboard.press('End');
+await page.keyboard.up('Control');
+await page.keyboard.type('<!-- unfinished');
+await new Promise((r) => setTimeout(r, 300));
+await page.keyboard.press('Escape');
+await new Promise((r) => setTimeout(r, 900));
+const refused = await page.evaluate(() => ({
+  stage: document.querySelector('.stage-iframe').contentDocument.body.innerText.length,
+  toast: [...document.querySelectorAll('.toasts > *')].map((t) => t.textContent.trim()).join(' | '),
+  kept: document.querySelector('.code-ta').value.includes('<!-- unfinished'),
+}));
+check('an unterminated comment is refused and the page survives',
+  refused.stage > 200 && /Незакрытый комментарий/.test(refused.toast), `${refused.stage} chars · ${refused.toast.slice(0, 46)}`);
+check('the refused markup stays in the editor to be fixed', refused.kept);
+await page.screenshot({ path: SHOTS + '57-html-guard.png' });
+/* take the test insertion back out: Ctrl+Z in the code box is a browser text
+   undo, so fall back to removing the comment by hand when it stops half way */
 await page.keyboard.down('Control');
 await page.keyboard.press('KeyZ');
 await page.keyboard.up('Control');
 await new Promise((r) => setTimeout(r, 300));
+const cleanCode = await page.evaluate(() => !/highlighted test|unfinished/.test(document.querySelector('.code-ta').value));
+if (!cleanCode) {
+  // restore the exact markup the editor produced before the test typing
+  await page.evaluate(() => {
+    const ta = document.querySelector('.code-ta');
+    ta.value = ta.value.replace('<!-- highlighted test --', '').replace('<!-- unfinished', '');
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.keyboard.press('Escape');
+  await new Promise((r) => setTimeout(r, 400));
+}
+const guarded = await page.evaluate(() => ({
+  text: document.querySelector('.stage-iframe').contentDocument.body.innerText.length,
+  toast: [...document.querySelectorAll('.toast')].map((t) => t.textContent.trim()).join(' | '),
+}));
+check('a half-typed comment never blanks the page', guarded.text > 200, `${guarded.text} chars on stage`);
 await page.screenshot({ path: SHOTS + '46-code-highlight.png' });
 
 /* ---------------- 5. outline & pointers panel ---------------- */
@@ -240,7 +278,7 @@ check('the outline lists the page headings', outline.headings.length >= 3,
 check('headings keep their level', outline.tags.every((t) => /^h[1-6]$/.test(t)), outline.tags.slice(0, 4).join(' '));
 
 await page.evaluate(() => {
-  Array.from(document.querySelectorAll('.outline-switch button')).find((b) => b.textContent.includes('Pointers')).click();
+  Array.from(document.querySelectorAll('.outline-switch button')).find((b) => /Links|Pointers/.test(b.textContent)).click();
 });
 await new Promise((r) => setTimeout(r, 500));
 const pointers = await page.evaluate(() => ({
@@ -249,17 +287,52 @@ const pointers = await page.evaluate(() => ({
   rows: document.querySelectorAll('.pointer-row').length,
 }));
 const pageLinks = pointers.ids.filter((id) => /\.html$/.test(id));
-check('Pointers lists page links', pageLinks.length >= 2, pageLinks.slice(0, 4).join(', '));
-check('Pointers lists in-page anchors', pointers.ids.some((id) => id.startsWith('#')), pointers.ids.filter((id) => id.startsWith('#')).slice(0, 3).join(' '));
-check('Pointers summarises the pointer types', /anchors/.test(pointers.facts) && /page links/.test(pointers.facts), pointers.facts);
+check('Links lists page links', pageLinks.length >= 2, pageLinks.slice(0, 4).join(', '));
+check('Links lists in-page anchors', pointers.ids.some((id) => id.startsWith('#')), pointers.ids.filter((id) => id.startsWith('#')).slice(0, 3).join(' '));
+check('Links summarises what the page points at', /ссылки/.test(pointers.facts) && /заглушк|ошибк/.test(pointers.facts), pointers.facts.replace(/\s+/g, ' ').trim());
 
 /* clicking a pointer selects the element on the stage */
 const firstPointer = await page.evaluateHandle(() => document.querySelector('.pointer-main'));
 await firstPointer.asElement().click();
-await new Promise((r) => setTimeout(r, 600));
-const selected = await page.evaluate(() => !!document.querySelector('.pointer-row.is-bad, .outline-panel')
-  && !!document.querySelector('.panel-layers .layer-row.is-selected, .left-bottom .is-selected'));
-check('clicking a pointer selects something on the stage', selected !== null);
+await new Promise((r) => setTimeout(r, 900));
+const clickedPointer = await page.evaluate(() => {
+  const doc = document.querySelector('.stage-iframe').contentDocument;
+  return {
+    selected: !!doc.querySelector('.bss-box.bss-sel'),
+    panelSelection: [...document.querySelectorAll('.left-bottom *')].some((e) => e.classList.contains('is-selected')),
+    rows: document.querySelectorAll('.pointer-row').length,
+    pageLinks: doc.querySelectorAll('a').length,
+  };
+});
+check('clicking a pointer selects the element on the stage',
+  clickedPointer.selected && clickedPointer.panelSelection, JSON.stringify(clickedPointer));
+
+/* following a #anchor link: the target element is selected and scrolled to */
+const followTest = await page.evaluate(() => {
+  const doc = document.querySelector('.stage-iframe').contentDocument;
+  doc.documentElement.scrollTop = 0;
+  doc.body.scrollTop = 0;
+  const row = Array.from(document.querySelectorAll('.pointer-row'))
+    .find((r) => /^#/.test(r.querySelector('.pointer-id')?.textContent || '')
+      && r.querySelectorAll('.pointer-go').length >= 1);
+  if (!row) return null;
+  const id = row.querySelector('.pointer-id').textContent.trim();
+  row.querySelectorAll('.pointer-go')[0].click();
+  return id;
+});
+check('the panel can follow an anchor link', followTest !== null, followTest || 'no anchor link with a jump button');
+if (followTest) {
+  await new Promise((r) => setTimeout(r, 900));
+  const landed = await page.evaluate(() => {
+    const doc = document.querySelector('.stage-iframe').contentDocument;
+    const box = doc.querySelector('.bss-box.bss-sel');
+    const view = doc.documentElement.clientHeight || doc.body.clientHeight;
+    const r = box?.getBoundingClientRect();
+    return { hasBox: !!box, inView: r ? r.top >= -2 && r.bottom <= view + 2 : false };
+  });
+  check('following a link selects the target and scrolls it into view',
+    landed.hasBox && landed.inView, `${followTest} → ${landed.inView ? 'in view' : 'off-screen'}`);
+}
 /* a book chapter list appears for books only; the site keeps a clean panel */
 check('Outline panel has no stale errors', errors.length === 0, errors.slice(0, 2).join(' | '));
 await page.screenshot({ path: SHOTS + '45-outline-panel.png' });

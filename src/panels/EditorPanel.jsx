@@ -13,12 +13,33 @@ function activePageOf(st) {
   return st.project?.pages.find((p) => p.id === st.project.activePageId) || st.project?.pages[0] || null;
 }
 
+/**
+ * Catch markup a browser would silently truncate: an unclosed `<!--` comment
+ * eats the rest of the document, and a half-typed tag does the same. Returns a
+ * human message, or '' when the markup is safe to parse.
+ */
+export function brokenMarkup(html) {
+  const text = String(html || '');
+  const open = text.lastIndexOf('<!--');
+  if (open !== -1 && text.indexOf('-->', open + 4) === -1) {
+    return 'Незакрытый комментарий <!-- … -->';
+  }
+  // strip comments before counting tag brackets — those inside may be prose
+  const bare = text.replace(/<!--[\s\S]*?-->/g, '');
+  if ((bare.match(/</g) || []).length > (bare.match(/>/g) || []).length) {
+    return 'Незакрытый тег <…>';
+  }
+  return '';
+}
+
 /** Editor that swaps between highlighted <pre> and a raw <textarea>. */
 function CodeBox({ value, lang, readOnly, onChange, onApply, findOpen, onFindClose }) {
   const [editing, setEditing] = useState(false);  // textarea focused (caret visible)
   const taRef = useRef(null);
   const preRef = useRef(null);
   const [draft, setDraft] = useState(value);
+  // markup the apply step refused: keep it on screen so it can be fixed
+  const [rejected, setRejected] = useState(null);
 
   // find & replace state
   const [fq, setFq] = useState('');
@@ -26,8 +47,9 @@ function CodeBox({ value, lang, readOnly, onChange, onApply, findOpen, onFindClo
   const [fCase, setFCase] = useState(false);
   const [fIdx, setFIdx] = useState(0);
 
-  // sync external value changes — but never clobber in-progress typing
-  useEffect(() => { if (!editing) setDraft(value); }, [value, lang, editing]);
+  // sync external value changes — but never clobber in-progress typing,
+  // and never throw away markup that was refused (the author is fixing it)
+  useEffect(() => { if (!editing && !rejected) setDraft(value); }, [value, lang, editing, rejected]);
 
   const highlighted = useMemo(() => highlight(draft, lang), [draft, lang]);
 
@@ -160,12 +182,15 @@ function CodeBox({ value, lang, readOnly, onChange, onApply, findOpen, onFindClo
             className={`code-ta ${editing ? 'is-editing' : ''}`}
             value={draft}
             spellCheck={false}
-            onChange={(e) => { setDraft(e.target.value); if (!editing) setEditing(true); }}
+            onChange={(e) => { setRejected(null); setDraft(e.target.value); if (!editing) setEditing(true); }}
             onScroll={syncScroll}
             onFocus={() => setEditing(true)}
             onBlur={() => {
               setEditing(false);
-              if (draft !== value) onChange(draft);
+              if (draft === value) return;
+              const res = onChange(draft);
+              // `false` means the markup was refused — keep it so it can be fixed
+              if (res === false) setRejected(draft); else setRejected(null);
             }}
             onKeyDown={(e) => {
               if (e.key === 'Tab') {
@@ -188,7 +213,12 @@ function CodeBox({ value, lang, readOnly, onChange, onApply, findOpen, onFindClo
         {onApply && (
           <div className="code-apply">
             <span className="small text-secondary">Changes apply on blur or Ctrl+Enter</span>
-            <button className="btn-mini" onClick={() => { setEditing(false); if (draft !== value) onChange(draft); }}>
+            <button className="btn-mini" onClick={() => {
+              setEditing(false);
+              if (draft === value) return;
+              const res = onChange(draft);
+              if (res === false) setRejected(draft); else setRejected(null);
+            }}>
               <i className="bi bi-check2"></i> Apply
             </button>
           </div>
@@ -246,6 +276,14 @@ export default function EditorPanel() {
   const setJs = (val) => commit('Edit JS', (d) => { d.customJs = val; }, { coalesce: 'js-edit' });
 
   const applyHtml = (val) => {
+    // An unterminated comment or tag makes the browser swallow everything after
+    // it, so `parseHtml` returns nothing and the page would go blank without a
+    // word. Refuse such markup and say why instead of silently erasing the page.
+    const broken = brokenMarkup(val);
+    if (broken) {
+      toast(`${broken} — HTML not applied, the page left as it was`, 'error', 6000);
+      return false;
+    }
     const ok = commit('Edit HTML', (draft) => {
       const tree = treeOf(draft);
       if (!tree) return false;
@@ -271,8 +309,12 @@ export default function EditorPanel() {
       if (tree.masterId) syncMasterInstances(draft, tree.masterId);
       return true;
     });
-    if (!ok) toast('Could not apply HTML', 'error');
-    else toast('HTML applied');
+    if (!ok) {
+      toast('Could not apply HTML', 'error');
+      return false;
+    }
+    toast('HTML applied');
+    return true;
   };
 
   return (

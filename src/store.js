@@ -1,6 +1,9 @@
 // Reslex Studio — central store (project + UI state + history).
 import { useSyncExternalStore } from 'react';
-import { collectIds, uid, walk, isText, VOID_TAGS } from './model.js';
+import { collectIds, uid, walk, isText, VOID_TAGS, parseHtml } from './model.js';
+import {
+  moveSection, moveSectionBy, setHeadingLevel, renameHeading, isAuthoredId,
+} from './outline-edit.js';
 import { adoptProjectImages } from './ui/imageRuntime.js';
 
 const HISTORY_LIMIT = 80;
@@ -58,6 +61,8 @@ function defaultUi() {
   return {
     selectedId: null,   // primary (last picked) — drives Options/Style panels
     selectedIds: [],    // full selection (ctrl/shift+click multi-select)
+    revealId: null,     // element the stage should scroll to
+    revealSeq: 0,       // bumped on every reveal request, even for the same id
     editingId: null,
     editingComponent: null, // linked-component isolation mode (master id)
     viewport: { name: 'Responsive', width: null },
@@ -377,10 +382,25 @@ export function setActivePage(pageId) {
   scheduleAutosave();
 }
 
+/**
+ * Select an element. Picking the element that is already selected still
+ * re-issues a "reveal" tick so callers that jump to an element (Links panel,
+ * outline, index) always bring the target into view — selecting it twice used
+ * to be a silent no-op, which made a jump look like nothing happened.
+ */
 export function select(id) {
   const ids = id ? [id] : [];
-  if (state.ui.selectedId === id && (state.ui.selectedIds || []).length === ids.length) return;
-  setUi({ selectedId: id || null, selectedIds: ids, editingId: null });
+  if (state.ui.selectedId === id && (state.ui.selectedIds || []).length === ids.length) {
+    if (!id) return;
+    setUi({ revealId: id, revealSeq: (state.ui.revealSeq || 0) + 1 });
+    return;
+  }
+  setUi({
+    selectedId: id || null,
+    selectedIds: ids,
+    editingId: null,
+    ...(id ? { revealId: id, revealSeq: (state.ui.revealSeq || 0) + 1 } : {}),
+  });
 }
 
 /** Ctrl/Shift+click — add or remove an element from the selection. */
@@ -451,6 +471,249 @@ export function makePage(name, slug) {
       children: [],
     },
   };
+}
+
+/* ------------------------------------------------------------ subject index (book) */
+
+/**
+ * Mark the selected text as an index term. The element keeps its markup — it
+ * only gains data-index (and optionally data-index-sub / data-index-see), which
+ * the exporter turns into the back-of-the-book index.
+ */
+export function markIndexTerm(id, term, options = {}) {
+  const clean = String(term || '').replace(/\s+/g, ' ').trim();
+  if (!id || !clean) return false;
+  const sub = String(options.sub || '').trim();
+  const see = String(options.see || '').trim();
+  return updateNode(id, (n) => {
+    n.attrs = n.attrs || {};
+    n.attrs['data-index'] = clean;
+    if (sub) n.attrs['data-index-sub'] = sub; else delete n.attrs['data-index-sub'];
+    if (see) n.attrs['data-index-see'] = see; else delete n.attrs['data-index-see'];
+    // an index mark must be linkable: give it an id if it has none
+    if (!n.id) n.id = uid();
+    // A heading marked as a term reads as the chapter title, so it must keep its
+    // text. Any other mark is a word: when the panel suggested a term for it,
+    // the word becomes the term ("Water" instead of "it flowed").
+    const heading = /^h[1-6]$/i.test(String(n.tag || ''));
+    if (!heading && options.replaceText) {
+      const first = (n.children || [])[0];
+      const only = (n.children || []).length === 1 && first && isText(first);
+      if (only && first.text.trim() !== clean) first.text = clean;
+    }
+  }, { label: 'Mark index term' });
+}
+
+/** All marks of one term across the book — the panel lists occurrences. */
+export function indexOccurrences(term) {
+  const key = String(term || '').toLocaleLowerCase();
+  const out = [];
+  for (const page of state.project?.pages || []) {
+    walk(page.root, (n) => {
+      if (!n || isText(n)) return;
+      if (String(n.attrs?.['data-index'] || '').toLocaleLowerCase() !== key) return;
+      out.push({
+        pageId: page.id,
+        pageName: page.epub?.tocLabel || page.name,
+        markId: n.id,
+        sub: n.attrs?.['data-index-sub'] || '',
+        see: n.attrs?.['data-index-see'] || '',
+      });
+    });
+  }
+  return out;
+}
+
+/** Remove the mark (the text stays). */
+export function unmarkIndexTerm(id) {
+  return updateNode(id, (n) => {
+    if (!n.attrs) return;
+    delete n.attrs['data-index'];
+    delete n.attrs['data-index-sub'];
+    delete n.attrs['data-index-see'];
+  }, { label: 'Remove index mark' });
+}
+
+/** Rename a term across the whole book (one commit → one undo step). */
+export function renameIndexTerm(from, to) {
+  const clean = String(to || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return false;
+  const key = String(from || '').toLocaleLowerCase();
+  return commit('Rename index term', (draft) => {
+    let touched = 0;
+    for (const page of draft.pages) {
+      walk(page.root, (n) => {
+        if (String(n.attrs?.['data-index'] || '').toLocaleLowerCase() === key) {
+          n.attrs['data-index'] = clean;
+          touched += 1;
+        }
+      });
+    }
+    // "см. <старый термин>" must follow the rename, or it points at nothing
+    if (touched) {
+      for (const page of draft.pages) {
+        walk(page.root, (n) => {
+          const see = n.attrs?.['data-index-see'];
+          if (see && String(see).toLocaleLowerCase() === key) n.attrs['data-index-see'] = clean;
+        });
+      }
+    }
+    return touched > 0;
+  });
+}
+
+/** Change the "см." (see) target of one term everywhere it is marked. */
+export function setIndexSee(term, see) {
+  const key = String(term || '').toLocaleLowerCase();
+  const clean = String(see || '').replace(/\s+/g, ' ').trim();
+  if (!key) return false;
+  return commit('Index cross-reference', (draft) => {
+    let touched = 0;
+    for (const page of draft.pages) {
+      walk(page.root, (n) => {
+        if (String(n.attrs?.['data-index'] || '').toLocaleLowerCase() !== key) return;
+        n.attrs = n.attrs || {};
+        if (clean) n.attrs['data-index-see'] = clean; else delete n.attrs['data-index-see'];
+        touched += 1;
+      });
+    }
+    return touched > 0;
+  });
+}
+
+/** Give a sub-entry to every occurrence of a term ("roof" under "Salt house"). */
+export function setIndexSub(term, sub) {
+  const key = String(term || '').toLocaleLowerCase();
+  const clean = String(sub || '').replace(/\s+/g, ' ').trim();
+  if (!key) return false;
+  return commit('Index sub-entry', (draft) => {
+    let touched = 0;
+    for (const page of draft.pages) {
+      walk(page.root, (n) => {
+        if (String(n.attrs?.['data-index'] || '').toLocaleLowerCase() !== key) return;
+        n.attrs = n.attrs || {};
+        if (clean) n.attrs['data-index-sub'] = clean; else delete n.attrs['data-index-sub'];
+        touched += 1;
+      });
+    }
+    return touched > 0;
+  });
+}
+
+/**
+ * Put the generated index into the book: anchors on every mark plus an index
+ * page at the end (or update the existing one). One commit, so one undo.
+ */
+export function insertSubjectIndex(html, anchors = [], options = {}) {
+  const { nodes } = parseHtml(html, new Set());
+  if (!nodes.length) return false;
+  const reuse = options.pageId || null;
+  let madeId = null;
+  const ok = commit('Build index', (draft) => {
+    // 1. stable anchors on the marks, unique across the whole book
+    const used = pageIdsUsed(draft);
+    for (const a of anchors) {
+      for (const page of draft.pages) {
+        if (page.id !== a.pageId) continue;
+        walk(page.root, (n) => {
+          if (n.id !== a.markId) return;
+          if (!n.attrs) n.attrs = {};
+          n.attrs.id = a.anchor;
+          used.add(a.anchor);
+        });
+      }
+    }
+    // 2. the index page itself
+    if (reuse) {
+      const page = draft.pages.find((p) => p.id === reuse);
+      if (page) {
+        page.root.children = nodes;
+        madeId = page.id;
+        return true;
+      }
+    }
+    const name = options.name || 'Index';
+    const slugBase = options.slug || 'index.html';
+    const taken = new Set(draft.pages.map((p) => p.slug));
+    let slug = slugBase;
+    let n = 2;
+    while (taken.has(slug)) { slug = slugBase.replace(/\.html$/, `-${n}.html`); n += 1; }
+    const page = makePage(name, slug);
+    page.root.children = nodes;
+    page.epub = { tocLabel: name, inToc: true, linear: true };
+    draft.pages.push(page);
+    madeId = page.id;
+    return true;
+  });
+  if (ok && madeId) {
+    setActivePage(madeId);
+    toast(`Index built — ${anchors.length} anchors, page “${options.name || 'Index'}”`, 'success');
+  }
+  return ok;
+}
+
+/* ------------------------------------------------ outline (Typora-style) */
+
+/**
+ * One commit that edits the page tree through the outline helpers. The recipe
+ * gets the page root of the active page, so a move/rename is one undo step.
+ */
+function outlineCommit(label, recipe) {
+  return commit(label, (draft) => {
+    const page = draft.pages.find((p) => p.id === draft.activePageId) || draft.pages[0];
+    if (!page) return false;
+    const out = recipe(page.root, draft, page);
+    return out === undefined ? true : out;
+  });
+}
+
+/** Move a whole section (heading + its content) before another heading/element. */
+export function moveHeading(headingId, beforeId, delta = 0) {
+  return outlineCommit(delta > 0 ? 'Move section down' : delta < 0 ? 'Move section up' : 'Move section',
+    (root) => (delta ? moveSectionBy(root, headingId, delta) : moveSection(root, headingId, beforeId)));
+}
+
+/** Promote (−1) or demote (+1) a heading; keeps the page tree in one commit. */
+export function setHeadingRank(headingId, delta) {
+  return outlineCommit(delta > 0 ? 'Demote heading' : 'Promote heading', (root) => {
+    let node = null;
+    walk(root, (n) => { if (n && n.id === headingId) node = n; });
+    if (!node) return false;
+    return setHeadingLevel(node, delta);
+  });
+}
+
+/** Rename a heading in place (its text only). */
+export function renameHeadingTo(headingId, text) {
+  return outlineCommit('Rename heading', (root) => {
+    let node = null;
+    walk(root, (n) => { if (n && n.id === headingId) node = n; });
+    if (!node) return false;
+    return renameHeading(node, text);
+  });
+}
+
+/** Give an element an author id so `#anchor` links can reach it. */
+export function setElementAnchor(nodeId, name, message) {
+  const clean = String(name || '').trim().replace(/^#/, '');
+  if (!nodeId || !clean) return false;
+  const taken = new Set();
+  for (const page of state.project?.pages || []) {
+    walk(page.root, (n) => {
+      if (!n || isText(n) || n.id === nodeId || n.id === page.root.id) return;
+      const own = n.attrs?.id;
+      if (own) taken.add(own);
+      else if (isAuthoredId(n.id)) taken.add(n.id);
+    });
+  }
+  if (taken.has(clean)) {
+    toast(`«${clean}» уже занято другим элементом`, 'error');
+    return false;
+  }
+  const ok = updateNode(nodeId, (n) => { n.attrs = n.attrs || {}; n.attrs.id = clean; },
+    { label: 'Set anchor id' });
+  if (ok && message) toast(message, 'success');
+  return ok;
 }
 
 export function pageIdsUsed(project) {

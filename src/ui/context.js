@@ -8,6 +8,7 @@ import {
   syncMasterInstances,
 } from '../store.js';
 import { findNode, walk, serializeNode, parseHtml, uid, isText, collectIds, VOID_TAGS } from '../model.js';
+import { indexOf, termAnchorPlan, buildIndexHtml } from '../indexing.js';
 
 const sep = () => ({ sep: true });
 
@@ -145,10 +146,31 @@ export function componentContextMenu(item) {
   ];
 }
 
+/** Book blocks that are generated, not copied: their content comes from the book. */
+const GENERATED_BLOCKS = {
+  'book-index': 'index',
+};
+
 export function insertByKey(item) {
   const s = getState();
   const root = treeRoot();
   if (!root) return;
+  const generated = GENERATED_BLOCKS[item.key];
+  if (generated === 'index') {
+    // the index lists terms that already exist in the book, so a static snippet
+    // would be a lie — build the real one from the marks instead
+    const pages = s.project?.pages || [];
+    const idx = indexOf(pages);
+    if (!idx.length) {
+      toast('Сначала пометьте термины в панели Outline → Index', 'info', 4200);
+      return;
+    }
+    const html = buildIndexHtml(idx, termAnchorPlan(pages));
+    const { nodes } = parseHtml(html, collectIds(root));
+    if (nodes.length) insertNodes(nodes, root.id, null);
+    toast(`Указатель собран из ${idx.length} терминов`, 'success');
+    return;
+  }
   const used = collectIds(root);
   const { nodes } = parseHtml(item.html, used);
   let parentId = root.id;

@@ -24,6 +24,13 @@ function coverChapter(title, subtitle, author, extraClass = '') {
 </section>`;
 }
 
+/**
+ * Index marks make the novel self-demonstrating: open the project, go to
+ * Outline → Index and the book already has terms to build the index from.
+ * They are ordinary spans, so the markup stays valid XHTML.
+ */
+const ix = (term, word, sub) => `<span data-index="${term}"${sub ? ` data-index-sub="${sub}"` : ''}>${word}</span>`;
+
 const prose = (title, eyebrow, paragraphs, author) => chapter(`${runningHead(eyebrow)}
 <h1 class="book-title">${title}</h1>
 ${paragraphs.map((p, i) => (i === 0 ? dropCap(p) : `<p>${p}</p>`)).join('\n')}
@@ -75,10 +82,10 @@ const NOVEL = {
       slug: 'chapter-1.html',
       tocLabel: 'Chapter One',
       html: prose('The harbour at dawn', 'Chapter One', [
-        'The tide came in the way it always did, dragging a line of seaweed across the stones and leaving the gulls to argue over it. Mira stood at the end of the pier with her hands in her coat and counted the boats that had not come back.',
-        'There were three this winter. A fishing boat with a cracked hull, a ferry that had never carried anyone worth remembering, and her father’s old sloop, which had been tied to the same cleat for eleven years without moving.',
+        `The ${ix('Tide', 'tide')} came in the way it always did, dragging a line of seaweed across the stones and leaving the gulls to argue over it. Mira stood at the end of the ${ix('Pier', 'pier')} with her hands in her coat and counted the boats that had not come back.`,
+        `There were three this winter. A ${ix('Fishing boat', 'fishing boat')} with a cracked hull, a ferry that had never carried anyone worth remembering, and her father’s old ${ix('Sloop', 'sloop')}, which had been tied to the same cleat for eleven years without moving.`,
         'She had come home to sell the house. That was the plan she had written in the notebook, in ink, on the train: empty the rooms, sign the papers, leave before the weather turned. Plans written in ink have a way of meeting water.',
-        'Inside the salt house the air was cold and clean and smelled of rope. On the table, under a glass jar, someone had left a page torn from a logbook — a date, a bearing, and a single word in her father’s handwriting: <em>later</em>.',
+        `Inside the ${ix('Salt house', 'salt house')} the air was cold and clean and smelled of rope. On the table, under a glass jar, someone had left a page torn from a ${ix('Logbook', 'logbook', 'page torn out')} — a date, a bearing, and a single word in her father’s handwriting: <em>later</em>.`,
       ], 'Elena Varga'),
     },
     {
@@ -86,9 +93,9 @@ const NOVEL = {
       slug: 'chapter-2.html',
       tocLabel: 'Chapter Two',
       html: prose('What the water kept', 'Chapter Two', [
-        'By noon the fog had lifted enough to see the lighthouse, and the men on the quay had stopped pretending not to watch her.',
+        `By noon the ${ix('Fog', 'fog')} had lifted enough to see the ${ix('Lighthouse', 'lighthouse')}, and the men on the ${ix('Quay', 'quay')} had stopped pretending not to watch her.`,
         '“You’ll want to talk to Oskar,” said the woman behind the counter of the chandlery, without looking up from her ledger. “He has the keys to everything on this street, and most of the things that aren’t.”',
-        'Mira bought a coil of twine she did not need. It was the first thing she had bought in eleven years from a shop that still kept her family’s name in a cardboard box under the till.',
+        `Mira bought a coil of twine she did not need. It was the first thing she had bought in eleven years from a shop that still kept her family’s name in a cardboard box under the till. The ledger on the counter said ${ix('Chandlery', 'chandlery')} in flaking gold.`,
       ], 'Elena Varga'),
     },
   ],
