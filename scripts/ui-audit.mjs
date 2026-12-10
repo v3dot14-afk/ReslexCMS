@@ -268,6 +268,119 @@ check('1280×800 layout has no overlaps', res.overlaps.length === 0 && !res.scro
   res.overlaps.join(' | '));
 await page.screenshot({ path: `${SHOTS}audit-1280.png` });
 
+/* ---------------- light interface ---------------- */
+await page.setViewport({ width: 1440, height: 900 });
+await page.evaluate(() => document.querySelector('.theme-toggle')?.click());
+await new Promise((r) => setTimeout(r, 800));
+const light = await page.evaluate(() => ({
+  theme: document.documentElement.dataset.uiTheme,
+  bg: getComputedStyle(document.body).backgroundColor,
+  text: getComputedStyle(document.body).color,
+  codeBg: getComputedStyle(document.querySelector('.code-pre') || document.body).backgroundColor,
+}));
+const lum = (rgb) => {
+  const [r, g, b] = (rgb.match(/\d+/g) || [0, 0, 0]).map(Number);
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+};
+check('light interface switches the chrome', light.theme === 'light' && lum(light.bg) > 0.85,
+  `bg ${light.bg}`);
+check('light interface keeps text readable', lum(light.bg) - lum(light.text) > 0.55,
+  `bg ${light.bg} / text ${light.text}`);
+check('code surface follows the interface theme', lum(light.codeBg) > 0.85, light.codeBg);
+res = await audit();
+check('light interface has no overlaps', res.overlaps.length === 0 && !res.scrollX, res.overlaps.join(' | '));
+await page.screenshot({ path: `${SHOTS}audit-light.png` });
+await page.evaluate(() => document.querySelector('.theme-toggle')?.click());
+await new Promise((r) => setTimeout(r, 500));
+
+/* ---------------- panels can be resized ---------------- */
+const drag = async (sel, dx, dy) => {
+  const box = await page.$eval(sel, (el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  await page.mouse.move(box.x, box.y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + dx / 2, box.y + dy / 2, { steps: 4 });
+  await page.mouse.move(box.x + dx, box.y + dy, { steps: 4 });
+  await page.mouse.up();
+  await new Promise((r) => setTimeout(r, 200));
+};
+const widths = () => page.evaluate(() => ({
+  left: Math.round(document.querySelector('.left-col').getBoundingClientRect().width),
+  right: Math.round(document.querySelector('.right-col').getBoundingClientRect().width),
+  editor: Math.round(document.querySelector('.editor-panel').getBoundingClientRect().height),
+}));
+const before = await widths();
+await drag('.resizer-left', 80, 0);
+await drag('.resizer-editor', 0, -120);
+const after = await widths();
+check('the left column can be dragged wider', after.left > before.left + 40, `${before.left}px → ${after.left}px`);
+check('the code panel can be dragged taller', after.editor > before.editor + 60, `${before.editor}px → ${after.editor}px`);
+res = await audit();
+check('a resized layout still has no overlaps', res.overlaps.length === 0 && !res.scrollX, res.overlaps.join(' | '));
+const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('reslex.layout') || '{}'));
+check('panel sizes are remembered', stored.leftWidth === after.left && stored.editorHeight === after.editor,
+  JSON.stringify(stored));
+await page.screenshot({ path: `${SHOTS}audit-resized.png` });
+
+/* ---------------- the code panel scrolls ---------------- */
+const code = () => page.evaluate(() => {
+  const pre = document.querySelector('.code-pre');
+  if (!pre) return null;
+  pre.scrollTop = 250;
+  const scrolled = pre.scrollTop;
+  pre.scrollTop = 0;
+  return {
+    grows: pre.scrollHeight > pre.clientHeight,
+    scrolled,
+    hScroll: pre.scrollWidth > pre.clientWidth,
+    pageOverflow: document.body.scrollHeight > window.innerHeight + 1,
+  };
+});
+const codeInfo = await code();
+check('the code panel scrolls its own content', !!codeInfo && codeInfo.grows && codeInfo.scrolled > 100,
+  codeInfo ? `${codeInfo.scrolled}px scrolled` : 'no code panel');
+check('long lines scroll sideways inside the code panel', !!codeInfo && codeInfo.hScroll);
+check('the app itself never overflows the window', !!codeInfo && !codeInfo.pageOverflow);
+await page.evaluate(() => {
+  const b = Array.from(document.querySelectorAll('.editor-tabs button')).find((x) => (x.title || '').includes('Soft wrap'));
+  if (b) b.click();
+});
+await new Promise((r) => setTimeout(r, 300));
+const wrapped = await page.evaluate(() => ({
+  wrap: document.querySelector('.editor-panel')?.classList.contains('is-wrap'),
+  hScroll: (() => { const p = document.querySelector('.code-pre'); return p ? p.scrollWidth > p.clientWidth : true; })(),
+}));
+check('soft wrap folds long lines and removes the sideways scroll', wrapped.wrap && !wrapped.hScroll);
+await page.evaluate(() => {
+  const b = Array.from(document.querySelectorAll('.editor-tabs button')).find((x) => (x.title || '').includes('Soft wrap'));
+  if (b) b.click();
+});
+
+/* ---------------- the theme menu restyles the project ---------------- */
+const stageColors = () => page.evaluate(() => {
+  const d = document.querySelector('.stage-iframe').contentDocument;
+  const w = d.defaultView;
+  return { body: w.getComputedStyle(d.body).backgroundColor, btn: w.getComputedStyle(d.querySelector('.btn') || d.body).backgroundColor };
+});
+const beforeTheme = await stageColors();
+await page.evaluate(() => {
+  Array.from(document.querySelectorAll('.topbar button')).find((b) => (b.title || '').includes('Bootswatch')).click();
+});
+await new Promise((r) => setTimeout(r, 300));
+await page.evaluate(() => {
+  Array.from(document.querySelectorAll('.theme-item')).find((b) => b.textContent.includes('Cyborg')).click();
+});
+await new Promise((r) => setTimeout(r, 1200));
+const afterTheme = await stageColors();
+check('a project theme applies to the design', beforeTheme.body !== afterTheme.body,
+  `${beforeTheme.body} → ${afterTheme.body}`);
+check('the project theme keeps the accent colour', beforeTheme.btn !== afterTheme.btn,
+  `${beforeTheme.btn} → ${afterTheme.btn}`);
+res = await audit();
+check('the applied theme leaves no layout damage', res.overlaps.length === 0 && !res.scrollX, res.overlaps.join(' | '));
+
 check('no page errors during the audit', errors.length === 0, errors.slice(0, 2).join(' | '));
 
 await browser.close();

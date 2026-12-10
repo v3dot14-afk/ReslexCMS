@@ -12,6 +12,7 @@ import { TEMPLATES_HEALTH } from './templates/health.js';
 import { TEMPLATES_CREATIVE } from './templates/creative.js';
 import { TEMPLATES_EDUCATION } from './templates/education.js';
 import { TEMPLATES_NONPROFIT } from './templates/nonprofit.js';
+import { TEMPLATES_BOOKS } from './templates/books.js';
 import { withSite } from './templates/helpers.js';
 
 const RAW_TEMPLATES = [
@@ -27,13 +28,14 @@ const RAW_TEMPLATES = [
   ...TEMPLATES_CREATIVE,
   ...TEMPLATES_EDUCATION,
   ...TEMPLATES_NONPROFIT,
+  ...TEMPLATES_BOOKS,
 ];
 
 /**
  * Every design is published as a multi-page site: Home plus category pages,
  * About and Contact, with a working menu on every page.
  */
-export const TEMPLATES = RAW_TEMPLATES.map(withSite);
+export const TEMPLATES = RAW_TEMPLATES.map((t) => (t.format === 'epub' ? t : withSite(t)));
 
 export function templateByKey(key) {
   return TEMPLATES.find((t) => t.key === key) || null;

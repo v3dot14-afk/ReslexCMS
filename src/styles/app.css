@@ -21,7 +21,54 @@
   --radius: 6px;
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* code surface — follows the app theme */
+  --code-bg: #15171b;
+  --code-text: #d7dae0;
+  --stage-dot: #1d1f24;
+  color-scheme: dark;
 }
+
+/* ------------------------------------------------------------------ light UI */
+[data-ui-theme="light"] {
+  --bg0: #eef0f4;
+  --bg1: #ffffff;
+  --bg2: #f4f6f9;
+  --bg3: #e7eaf0;
+  --bg4: #dbe0e8;
+  --border: #d3d8e0;
+  --border-soft: #e3e7ee;
+  --text: #1d222b;
+  --text-dim: #5b6472;
+  --text-faint: #8a929e;
+  --accent: #2f6fe4;
+  --accent-soft: rgba(47, 111, 228, 0.12);
+  --green: #178a5b;
+  --red: #cf3034;
+  --amber: #a86a00;
+  --code-bg: #f7f8fa;
+  --code-text: #24292f;
+  --stage-dot: #d9dee7;
+  --card-white: #ffffff;
+  color-scheme: light;
+}
+[data-ui-theme="light"] ::-webkit-scrollbar-thumb { background: #c4cad4; }
+[data-ui-theme="light"] ::-webkit-scrollbar-thumb:hover { background-color: #aeb6c2; }
+[data-ui-theme="light"] .layer-row.is-selected { color: #123a86; }
+[data-ui-theme="light"] .brand-logo { color: #fff; }
+[data-ui-theme="light"] .topbar, [data-ui-theme="light"] .left-col,
+[data-ui-theme="light"] .right-col { box-shadow: 0 0 0 1px rgba(16, 24, 40, .02); }
+
+/* light syntax tokens (dark tokens in the same place further down) */
+[data-ui-theme="light"] .tok-comment { color: #6e7781; }
+[data-ui-theme="light"] .tok-tag { color: #116329; }
+[data-ui-theme="light"] .tok-attr { color: #0550ae; }
+[data-ui-theme="light"] .tok-string { color: #953800; }
+[data-ui-theme="light"] .tok-punc { color: #57606a; }
+[data-ui-theme="light"] .tok-sel { color: #6639ba; }
+[data-ui-theme="light"] .tok-prop { color: #0550ae; }
+[data-ui-theme="light"] .tok-value { color: #0a3069; }
+[data-ui-theme="light"] .tok-keyword { color: #cf222e; }
+[data-ui-theme="light"] .tok-fn { color: #8250df; }
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
@@ -59,18 +106,18 @@ code { font-family: var(--mono); font-size: 12px; }
 .main-row { display: flex; flex: 1; min-height: 0; }
 
 .left-col {
-  width: 292px; min-width: 230px; display: flex; flex-direction: column;
+  width: var(--left-col-w, 292px); min-width: 210px; display: flex; flex-direction: column;
   background: var(--bg1); border-right: 1px solid var(--border);
 }
 /* both halves share the column; neither may shrink below its own content row */
-.left-top { flex: 1 1 55%; min-height: 210px; display: flex; flex-direction: column; border-bottom: 1px solid var(--border); }
-.left-bottom { flex: 1 1 45%; min-height: 170px; display: flex; flex-direction: column; }
+.left-top { flex: 1 1 calc(var(--left-split, .55) * 100%); min-height: 130px; display: flex; flex-direction: column; border-bottom: 1px solid var(--border); }
+.left-bottom { flex: 1 1 calc((1 - var(--left-split, .55)) * 100%); min-height: 140px; display: flex; flex-direction: column; }
 
 .center-col { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg0); }
 .stage-area { flex: 1; min-height: 0; position: relative; overflow: hidden; }
 
 .right-col {
-  width: 312px; min-width: 260px; display: flex; flex-direction: column;
+  width: var(--right-col-w, 312px); min-width: 240px; display: flex; flex-direction: column;
   background: var(--bg1); border-left: 1px solid var(--border);
 }
 
@@ -667,7 +714,7 @@ select.form-select {
 .stage-wrap {
   position: absolute; inset: 0; display: flex; padding: 14px 16px; box-sizing: border-box;
   overflow: auto; background:
-    radial-gradient(circle at 1px 1px, #1d1f24 1px, transparent 0) 0 0 / 22px 22px,
+    radial-gradient(circle at 1px 1px var(--stage-dot) 1px, transparent 0) 0 0 / 22px 22px,
     var(--bg0);
 }
 /* the scaled frame gets an outer box of its *visual* size, so scrolling works
@@ -699,7 +746,7 @@ select.form-select {
 /* ------------------------------------------------------------ editor panel */
 
 .editor-panel {
-  height: 260px; min-height: 140px; display: flex; flex-direction: column;
+  height: var(--editor-h, 260px); min-height: 120px; display: flex; flex-direction: column;
   background: var(--bg1); border-top: 1px solid var(--border); flex-shrink: 0;
 }
 .editor-tabs {
@@ -723,7 +770,7 @@ select.form-select {
 .editor-file-label { font-size: 11px; color: var(--text-faint); font-family: var(--mono); margin-left: 10px; }
 .editor-spacer { flex: 1; }
 
-.editor-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.editor-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 
 /* ---- component isolation banner ---- */
 .component-edit-bar {
@@ -756,13 +803,18 @@ select.form-select {
 .find-bar .find-case input { margin: 0; }
 .find-bar .btn-mini:disabled { opacity: .4; cursor: default; }
 .find-bar .btn-mini.is-active { color: var(--accent); }
-.code-box { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; }
+/* the code box must be allowed to shrink, otherwise it grows past the panel
+   and the panel (not the code) ends up scrolling */
+.code-box { flex: 1 1 auto; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
 .code-pre, .code-ta {
   flex: 1; margin: 0; padding: 10px 14px; font-family: var(--mono); font-size: 12.5px;
   line-height: 1.55; overflow: auto; white-space: pre; tab-size: 2;
-  background: #15171b; color: #d7dae0; border: 0; outline: none; min-height: 0;
+  background: var(--code-bg); color: var(--code-text); border: 0; outline: none; min-height: 0;
 }
 .code-ta { resize: none; caret-color: var(--accent); }
+/* soft wrap: long lines fold instead of forcing a horizontal scroll */
+.is-wrap .code-pre, .is-wrap .code-ta { white-space: pre-wrap; overflow-wrap: anywhere; }
+.editor-panel > .resizer { position: relative; top: -4px; }
 /* apply hint sits in its own strip under the code — it must never cover the code */
 .code-apply {
   flex: 0 0 auto; display: flex; gap: 8px; align-items: center; justify-content: flex-end;
@@ -1075,3 +1127,77 @@ select.form-select {
   .left-col { display: none; }
   .design-name { display: none; }
 }
+
+
+/* ------------------------------------------------------------ split handles */
+.resizer {
+  flex: 0 0 auto; position: relative; z-index: 30;
+  background: transparent; touch-action: none;
+}
+.resizer-x { width: 7px; margin: 0 -3px; cursor: col-resize; }
+.resizer-y { height: 7px; margin: -3px 0; cursor: row-resize; }
+.resizer::after {
+  content: ''; position: absolute; inset: 0;
+  background: transparent; transition: background .12s;
+}
+.resizer:hover::after, .resizer:active::after { background: var(--accent); }
+.resizer-x::after { left: 3px; right: 3px; }
+.resizer-y::after { top: 3px; bottom: 3px; }
+.resizer-x:hover::after, .resizer-x:active::after { left: 2px; right: 2px; }
+body.resizing-x { cursor: col-resize !important; user-select: none; }
+body.resizing-y { cursor: row-resize !important; user-select: none; }
+body.resizing-x * { cursor: col-resize !important; }
+body.resizing-y * { cursor: row-resize !important; }
+
+/* ------------------------------------------------------------ book panel */
+.theme-toggle { margin-left: 4px; }
+.book-panel { background: var(--bg1); }
+.book-head {
+  display: flex; align-items: center; gap: 8px; justify-content: space-between;
+  padding: 9px 10px; border-bottom: 1px solid var(--border);
+}
+.book-mode-label {
+  font-size: 12px; font-weight: 600; display: flex; gap: 6px; align-items: center;
+}
+.book-mode-label i { color: var(--accent); }
+.book-panel summary {
+  display: flex; align-items: center; gap: 6px; padding: 7px 10px; cursor: pointer;
+  font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--text-dim);
+  border-bottom: 1px solid var(--border-soft); user-select: none;
+}
+.book-panel summary:hover { color: var(--text); }
+.book-panel summary::marker { content: ''; }
+.book-panel summary i { font-size: 9px; transition: transform .15s; }
+.book-panel details[open] > summary i { transform: rotate(90deg); }
+.book-fields { padding: 8px 10px 12px; }
+.book-fields .form-control, .book-fields .form-select { font-size: 12px; }
+.seg-switch { display: flex; gap: 3px; padding: 3px; background: var(--bg2); border-radius: 6px; }
+.seg-switch button {
+  flex: 1; background: none; border: 0; font-size: 11.5px; color: var(--text-dim);
+  padding: 5px 8px; border-radius: 4px; cursor: pointer;
+}
+.seg-switch button.is-active { background: var(--accent-soft); color: var(--accent); }
+.book-chapters { padding: 4px 6px 8px; display: grid; gap: 2px; }
+.book-row { display: flex; align-items: center; gap: 2px; border-radius: 5px; }
+.book-row.is-active { background: var(--accent-soft); }
+.book-row-main {
+  flex: 1; min-width: 0; display: flex; gap: 7px; align-items: center; background: none;
+  border: 0; text-align: left; padding: 4px 5px; cursor: pointer; color: inherit;
+}
+.book-row-num { font: 500 10px/1 var(--mono); color: var(--text-faint); }
+.book-row-text { min-width: 0; display: grid; }
+.book-row-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book-row-slug { font: 10px/1.3 var(--mono); color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book-flag {
+  background: none; border: 0; cursor: pointer; color: var(--text-faint);
+  padding: 3px 3px; border-radius: 4px; font-size: 11px;
+}
+.book-flag:hover { color: var(--text); background: var(--bg3); }
+.book-flag.is-on { color: var(--accent); }
+.export-choice { display: grid; gap: 6px; margin-bottom: 10px; }
+.export-opt {
+  display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; margin: 0;
+  border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 12px;
+}
+.export-opt.is-on { border-color: var(--accent); background: var(--accent-soft); }
+.export-opt input { margin-top: 2px; }

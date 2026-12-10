@@ -6,12 +6,12 @@ import {
 } from '../store.js';
 import { THEMES, VIEWPORTS } from '../data/styleData.js';
 import FontPicker from '../ui/FontPicker.jsx';
-import { saveProjectFile, openProjectFile, copyExportHtml, openInBrowser } from '../export.js';
+import { saveProjectFile, openProjectFile, copyExportHtml, openInBrowser, exportEpub } from '../export.js';
 import { deleteSelected, duplicateSelected, copySelected, cutSelected, pasteClipboard } from '../store.js';
 import { templateByKey } from '../data/templates.js';
 import { pruneMissingLinks } from '../data/templates/helpers.js';
 import { uid, parseHtml, collectIds, walk } from '../model.js';
-import { makePage, defaultCssFile } from '../store.js';
+import { makePage, defaultCssFile, setUiTheme } from '../store.js';
 
 /* ------------------------------------------------------------------ menu widget */
 
@@ -210,9 +210,11 @@ export function applyTemplate(template, pageSlugs) {
     pages = t.pages.filter((p) => wanted.has(p.slug));
   }
   const slugs = pages.map((p) => p.slug);
+  const isBook = t.format === 'epub';
   const project = {
     version: 1,
-    name: t.name === 'Blank' ? 'Untitled Design' : `${t.name} Design`,
+    format: isBook ? 'epub' : 'site',
+    name: isBook ? t.name : (t.name === 'Blank' ? 'Untitled Design' : `${t.name} Design`),
     theme: t.theme || 'flatly',
     font: t.font || '',
     pages: [],
@@ -233,7 +235,42 @@ export function applyTemplate(template, pageSlugs) {
     const page = makePage(p.name, p.slug);
     page.title = p.title || p.name;
     page.root.children = nodes;
+    if (isBook) {
+      // EPUB 3 wants .xhtml documents — the editor keeps the same slug for links
+      page.slug = String(page.slug || 'page.html').replace(/\.html?$/i, '.xhtml');
+      // EPUB spine entry: TOC label, fixed-layout flag, linear flag
+      page.epub = {
+        tocLabel: p.tocLabel || p.name,
+        fixedLayout: p.fixedLayout ?? (t.layout === 'fixed'),
+        linear: p.linear !== false,
+        inToc: p.inToc !== false,
+      };
+    }
     project.pages.push(page);
+  }
+
+  if (isBook) {
+    project.book = {
+      title: t.bookTitle || t.name,
+      author: t.author || '',
+      publisher: t.publisher || '',
+      language: t.language || 'en',
+      description: t.description || '',
+      subject: t.subject || '',
+      rights: '',
+      date: new Date().toISOString().slice(0, 10),
+      layout: t.layout || 'reflowable',
+      pageWidth: t.pageWidth || 1200,
+      pageHeight: t.pageHeight || 1600,
+      lineHeight: 1.6,
+      direction: 'ltr',
+      cover: '',
+    };
+    project.settings = { websiteUrl: '', minify: false };
+    // book-specific typography ships as a normal stylesheet, so it stays editable
+    if (t.extraCss) {
+      project.cssFiles = [{ ...defaultCssFile('book.css'), content: t.extraCss.trim() }];
+    }
   }
   project.activePageId = project.pages[0].id;
 
@@ -294,7 +331,10 @@ export default function TopBar() {
 
   const fileItems = [
     { label: 'New Design…', icon: 'bi-file-earmark-plus', shortcut: 'Ctrl+N', onClick: () => openDialog('templates') },
-    { label: 'Open…', icon: 'bi-folder2-open', shortcut: 'Ctrl+O', onClick: openProjectFile },
+    { label: 'Open project…', icon: 'bi-folder2-open', shortcut: 'Ctrl+O', onClick: openProjectFile },
+    ...(project.format === 'epub'
+      ? [{ label: 'Export book (.epub)…', icon: 'bi-book', onClick: exportEpub }]
+      : []),
     { sep: true },
     { label: 'Save Project As…', icon: 'bi-save', shortcut: 'Ctrl+S', onClick: saveProjectFile },
     { label: 'Autosave now', icon: 'bi-cloud-check', onClick: () => { autosave(); toast('Saved'); } },
@@ -330,6 +370,11 @@ export default function TopBar() {
     { label: 'Zoom in', icon: 'bi-zoom-in', onClick: () => setUi({ zoom: Math.min(2, +(st.ui.zoom + 0.1).toFixed(2)) }) },
     { label: 'Zoom out', icon: 'bi-zoom-out', onClick: () => setUi({ zoom: Math.max(0.3, +(st.ui.zoom - 0.1).toFixed(2)) }) },
     { label: 'Reset zoom', icon: 'bi-exclamation-diamond', onClick: () => setUi({ zoom: 1 }) },
+    { sep: true },
+    { label: 'Book panel (EPUB)', icon: 'bi-book', checked: st.ui.leftOpen && st.ui.leftBottomTab === 'book', onClick: () => setUi({ leftOpen: true, leftBottomTab: 'book' }) },
+    { sep: true },
+    { label: 'Light interface', icon: 'bi-sun', checked: st.ui.uiTheme === 'light', onClick: () => setUiTheme('light') },
+    { label: 'Dark interface', icon: 'bi-moon-stars', checked: st.ui.uiTheme !== 'light', onClick: () => setUiTheme('dark') },
   ];
 
   const helpItems = [
@@ -351,6 +396,13 @@ export default function TopBar() {
         <Menu label="Edit" items={editItems} />
         <Menu label="View" items={viewItems} />
         <Menu label="Help" items={helpItems} />
+        <button
+          className="btn-mini theme-toggle"
+          title={st.ui.uiTheme === 'light' ? 'Switch to the dark interface' : 'Switch to the light interface'}
+          onClick={() => setUiTheme(st.ui.uiTheme === 'light' ? 'dark' : 'light')}
+        >
+          <i className={`bi ${st.ui.uiTheme === 'light' ? 'bi-moon-stars' : 'bi-sun'}`}></i>
+        </button>
         <button className="design-name" onClick={rename} title="Rename design">
           {project.name}
           {st.ui.dirty ? <span className="dirty-dot" title="Unsaved changes"></span> : <i className="bi bi-check2 done-dot" title="Saved"></i>}

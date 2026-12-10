@@ -457,11 +457,13 @@ async function main() {
     badThemes = [], badFonts = [], badSlugs = [], badTitles = [];
   for (const t of ALL_TEMPLATES) {
     if (!themeSet.has(t.theme)) badThemes.push(`${t.key}:${t.theme}`);
-    if (t.font && !fontSet.has(t.font)) badFonts.push(`${t.key}:${t.font}`);
+    // book templates carry a print font stack; site templates use the curated list
+    if (t.font && t.format !== 'epub' && !fontSet.has(t.font)) badFonts.push(`${t.key}:${t.font}`);
     for (const p of t.pages) {
       tPages++;
-      if (!p.slug || !/^[a-z0-9-]+(\.html)?$/.test(p.slug)) badSlugs.push(`${t.key}:${p.slug}`);
-      if (!p.title) badTitles.push(t.key);
+      const slugOk = t.format === 'epub' ? /^[a-z0-9-]+(\.x?html)?$/.test(p.slug) : /^[a-z0-9-]+(\.html)?$/.test(p.slug);
+      if (!p.slug || !slugOk) badSlugs.push(`${t.key}:${p.slug}`);
+      if (!p.title && !p.tocLabel) badTitles.push(t.key);
       try { model.parseHtml(p.html, new Set()); } catch (e) { badPages.push(`${t.key}/${p.slug}: ${e.message}`); }
       if (/\son[a-z]+\s*=/.test(p.html)) badHandlers.push(`${t.key}/${p.slug}`);
       if (/javascript:/i.test(p.html)) badUrls.push(`${t.key}/${p.slug}`);
@@ -480,6 +482,11 @@ async function main() {
   // every design is a real multi-page site: home, about, contact and a menu
   const thinSites = [], noMenu = [], brokenLinks = [], noHomeFirst = [];
   for (const t of ALL_TEMPLATES) {
+    // books are chapters, not a site: no home/about/contact requirement
+    if (t.format === 'epub') {
+      if (t.pages.length < 3) thinSites.push(`${t.key}:${t.pages.length} chapters`);
+      continue;
+    }
     const slugs = new Set(t.pages.map((p) => p.slug));
     const isBlank = t.key === 'blank';
     if (!isBlank && t.pages.length < 3) thinSites.push(`${t.key}:${t.pages.length}`);

@@ -13,11 +13,27 @@ import DesignPanel from './panels/DesignPanel.jsx';
 import OptionsPanel from './panels/OptionsPanel.jsx';
 import StylePanel from './panels/StylePanel.jsx';
 import EditorPanel from './panels/EditorPanel.jsx';
+import BookPanel from './panels/BookPanel.jsx';
 import { ContextMenu, Toasts, Dialogs, PreviewModal } from './ui/Overlays.jsx';
 import { warmAssets } from './render.js';
+import { Resizer } from './ui/Resizer.jsx';
 
 export default function App() {
   const st = useStore();
+
+  /* ------------------------------------------------ chrome preferences */
+  const uiTheme = st.ui.uiTheme || 'dark';
+  const layout = st.ui.layout;
+  useEffect(() => {
+    document.documentElement.dataset.uiTheme = uiTheme;
+  }, [uiTheme]);
+  useEffect(() => {
+    const root = document.documentElement.style;
+    root.setProperty('--left-col-w', `${layout.leftWidth}px`);
+    root.setProperty('--right-col-w', `${layout.rightWidth}px`);
+    root.setProperty('--left-split', String(layout.leftSplit));
+    root.setProperty('--editor-h', `${layout.editorHeight}px`);
+  }, [layout]);
 
   /* ------------------------------------------------ asset warm-up */
   // Exports must run synchronously (Safari blocks delayed downloads), so the
@@ -110,7 +126,7 @@ export default function App() {
       <div className="main-row">
         {/* LEFT */}
         {ui.leftOpen && (
-          <div className="left-col">
+          <div className="left-col" style={{ width: layout.leftWidth }}>
             <div className="left-tabs">
               <button className={ui.leftTopTab === 'components' ? 'is-active' : ''}
                 onClick={() => setUi({ leftTopTab: 'components' })} title="Components">
@@ -124,6 +140,7 @@ export default function App() {
             <div className="left-top">
               <ComponentsPanel mode={ui.leftTopTab} />
             </div>
+            <Resizer axis="y" target="split" label="Drag to resize the library and the pages list" />
             <div className="left-tabs">
               <button className={ui.leftBottomTab === 'overview' ? 'is-active' : ''}
                 onClick={() => setUi({ leftBottomTab: 'overview' })} title="Overview">
@@ -133,12 +150,19 @@ export default function App() {
                 onClick={() => setUi({ leftBottomTab: 'design' })} title="Design">
                 <i className="bi bi-folder2"></i><span>Design</span>
               </button>
+              <button className={ui.leftBottomTab === 'book' ? 'is-active' : ''}
+                onClick={() => setUi({ leftBottomTab: 'book' })} title="Book (EPUB)">
+                <i className="bi bi-book"></i><span>Book</span>
+              </button>
             </div>
             <div className="left-bottom">
-              {ui.leftBottomTab === 'overview' ? <OverviewPanel /> : <DesignPanel />}
+              {ui.leftBottomTab === 'overview' ? <OverviewPanel />
+                : ui.leftBottomTab === 'book' ? <BookPanel />
+                : <DesignPanel />}
             </div>
           </div>
         )}
+        {ui.leftOpen && <Resizer axis="x" target="left" label="Drag to resize the left column" />}
 
         {/* CENTER */}
         <div className="center-col">
@@ -173,8 +197,9 @@ export default function App() {
         </div>
 
         {/* RIGHT */}
+        {ui.rightOpen && <Resizer axis="x" target="right" label="Drag to resize the right column" />}
         {ui.rightOpen && (
-          <div className="right-col">
+          <div className="right-col" style={{ width: layout.rightWidth }}>
             <div className="right-tabs">
               <button className={ui.rightTab === 'options' ? 'is-active' : ''}
                 onClick={() => setUi({ rightTab: 'options' })}>

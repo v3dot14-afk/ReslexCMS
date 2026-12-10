@@ -1,6 +1,13 @@
 // Export & project file I/O.
 import { getState, toast, replaceProject, activePage } from './store.js';
-import { buildDocument, inlineAssets, inlineAssetsSync, siteBaseUrl } from './render.js';
+import {
+  buildDocument, inlineAssets, inlineAssetsSync, siteBaseUrl, pageAssetName,
+} from './render.js';
+import { BEHAVIOR_CSS, BEHAVIOR_JS } from './behavior.js';
+import { generateCss } from './model.js';
+import { localCssText } from './render.js';
+import { epubFiles, dataUrlBytes } from './epub/build.js';
+import { imageName } from './epub/package.js';
 import { escapeHtml } from './model.js';
 import { makeZip } from './zip.js';
 
@@ -40,7 +47,10 @@ export function exportDesign(options = {}) {
   const st = getState();
   const project = st.project;
   if (!project) return;
-  const { cdn = false, minify = false, onlyPageId = null, seo = false, sitemap = false } = options;
+  const {
+    cdn = false, minify = false, onlyPageId = null, seo = false, sitemap = false,
+    assets = 'single', images = true,
+  } = options;
 
   let inline = null;
   if (!cdn) {
@@ -63,6 +73,11 @@ export function exportDesign(options = {}) {
     }));
   } catch (e) {
     toast(`Export failed: ${e.message}`, 'error', 4000);
+    return;
+  }
+
+  if (assets === 'split') {
+    exportSplit(project, pages, { cdn, minify, seo, sitemap, images, slug });
     return;
   }
 
@@ -96,6 +111,86 @@ export function exportDesign(options = {}) {
       download('sitemap.xml', buildSitemap(project, base), 'application/xml');
       toast('sitemap.xml downloaded', 'success');
     }
+  }
+}
+
+/**
+ * Separate files: pages/ *.html, assets/css/*.css, assets/js/*.js and
+ * assets/images/* — the way a hand-written site would look.
+ */
+export function exportSplit(project, pages, opts) {
+  const { minify, seo, sitemap, images, slug } = opts;
+  const files = [];
+  let inline = inlineAssetsSync(project);
+  if (!inline?.theme) inline = null;
+
+  // pages link to ../assets/... so they live in their own folder
+  for (const page of pages) {
+    const html = buildDocument(page, project, {
+      minify, seo, inline, assets: 'split', prefix: '../',
+    });
+    files.push({ name: `pages/${page.slug}`, data: html });
+    files.push({ name: `assets/css/${pageAssetName(page, '.css')}`, data: generateCss(page.root) });
+  }
+
+  // shared theme + icons
+  if (inline?.theme) files.push({ name: 'assets/css/theme.css', data: inline.theme });
+  if (inline?.icons) files.push({ name: 'assets/css/icons.css', data: inline.icons });
+
+  // behaviour + design stylesheets + custom js
+  const siteCss = [BEHAVIOR_CSS, pages.map((p) => localCssText(project, p)).join('\n')]
+    .filter(Boolean).join('\n');
+  files.push({ name: 'assets/css/site.css', data: siteCss });
+  files.push({ name: 'assets/js/site.js', data: BEHAVIOR_JS });
+  if (project.customJs) files.push({ name: 'assets/js/custom.js', data: project.customJs });
+
+  // images from the media library (bytes, not base64, when possible)
+  let imageCount = 0;
+  if (images) {
+    for (const img of project.images || []) {
+      const bytes = dataUrlBytes(img.src);
+      if (bytes) { files.push({ name: `assets/images/${imageName(img)}`, data: bytes }); imageCount++; }
+    }
+  }
+
+  // index.html at the archive root → double-click works straight away
+  const first = pages[0];
+  files.push({
+    name: 'index.html',
+    data: `<meta charset="utf-8"><title>${first.name}</title>
+<meta http-equiv="refresh" content="0; url=pages/${first.slug}">
+<a href="pages/${first.slug}">Open ${first.name}</a>`,
+  });
+
+  if (sitemap && siteBaseUrl(project)) files.push({ name: 'sitemap.xml', data: buildSitemap(project, siteBaseUrl(project)) });
+
+  try {
+    const zip = makeZip(files);
+    download(`${slug}.zip`, zip, 'application/zip');
+    toast(`Exported ${pages.length} pages + ${files.length - pages.length} asset files${imageCount ? ` (${imageCount} images)` : ''} → ${slug}.zip`, 'success', 4000);
+  } catch (e) {
+    toast(`Could not build the .zip (${e.message})`, 'error', 4000);
+  }
+}
+
+/** Write the book as a spec-compliant EPUB 3 archive. */
+export function exportEpub() {
+  const st = getState();
+  const project = st.project;
+  if (!project) return;
+  if (project.format !== 'epub') {
+    toast('Switch the project to Book mode first', 'error');
+    return;
+  }
+  const slug = (project.name || 'book').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'book';
+  try {
+    const files = epubFiles(project);
+    const zip = makeZip(files);
+    download(`${slug}.epub`, zip, 'application/epub+zip');
+    const chapters = project.pages.length;
+    toast(`Exported ${chapters} chapters → ${slug}.epub (${(zip.size / 1024).toFixed(0)} KB)`, 'success', 4000);
+  } catch (e) {
+    toast(`Could not build the .epub (${e.message})`, 'error', 4000);
   }
 }
 

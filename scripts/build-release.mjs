@@ -171,8 +171,12 @@ async function main() {
         await fsp.copyFile(path.join(shotsSrc, f), path.join(APP, 'guide', f));
       }
     }
+    // the book mode chapter is part of the manual
+    const booksSrc = path.join(ROOT, 'docs', 'BOOKS.md');
+    if (fs.existsSync(booksSrc)) await fsp.copyFile(booksSrc, path.join(APP, 'guide', 'BOOKS.md'));
     // a readable offline rendering of the guide (no server, no markdown viewer)
-    const guide = fs.readFileSync(guideSrc, 'utf8');
+    const guide = fs.readFileSync(guideSrc, 'utf8')
+      + (fs.existsSync(booksSrc) ? `\n\n---\n\n${fs.readFileSync(booksSrc, 'utf8').replace(/^# /, '# Приложение. ')}` : '');
     await fsp.writeFile(path.join(APP, 'USER-GUIDE.html'), guideHtml(guide), 'utf8');
     log('added USER-GUIDE.html + guide/ screenshots');
   }

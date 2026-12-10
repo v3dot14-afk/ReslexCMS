@@ -20,7 +20,9 @@ const browserGlobals = {
   getSelection: 'readonly', scrollTo: 'readonly', open: 'readonly',
   CSS: 'readonly', process: 'readonly', globalThis: 'readonly',
   TextEncoder: 'readonly', TextDecoder: 'readonly', Uint8Array: 'readonly', Uint32Array: 'readonly',
-  ArrayBuffer: 'readonly', DataView: 'readonly',
+  ArrayBuffer: 'readonly', DataView: 'readonly', Buffer: 'readonly',
+  DecompressionStream: 'readonly', CompressedStream: 'readonly', Response: 'readonly',
+  FileReaderSync: 'readonly', ReadableStream: 'readonly',
 };
 
 export default [

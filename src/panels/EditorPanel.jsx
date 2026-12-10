@@ -6,6 +6,8 @@ import { findMatches, replaceAll, replaceAt } from '../editor/find.js';
 import { serializeNode, parseHtml } from '../model.js';
 import { BEHAVIOR_CSS, BEHAVIOR_JS } from '../behavior.js';
 import { generateCss } from '../model.js';
+import { Resizer } from '../ui/Resizer.jsx';
+import { packageOpf, tocNcx } from '../epub/package.js';
 
 function activePageOf(st) {
   return st.project?.pages.find((p) => p.id === st.project.activePageId) || st.project?.pages[0] || null;
@@ -28,6 +30,20 @@ function CodeBox({ value, lang, readOnly, onChange, onApply, findOpen, onFindClo
   useEffect(() => { if (!editing) setDraft(value); }, [value, lang, editing]);
 
   const highlighted = useMemo(() => highlight(draft, lang), [draft, lang]);
+
+  // the visible editor keeps scrolling horizontally even with a long line
+  useEffect(() => {
+    const el = editing ? taRef.current : preRef.current;
+    if (!el) return;
+    const onWheel = (e) => {
+      if (e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        el.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [editing]);
 
   const shown = editing ? draft : value;
   const matches = useMemo(
@@ -183,6 +199,7 @@ export default function EditorPanel() {
   const page = activePageOf(st);
   const tab = st.ui.editorTab;
   const file = st.ui.editorFile;
+  const epub = project.format === 'epub';
 
   if (!project || !page) return null;
 
@@ -190,7 +207,9 @@ export default function EditorPanel() {
     { key: 'html', label: 'HTML', icon: 'bi-filetype-html' },
     { key: 'css', label: 'CSS', icon: 'bi-filetype-css' },
     { key: 'js', label: 'JS', icon: 'bi-filetype-js' },
+    ...(epub ? [{ key: 'opf', label: 'OPF', icon: 'bi-book' }, { key: 'ncx', label: 'TOC', icon: 'bi-list-ol' }] : []),
   ];
+  const wrap = !!st.ui.codeWrap;
 
   const localCssFiles = (project.cssFiles || []).filter((f) => f.type === 'local');
   const cssKeyValid = (k) => k === 'generated' || k === 'behavior' || localCssFiles.some((f) => f.id === k);
@@ -252,7 +271,8 @@ export default function EditorPanel() {
   };
 
   return (
-    <div className="editor-panel">
+    <div className={`editor-panel ${wrap ? 'is-wrap' : ''}`}>
+      <Resizer axis="y" target="editor" label="Drag to resize the code panel" />
       <div className="editor-tabs">
         {files.map((f) => (
           <button
@@ -289,6 +309,11 @@ export default function EditorPanel() {
           title="Find & Replace (Ctrl+F)"
           onClick={() => setUi({ findOpen: !st.ui.findOpen })}
         ><i className="bi bi-search"></i></button>
+        <button
+          className={`btn-mini ${wrap ? 'is-active' : ''}`}
+          title={wrap ? 'Soft wrap is on — long lines wrap' : 'Soft wrap is off — long lines scroll'}
+          onClick={() => setUi({ codeWrap: !wrap })}
+        ><i className="bi bi-text-paragraph"></i></button>
         {tab === 'html' && (
           <button className="btn-mini" title="Format" onClick={() => toast('HTML is already formatted')}><i className="bi bi-align-left"></i></button>
         )}
@@ -310,6 +335,12 @@ export default function EditorPanel() {
             onApply={!!activeCssFile}
             findOpen={st.ui.findOpen} onFindClose={() => setUi({ findOpen: false })}
           />
+        )}
+        {tab === 'opf' && epub && (
+          <CodeBox key={`opf-${st.docVersion}`} value={packageOpf(project)} lang="xml" readOnly />
+        )}
+        {tab === 'ncx' && epub && (
+          <CodeBox key={`ncx-${st.docVersion}`} value={tocNcx(project)} lang="xml" readOnly />
         )}
         {tab === 'js' && (
           <CodeBox

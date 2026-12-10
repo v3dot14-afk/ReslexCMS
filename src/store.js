@@ -83,7 +83,34 @@ function defaultUi() {
     savedAt: null,
     dirty: false,
     previewOpen: false,
+    codeWrap: false,        // soft-wrap long lines in the code panel
+    uiTheme: 'dark',        // application chrome
+    layout: { ...DEFAULT_LAYOUT },
   };
+}
+
+/** Remember panel sizes between sessions. */
+const LAYOUT_KEY = 'reslex.layout';
+export const DEFAULT_LAYOUT = {
+  leftWidth: 292,
+  rightWidth: 312,
+  leftSplit: 0.55,   // share of the left column used by the component library
+  editorHeight: 260,
+};
+
+function loadLayout() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}');
+    return { ...DEFAULT_LAYOUT, ...raw };
+  } catch {
+    return { ...DEFAULT_LAYOUT };
+  }
+}
+
+export function saveLayout(patch) {
+  const layout = { ...state.ui.layout, ...patch };
+  try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch { /* private mode */ }
+  setUi({ layout });
 }
 
 function defaultLibrary() {
@@ -114,6 +141,17 @@ export function subscribe(fn) {
 
 export function getState() {
   return state;
+}
+
+/** Called once from main.jsx: session-persisted chrome settings. */
+export function initUiPrefs() {
+  const uiTheme = localStorage.getItem('reslex.uiTheme') === 'light' ? 'light' : 'dark';
+  state = { ...state, ui: { ...state.ui, uiTheme, layout: loadLayout() } };
+}
+
+export function setUiTheme(uiTheme) {
+  try { localStorage.setItem('reslex.uiTheme', uiTheme); } catch { /* private mode */ }
+  setUi({ uiTheme });
 }
 
 export function useStore() {

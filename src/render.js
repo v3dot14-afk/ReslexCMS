@@ -216,9 +216,10 @@ export function siteBaseUrl(project) {
  *   inline → embed provided CSS text instead of linking local files
  */
 export function buildDocument(page, project, opts = {}) {
-  const { cdn = false, minify = false, seo = false, inline = null } = opts;
+  const { cdn = false, minify = false, seo = false, inline = null, assets = null, prefix = '' } = opts;
   const pretty = !minify;
   const nl = pretty ? '\n' : '';
+  const split = assets === 'split';
 
   const body = serializeNode(page.root, {
     mode: 'render',
@@ -247,6 +248,24 @@ export function buildDocument(page, project, opts = {}) {
         desc ? `<meta name="twitter:description" content="${escapeHtml(desc)}">` : '',
       ]
     : [];
+
+  // separate files: the shared CSS/JS live in assets/, every page links to them
+  const cssLinks = split
+    ? [
+        `<link rel="stylesheet" href="${prefix}assets/css/theme.css">`,
+        inline?.icons ? `<link rel="stylesheet" href="${prefix}assets/css/icons.css">` : '',
+        `<link rel="stylesheet" href="${prefix}assets/css/${pageAssetName(page, '.css')}">`,
+        `<link rel="stylesheet" href="${prefix}assets/css/site.css">`,
+      ].filter(Boolean)
+    : [
+        inline?.theme
+          ? `<style>\n${inline.theme}\n</style>`
+          : `<link rel="stylesheet" href="${cdn ? CDN.bootstrap(project.theme) : themeHref(project.theme)}">`,
+        inline?.icons
+          ? `<style>\n${inline.icons}\n</style>`
+          : `<link rel="stylesheet" href="${cdn ? CDN.icons : localUrl('vendor/css/bootstrap-icons.min.css')}">`,
+      ];
+
   const head = [
     '<!doctype html>',
     '<html lang="en">',
@@ -256,23 +275,29 @@ export function buildDocument(page, project, opts = {}) {
     `<title>${escapeHtml(page.title || page.name)}</title>`,
     page.description ? `<meta name="description" content="${escapeHtml(page.description)}">` : '',
     ...seoTags,
-    inline?.theme
-      ? `<style>\n${inline.theme}\n</style>`
-      : `<link rel="stylesheet" href="${cdn ? CDN.bootstrap(project.theme) : themeHref(project.theme)}">`,
-    inline?.icons
-      ? `<style>\n${inline.icons}\n</style>`
-      : `<link rel="stylesheet" href="${cdn ? CDN.icons : localUrl('vendor/css/bootstrap-icons.min.css')}">`,
+    ...cssLinks,
     fontCss ? `<link rel="stylesheet" href="${fontCss}">` : '',
     ...extLinks,
-    `<style>${nl}${[BEHAVIOR_CSS, generateCss(page.root), localCssText(project, page)].filter(Boolean).join(nl)}${nl}</style>`,
+    split
+      ? `<script src="${prefix}assets/js/site.js" defer></script>`
+      : `<style>${nl}${[BEHAVIOR_CSS, generateCss(page.root), localCssText(project, page)].filter(Boolean).join(nl)}${nl}</style>`,
     '</head>',
     '<body>',
     body,
-    `<script>${BEHAVIOR_JS}<\/script>`,
-    project.customJs ? `<script>${project.customJs}<\/script>` : '',
+    ...(split
+      ? [project.customJs ? `<script src="${prefix}assets/js/custom.js"></script>` : '']
+      : [
+        `<script>${BEHAVIOR_JS}<\/script>`,
+        project.customJs ? `<script>${project.customJs}<\/script>` : '',
+      ]),
     '</body>',
     '</html>',
   ].filter((l) => l !== '').join(nl);
 
   return head;
+}
+
+/** File name of a page's own stylesheet in a split export. */
+export function pageAssetName(page, ext) {
+  return `${String(page.slug || 'page').replace(/\.html?$/i, '').replace(/[^a-z0-9_-]+/gi, '-')}${ext}`;
 }

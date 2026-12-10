@@ -8,7 +8,7 @@ import { findNode, serializeNode, uid } from '../model.js';
 import { TEMPLATES } from '../data/templates.js';
 import { applyTemplate } from '../toolbar/TopBar.jsx';
 import { buildDocument } from '../render.js';
-import { exportDesign, saveProjectFile, openAllPages } from '../export.js';
+import { exportDesign, saveProjectFile, openAllPages, exportEpub } from '../export.js';
 import { FIELD_TYPES, makeCollection, makeItem, mdToHtml } from '../cms.js';
 import { addImageByUrl } from '../panels/media.js';
 import { VIEWPORTS, THEMES } from '../data/styleData.js';
@@ -344,7 +344,10 @@ function ExportDialog({ onClose }) {
   const [pageOnly, setPageOnly] = useState(false);
   const [seo, setSeo] = useState(true);
   const [sitemap, setSitemap] = useState(false);
+  const [assets, setAssets] = useState('single');   // single | split
+  const [withImages, setWithImages] = useState(true);
   const st = useStore();
+  const isBook = st.project.format === 'epub';
   const siteUrl = (st.project.settings?.websiteUrl || '').replace(/\/+$/, '');
   const setSiteUrl = (v) => commit('Settings', (d) => {
     d.settings = d.settings || {};
@@ -360,7 +363,7 @@ function ExportDialog({ onClose }) {
           <button className="btn-ghost" onClick={onClose}>Cancel</button>
           <button className="btn-primary" onClick={() => {
             onClose();
-            exportDesign({ cdn, minify, seo, sitemap, onlyPageId: pageOnly ? st.project.activePageId : null });
+            exportDesign({ cdn, minify, seo, sitemap, assets, images: withImages, onlyPageId: pageOnly ? st.project.activePageId : null });
           }}>
             <i className="bi bi-download"></i> {pageOnly ? 'Export HTML' : `Export ${st.project.pages.length} pages (.zip)`}
           </button>
@@ -372,6 +375,23 @@ function ExportDialog({ onClose }) {
           ? 'The active page is written as one self-contained HTML file with your theme, styles and scripts.'
           : `${st.project.pages.length} pages are written into one .zip — index.html, about.html, … — each with your theme, styles and scripts inlined.`}
       </p>
+      <div className="export-choice">
+        <div className="form-label small text-secondary">Archive layout</div>
+        <label className={`export-opt ${assets === 'single' ? 'is-on' : ''}`}>
+          <input type="radio" name="assets" checked={assets === 'single'} onChange={() => setAssets('single')} />
+          <span><b>One self-contained file per page</b>
+            <div className="small text-secondary">CSS, icons and images are inlined — works from any folder</div></span>
+        </label>
+        <label className={`export-opt ${assets === 'split' ? 'is-on' : ''}`}>
+          <input type="radio" name="assets" checked={assets === 'split'} onChange={() => setAssets('split')} />
+          <span><b>Separate HTML, CSS, JS and images</b>
+            <div className="small text-secondary">pages/ · assets/css/ · assets/js/ · assets/images/ — clean for editing or versioning</div></span>
+        </label>
+      </div>
+      <label className="check-row">
+        <input type="checkbox" checked={withImages} onChange={(e) => setWithImages(e.target.checked)} />
+        <span><b>Include images from the media library</b><div className="small text-secondary">copied into assets/images/ (or inlined)</div></span>
+      </label>
       <label className="check-row">
         <input type="checkbox" checked={cdn} onChange={(e) => setCdn(e.target.checked)} />
         <span><b>Use CDN for libraries</b><div className="small text-secondary">Bootstrap &amp; icons load from jsDelivr instead of being inlined</div></span>
@@ -400,6 +420,11 @@ function ExportDialog({ onClose }) {
         </div>
       )}
       <div className="export-alt">
+        {isBook && (
+          <button className="btn-ghost w-100 mb-2" onClick={() => { onClose(); exportEpub(); }}>
+            <i className="bi bi-book"></i> Export book (.epub)
+          </button>
+        )}
         <button className="btn-ghost w-100 mb-2" onClick={() => { onClose(); openAllPages(); }}>
           <i className="bi bi-window-stack"></i> Open every page in new tabs
         </button>

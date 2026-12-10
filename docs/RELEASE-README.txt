@@ -26,6 +26,11 @@ last one reopens next time. Because of that:
 * Use the same browser on the same computer to find your designs again.
 * Clearing browser data deletes them — keep backups with
   File → Save Project As… (a .rbsx file you can move anywhere).
+* Books: New Design -> Books (Novel, Fixed-Layout Report, Poetry). The Book panel
+  (left, bottom tabs) holds metadata, layout and chapters; File -> Export book
+  (.epub) writes an EPUB 3 archive; Open .epub edits a finished book.
+* The interface has a light and a dark theme (the sun/moon button, top bar).
+* All panel borders can be dragged; double-click a border to reset it.
 * To export the website: Ctrl+E → "Export N pages (.zip)". The archive holds
   index.html, about.html, contact.html and so on — unzip it and open index.html;
   the menus work between pages. "Active page only" exports a single .html file.

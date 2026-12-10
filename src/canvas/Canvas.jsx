@@ -15,6 +15,30 @@ import { componentByKey, blockByKey } from '../data/registry.js';
 import { getDragPayload } from '../dragState.js';
 import { STAGE_SRCDOC, localUrl } from './stageDoc.js';
 
+/** Books behave differently on the stage: page margins and a page box. */
+function bookStageCss(project) {
+  if (project.format !== 'epub') return '';
+  const book = project.book || {};
+  const w = book.pageWidth || 1200;
+  const h = book.pageHeight || 1600;
+  return `
+/* book stage — never exported */
+body.bss-book { background: #fff; }
+body.bss-fixed #bss-stage {
+  width: ${w}px; min-height: ${h}px; position: relative; overflow: hidden; margin: 0 auto;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.12);
+}
+body.bss-fixed #bss-stage .fx-cover-wrap { width: ${w}px; height: ${h}px; }
+body.bss-fixed #bss-stage > div > .book-cover,
+body.bss-fixed #bss-stage > div > .po-cover,
+body.bss-fixed #bss-stage > div > .fx-cover-wrap,
+body.bss-fixed #bss-stage > div > .fx-page { min-height: ${h}px; }
+body.bss-fixed #bss-stage::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  border: 1px dashed rgba(79, 140, 255, .35);
+}`;
+}
+
 const DRAG_TYPE = 'application/x-reslex-builder';
 
 /* ------------------------------------------------------------------ helpers */
@@ -270,7 +294,23 @@ export default function Canvas() {
     }
 
     const gen = doc.getElementById('bss-generated');
-    if (gen) gen.textContent = canvasCss(project, pg);
+    if (gen) gen.textContent = canvasCss(project, pg) + bookStageCss(project);
+
+    // fixed-layout books: the stage shows a real page of the book's proportions
+    const book = project.format === 'epub' ? project.book || {} : null;
+    const fixedPage = book && (pg.epub?.fixedLayout ?? book.layout === 'fixed');
+    if (book) {
+      doc.body.classList.add('bss-book');
+      doc.body.classList.toggle('bss-fixed', !!fixedPage);
+      doc.body.style.width = '';
+      if (fixedPage) {
+        doc.body.style.width = `${book.pageWidth || 1200}px`;
+        doc.documentElement.style.setProperty('--book-page-h', `${book.pageHeight || 1600}px`);
+      }
+    } else {
+      doc.body.classList.remove('bss-book', 'bss-fixed');
+      doc.body.style.width = '';
+    }
 
     const stage = doc.getElementById('bss-stage');
     if (stage) {
