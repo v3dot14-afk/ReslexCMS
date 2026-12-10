@@ -3,4 +3,6 @@ dist/
 shots/
 *.log
 .DS_Store
-release/
+release/*
+!release/reslex-studio-1.0.0.zip
+!release/reslex-studio-1.0.0.zip.sha256
