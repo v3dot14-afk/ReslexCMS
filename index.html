@@ -165,7 +165,7 @@ html[data-theme="light"] .seg button.active{color:#fff}
 }
 .tsel:hover{border-color:var(--accent-line);color:var(--text)}
 .tsel:focus{outline:none;border-color:var(--accent-line);box-shadow:0 0 0 3px var(--accent-soft)}
-body.typora-mode #toolbar{display:none}
+body.zen-mode #toolbar{display:none}
 
 /* ============================================================
    РАБОЧАЯ ОБЛАСТЬ
@@ -340,7 +340,7 @@ select.inp{cursor:pointer;appearance:none;padding-right:24px;
 .pane{flex:1;min-width:0;min-height:0;display:none;overflow:hidden}
 html[data-mode="book"] #bookPane,
 html[data-mode="code"] #codePane,
-html[data-mode="typora"] #typoraPane,
+html[data-mode="zen"] #zenPane,
 html[data-mode="preview"] #previewPane{display:flex}
 html[data-mode="split"] #bookPane{display:flex;flex:1 1 52%;border-right:1px solid var(--line)}
 html[data-mode="split"] #codePane{display:flex;flex:1 1 48%}
@@ -425,38 +425,38 @@ html[data-mode="split"] #codePane{display:flex;flex:1 1 48%}
 .t-md-q{color:var(--faint);font-style:italic}
 .t-md-m{color:var(--accent-2)}
 
-/* ---- Typora ---- */
-#typoraPane{flex-direction:column;background:var(--bg)}
-.typora-scroll{flex:1;min-height:0;overflow:auto;padding:44px 24px 40vh;display:flex;justify-content:center}
-#typoraHost{
+/* ---- Zen ---- */
+#zenPane{flex-direction:column;background:var(--bg)}
+.zen-scroll{flex:1;min-height:0;overflow:auto;padding:44px 24px 40vh;display:flex;justify-content:center}
+#zenHost{
   width:min(720px,100%);outline:none;color:var(--text);font-family:var(--serif);font-size:17.5px;line-height:1.86;
   caret-color:var(--accent);min-height:50vh;
 }
-#typoraHost h1{font-family:var(--ui);font-size:30px;font-weight:750;letter-spacing:-.5px;margin:1.3em 0 .5em;padding-bottom:.28em;border-bottom:1px solid var(--line)}
-#typoraHost h2{font-family:var(--ui);font-size:23px;font-weight:700;letter-spacing:-.3px;margin:1.3em 0 .45em}
-#typoraHost h3{font-family:var(--ui);font-size:18.5px;font-weight:650;margin:1.2em 0 .4em}
-#typoraHost h4,#typoraHost h5,#typoraHost h6{font-family:var(--ui);margin:1.1em 0 .35em}
-#typoraHost p{margin:.72em 0}
-#typoraHost>*:first-child{margin-top:0}
-#typoraHost ul,#typoraHost ol{padding-left:1.5em;margin:.7em 0}
-#typoraHost li{margin:.28em 0}
-#typoraHost code{font-family:var(--mono);font-size:.86em;background:var(--panel-2);border:1px solid var(--line);
+#zenHost h1{font-family:var(--ui);font-size:30px;font-weight:750;letter-spacing:-.5px;margin:1.3em 0 .5em;padding-bottom:.28em;border-bottom:1px solid var(--line)}
+#zenHost h2{font-family:var(--ui);font-size:23px;font-weight:700;letter-spacing:-.3px;margin:1.3em 0 .45em}
+#zenHost h3{font-family:var(--ui);font-size:18.5px;font-weight:650;margin:1.2em 0 .4em}
+#zenHost h4,#zenHost h5,#zenHost h6{font-family:var(--ui);margin:1.1em 0 .35em}
+#zenHost p{margin:.72em 0}
+#zenHost>*:first-child{margin-top:0}
+#zenHost ul,#zenHost ol{padding-left:1.5em;margin:.7em 0}
+#zenHost li{margin:.28em 0}
+#zenHost code{font-family:var(--mono);font-size:.86em;background:var(--panel-2);border:1px solid var(--line);
   border-radius:5px;padding:1px 5px;color:var(--accent-2)}
-#typoraHost pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+#zenHost pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;
   overflow-x:auto;margin:1em 0}
-#typoraHost pre code{background:none;border:0;padding:0;color:var(--text-2);font-size:12.5px;line-height:1.6}
-#typoraHost img{max-width:100%;border-radius:10px;margin:.6em 0}
-#typoraHost table{border-collapse:collapse;width:100%;margin:1.1em 0;font-size:15px}
-#typoraHost th,#typoraHost td{border:1px solid var(--line-2);padding:8px 12px;text-align:left}
-#typoraHost th{background:var(--panel-2);font-family:var(--ui);font-size:13px}
-#typoraHost hr{border:0;border-top:1px solid var(--line);margin:2em 0}
-#typoraHost hr.pagebreak{border-top:2px dashed var(--accent)}
-#typoraHost blockquote{border-left:3px solid var(--accent);padding:.2em 1.1em;color:var(--muted);margin:1em 0}
-#typoraSrc{
+#zenHost pre code{background:none;border:0;padding:0;color:var(--text-2);font-size:12.5px;line-height:1.6}
+#zenHost img{max-width:100%;border-radius:10px;margin:.6em 0}
+#zenHost table{border-collapse:collapse;width:100%;margin:1.1em 0;font-size:15px}
+#zenHost th,#zenHost td{border:1px solid var(--line-2);padding:8px 12px;text-align:left}
+#zenHost th{background:var(--panel-2);font-family:var(--ui);font-size:13px}
+#zenHost hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+#zenHost hr.pagebreak{border-top:2px dashed var(--accent)}
+#zenHost blockquote{border-left:3px solid var(--accent);padding:.2em 1.1em;color:var(--muted);margin:1em 0}
+#zenSrc{
   width:min(860px,100%);min-height:60vh;background:transparent;border:0;outline:none;resize:none;
   font-family:var(--mono);font-size:13.5px;line-height:1.75;color:var(--text-2);
 }
-.typora-bar{
+.zen-bar{
   display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;flex:none;background:var(--bg-2);
   border-bottom:1px solid var(--line);font-size:11.5px;color:var(--faint);
 }
@@ -739,7 +739,7 @@ html[data-mode="split"] #codePane{display:flex;flex:1 1 48%}
         <button type="button" data-mode="book" title="Book View — WYSIWYG (Ctrl+1)"><svg class="ic ic14"><use href="#i-eye"/></svg><span>Книга</span></button>
         <button type="button" data-mode="code" title="Code View — XHTML (Ctrl+2)"><svg class="ic ic14"><use href="#i-code"/></svg><span>Код</span></button>
         <button type="button" data-mode="split" title="Split View — код и книга рядом (Ctrl+3)"><svg class="ic ic14"><use href="#i-cols"/></svg><span>Split</span></button>
-        <button type="button" data-mode="typora" title="Typora — чистый лист + Markdown (Ctrl+4)"><svg class="ic ic14"><use href="#i-md"/></svg><span>Typora</span></button>
+        <button type="button" data-mode="zen" title="Zen — чистый лист + Markdown (Ctrl+4)"><svg class="ic ic14"><use href="#i-md"/></svg><span>Zen</span></button>
         <button type="button" data-mode="preview" title="Preview — постранично (Ctrl+5)"><svg class="ic ic14"><use href="#i-book"/></svg><span>Просмотр</span></button>
       </div>
       <button class="iconbtn" id="btnSidebar" title="Показать/скрыть боковую панель (Ctrl+B)"><svg class="ic"><use href="#i-panel"/></svg></button>
@@ -966,17 +966,17 @@ html[data-mode="split"] #codePane{display:flex;flex:1 1 48%}
           <div id="codeHost" style="flex:1;min-height:0;display:flex"></div>
         </div>
 
-        <!-- TYPORA -->
-        <div class="pane" id="typoraPane">
-          <div class="typora-bar">
+        <!-- ZEN -->
+        <div class="pane" id="zenPane">
+          <div class="zen-bar">
             <svg class="ic ic14"><use href="#i-md"/></svg>
-            <span id="typoraHint">Typora · WYSIWYG — <b>#</b> + пробел = заголовок, <b>-</b> + пробел = список, <b>**текст**</b> = жирный, <b>`код`</b>, <b>---</b> = разделитель</span>
+            <span id="zenHint">Zen · WYSIWYG — <b>#</b> + пробел = заголовок, <b>-</b> + пробел = список, <b>**текст**</b> = жирный, <b>`код`</b>, <b>---</b> = разделитель</span>
             <div class="spacer"></div>
-            <button class="btn sm ghost" id="btnTyporaSrc" title="Показать исходный Markdown (Ctrl+/)">Исходник MD</button>
+            <button class="btn sm ghost" id="btnZenSrc" title="Показать исходный Markdown (Ctrl+/)">Исходник MD</button>
           </div>
-          <div class="typora-scroll" id="typoraScroll">
-            <div id="typoraHost" class="book-host" contenteditable="true" spellcheck="true"></div>
-            <textarea id="typoraSrc" class="hidden" spellcheck="false" placeholder="# Заголовок&#10;&#10;Текст главы в Markdown…"></textarea>
+          <div class="zen-scroll" id="zenScroll">
+            <div id="zenHost" class="book-host" contenteditable="true" spellcheck="true"></div>
+            <textarea id="zenSrc" class="hidden" spellcheck="false" placeholder="# Заголовок&#10;&#10;Текст главы в Markdown…"></textarea>
           </div>
         </div>
 
@@ -1024,7 +1024,7 @@ html[data-mode="split"] #codePane{display:flex;flex:1 1 48%}
       <div class="m"><svg class="ic"><use href="#i-book"/></svg></div>
       <div>
         <h1>Sigil Web</h1>
-        <p>Редактор EPUB в одном HTML-файле · WYSIWYG · Markdown · Typora · работает офлайн</p>
+        <p>Редактор EPUB в одном HTML-файле · WYSIWYG · Markdown · Zen · работает офлайн</p>
       </div>
     </div>
 
@@ -1123,11 +1123,18 @@ function toast(msg,kind){
 const PREF_KEY="sigilweb.prefs.v2";
 const DEFAULT_PREFS={
   theme:"dark", fontSize:17, spell:true, autosave:true, autosaveSec:20,
-  epubVersion:3, typoraMarkers:true, sidebarWidth:288, sidebarTab:"files",
+  epubVersion:3, zenMarkers:true, sidebarWidth:288, sidebarTab:"files",
   wrapCode:false, tocLevels:"h1,h2,h3", indent:"  "
 };
 let prefs=Object.assign({},DEFAULT_PREFS);
-function loadPrefs(){try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||"{}");prefs=Object.assign({},DEFAULT_PREFS,p)}catch(e){prefs=Object.assign({},DEFAULT_PREFS)}}
+function loadPrefs(){
+  try{
+    const p=JSON.parse(localStorage.getItem(PREF_KEY)||"{}");
+    // миграция: режим Typora переименован в Zen — переносим старое имя настройки
+    if(p.zenMarkers===undefined&&p.typoraMarkers!==undefined){p.zenMarkers=p.typoraMarkers;delete p.typoraMarkers}
+    prefs=Object.assign({},DEFAULT_PREFS,p);
+  }catch(e){prefs=Object.assign({},DEFAULT_PREFS)}
+}
 function savePrefs(){try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs))}catch(e){}}
 function applyPrefs(){
   document.documentElement.dataset.theme=prefs.theme;
@@ -1135,7 +1142,7 @@ function applyPrefs(){
   document.documentElement.style.setProperty("--gut-w", prefs.wrapCode?"0px":"52px");
   $("#pageHost").style.fontSize=prefs.fontSize+"px";
   const sp=!!prefs.spell;
-  $("#pageHost").setAttribute("spellcheck",sp);$("#typoraHost").setAttribute("spellcheck",sp);
+  $("#pageHost").setAttribute("spellcheck",sp);$("#zenHost").setAttribute("spellcheck",sp);
   $("#stSpell").classList.toggle("dot-ok",sp);$("#btnSpell").classList.toggle("on",sp);
   $("#stVer").querySelector("b").textContent="EPUB "+prefs.epubVersion;
   document.documentElement.style.setProperty("--sb-w",(prefs.sidebarWidth||288)+"px");
@@ -1544,8 +1551,8 @@ function makeCodePane(host,opts={}){
 let book=null;
 let openTabs=[];
 let currentId=null;
-let mode="book";            // book | code | split | typora | preview
-let typoraSource=false;
+let mode="book";            // book | code | split | zen | preview
+let zenSource=false;
 const ui={treeOpen:new Set(["group:Текст"]),tocOpen:new Set(),lastEdited:"book",syncing:false,activePanel:"files",search:null,selBM:null};
 
 const TYPE_META={
@@ -1687,7 +1694,7 @@ function newBook(meta={}){
     xhtmlDoc("Глава 1",
 `<h1>Глава 1</h1>
 <p>Начните писать здесь. Это Book View — режим WYSIWYG, как в Sigil.</p>
-<p>Переключайтесь между режимами вверху: <b>Книга</b>, <b>Код</b>, <b>Split</b>, <b>Typora</b>, <b>Просмотр</b>. Панель слева содержит файлы, оглавление, стили, поиск, метаданные и клипы.</p>
+<p>Переключайтесь между режимами вверху: <b>Книга</b>, <b>Код</b>, <b>Split</b>, <b>Zen</b>, <b>Просмотр</b>. Панель слева содержит файлы, оглавление, стили, поиск, метаданные и клипы.</p>
 <h2>Полезные сочетания клавиш</h2>
 <ul>
 <li><b>Ctrl+T</b> — разбить главу в позиции курсора</li>
@@ -1793,11 +1800,11 @@ function scopeCss(css,host){
 function applyBookCss(){
   if(!book)return;
   const css=cssFiles().map(f=>f.content).join("\n\n/* --- */\n\n");
-  const hosts=["#pageHost","#typoraHost",".pg"];
+  const hosts=["#pageHost","#zenHost",".pg"];
   $("#bookStyle").textContent=hosts.map(h=>scopeCss(css,h)).join("\n");
   // нейтральные правила для «листа» книги, чтобы CSS книги не ломал контейнер
   $("#bookStyle2").textContent=`
-#pageHost,#typoraHost{position:static!important;float:none!important;display:block!important;
+#pageHost,#zenHost{position:static!important;float:none!important;display:block!important;
   width:auto;max-width:none;overflow:visible;min-height:0;height:auto}
 .pg{position:relative;overflow:hidden}
 `;
@@ -2394,7 +2401,7 @@ function gotoTocEntry(t){
 }
 function scrollToFragment(frag){
   if(!frag)return;
-  const host=mode==="typora"?$("#typoraHost"):$("#pageHost");
+  const host=mode==="zen"?$("#zenHost"):$("#pageHost");
   if(mode==="code"||mode==="split"){
     const f=currentFile();
     if(f){
@@ -2769,8 +2776,8 @@ function renderFileToPanes(f){
     ph.innerHTML=placeholderFor(f);
     ph.classList.add("readonly");
   }
-  // Typora
-  const th=$("#typoraHost"),ts=$("#typoraSrc");
+  // Zen
+  const th=$("#zenHost"),ts=$("#zenSrc");
   if(isX){
     th.setAttribute("contenteditable","true");
     th.innerHTML=resolveDisplay(extractBody(f.content),f);
@@ -2780,7 +2787,7 @@ function renderFileToPanes(f){
     th.setAttribute("contenteditable","false");th.innerHTML=placeholderFor(f);
     ts.value="";ts.disabled=true;
   }
-  applyTyporaSourceState();
+  applyZenSourceState();
   $("#bookPaneFile").textContent=f.href;
   $("#codePaneFile").textContent=f.href+" · "+(TYPE_META[f.type]||TYPE_META.misc).label;
   // CSS-панель, если открыт CSS
@@ -2790,14 +2797,14 @@ function renderFileToPanes(f){
   if(keepBM){const h=activeHost();if(h&&h.getAttribute("contenteditable")==="true")restoreSel(h,keepBM)}
   updateStatus();
 }
-function applyTyporaSourceState(){
-  $("#typoraHost").classList.toggle("hidden",typoraSource);
-  $("#typoraSrc").classList.toggle("hidden",!typoraSource);
-  $("#btnTyporaSrc").textContent=typoraSource?"WYSIWYG":"Исходник MD";
-  $("#btnTyporaSrc").classList.toggle("primary",typoraSource);
-  $("#typoraHint").innerHTML=typoraSource
-    ? "Typora · исходный Markdown — правьте разметку, переключитесь обратно кнопкой или <b>Ctrl+/</b>"
-    : 'Typora · WYSIWYG — <b>#</b> + пробел = заголовок, <b>-</b> + пробел = список, <b>**текст**</b> = жирный, <b>`код`</b>, <b>---</b> = разделитель';
+function applyZenSourceState(){
+  $("#zenHost").classList.toggle("hidden",zenSource);
+  $("#zenSrc").classList.toggle("hidden",!zenSource);
+  $("#btnZenSrc").textContent=zenSource?"WYSIWYG":"Исходник MD";
+  $("#btnZenSrc").classList.toggle("primary",zenSource);
+  $("#zenHint").innerHTML=zenSource
+    ? "Zen · исходный Markdown — правьте разметку, переключитесь обратно кнопкой или <b>Ctrl+/</b>"
+    : 'Zen · WYSIWYG — <b>#</b> + пробел = заголовок, <b>-</b> + пробел = список, <b>**текст**</b> = жирный, <b>`код`</b>, <b>---</b> = разделитель';
 }
 function openFile(id){
   if(!book)return;
@@ -2805,7 +2812,7 @@ function openFile(id){
   if(currentId!==id)commit();
   currentId=id;
   if(!openTabs.includes(id))openTabs.push(id);
-  ui.lastEdited=(mode==="code")?"code":(mode==="typora"?(typoraSource?"typoraSrc":"typora"):"book");
+  ui.lastEdited=(mode==="code")?"code":(mode==="zen"?(zenSource?"zenSrc":"zen"):"book");
   hideWelcome();
   renderFileToPanes(f);
   renderTabs();renderBrowser();renderToc();renderCssPanel();renderMetaPanel();updateStatus();
@@ -2843,9 +2850,9 @@ function updateStatus(){
   if(f&&f.type==="xhtml")cur=stripTags(extractBody(f.content)).trim().split(/\s+/).filter(Boolean).length;
   const total=countWords();
   $("#stWords").querySelector("b").textContent=`${cur} / ${total.toLocaleString("ru-RU")} слов`;
-  const MODE_LABEL={book:"Book View",code:"Code View",split:"Split View",typora:typoraSource?"Typora · Markdown":"Typora · WYSIWYG",preview:"Preview"};
+  const MODE_LABEL={book:"Book View",code:"Code View",split:"Split View",zen:zenSource?"Zen · Markdown":"Zen · WYSIWYG",preview:"Preview"};
   $("#stMode").querySelector("b").textContent=MODE_LABEL[mode]||mode;
-  $("#stMode").innerHTML=ic(mode==="code"||mode==="split"?"code":mode==="typora"?"md":mode==="preview"?"book":"eye","ic")+`<b>${MODE_LABEL[mode]}</b>`;
+  $("#stMode").innerHTML=ic(mode==="code"||mode==="split"?"code":mode==="zen"?"md":mode==="preview"?"book":"eye","ic")+`<b>${MODE_LABEL[mode]}</b>`;
   updateCaretPos();
 }
 function updateSaveState(){
@@ -2862,7 +2869,7 @@ function updateCaretPos(){
     $("#stPos").querySelector("b").textContent=lines.length+":"+lines[lines.length-1].length;
     return;
   }
-  const host=mode==="typora"?$("#typoraHost"):$("#pageHost");
+  const host=mode==="zen"?$("#zenHost"):$("#pageHost");
   const sel=window.getSelection();
   if(!sel||!sel.rangeCount||!host.contains(sel.anchorNode)){$("#stPos").querySelector("b").textContent="—";return}
   const r=sel.getRangeAt(0).cloneRange();
@@ -2877,7 +2884,7 @@ function syncBlockSel(){
   if(!sel||!sel.rangeCount)return;
   let n=sel.anchorNode;
   if(!n)return;
-  const host=mode==="typora"?$("#typoraHost"):$("#pageHost");
+  const host=mode==="zen"?$("#zenHost"):$("#pageHost");
   if(!host.contains(n))return;
   while(n&&n!==host&&!(n.nodeType===1&&/^(H[1-6]|P|BLOCKQUOTE|PRE|DIV|LI|TD|TH)$/.test(n.tagName)))n=n.parentNode;
   if(n&&n.nodeType===1){
@@ -2906,8 +2913,8 @@ function commit(){
     if(src==="code"&&(mode==="code"||mode==="split")){
       f.content=codePane.value;markDirtySoft();return;
     }
-    if(mode==="typora"&&src==="typoraSrc")html=mdToHtml($("#typoraSrc").value);
-    else if(mode==="typora")html=hostToStorage($("#typoraHost"),f);
+    if(mode==="zen"&&src==="zenSrc")html=mdToHtml($("#zenSrc").value);
+    else if(mode==="zen")html=hostToStorage($("#zenHost"),f);
     else if(mode==="book"||mode==="split"||mode==="preview")html=hostToStorage($("#pageHost"),f);
     if(html!=null){f.content=setBodyHtml(f.content,html);markDirtySoft()}
   }else if(isText(f)){
@@ -2922,13 +2929,13 @@ function markDirtySoft(){
   if(!dirtyScheduled){dirtyScheduled=true;setTimeout(()=>{dirtyScheduled=false;if(prefs.autoToc!==false)debouncedToc()},60)}
 }
 function setMode(m){
-  if(!["book","code","split","typora","preview"].includes(m))return;
+  if(!["book","code","split","zen","preview"].includes(m))return;
   commit();
   mode=m;
   document.documentElement.dataset.mode=m;
-  document.body.classList.toggle("typora-mode",m==="typora");
+  document.body.classList.toggle("zen-mode",m==="zen");
   $$("#modeSwitch button").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
-  ui.lastEdited=m==="code"?"code":m==="typora"?(typoraSource?"typoraSrc":"typora"):"book";
+  ui.lastEdited=m==="code"?"code":m==="zen"?(zenSource?"zenSrc":"zen"):"book";
   const f=currentFile();
   if(f){
     renderFileToPanes(f);
@@ -2939,20 +2946,20 @@ function setMode(m){
     if(!book)return;
     if(m==="code")codePane.focus();
     else if(m==="book"&&currentFile()&&currentFile().type==="xhtml")$("#pageHost").focus();
-    else if(m==="typora")(typoraSource?$("#typoraSrc"):$("#typoraHost")).focus();
+    else if(m==="zen")(zenSource?$("#zenSrc"):$("#zenHost")).focus();
   },10);
 }
-function toggleTyporaSource(){
+function toggleZenSource(){
   commit();
-  typoraSource=!typoraSource;
-  ui.lastEdited=typoraSource?"typoraSrc":"typora";
+  zenSource=!zenSource;
+  ui.lastEdited=zenSource?"zenSrc":"zen";
   const f=currentFile();
   if(f&&f.type==="xhtml"){
-    if(typoraSource)$("#typoraSrc").value=htmlToMd(extractBody(f.content));
-    else $("#typoraHost").innerHTML=resolveDisplay(extractBody(f.content),f);
+    if(zenSource)$("#zenSrc").value=htmlToMd(extractBody(f.content));
+    else $("#zenHost").innerHTML=resolveDisplay(extractBody(f.content),f);
   }
-  applyTyporaSourceState();updateStatus();
-  (typoraSource?$("#typoraSrc"):$("#typoraHost")).focus();
+  applyZenSourceState();updateStatus();
+  (zenSource?$("#zenSrc"):$("#zenHost")).focus();
 }
 /* ---- взаимная синхронизация Book ⇄ Code в Split ---- */
 const syncSplitFromBook=debounce(()=>{
@@ -3013,13 +3020,13 @@ function wireEditors(){
   ph.addEventListener("mouseup",()=>{updateCaretPos();syncBlockSel()});
   ph.addEventListener("focus",()=>{ui.lastEdited="book"});
   ph.addEventListener("paste",onPasteRich);
-  // Typora
-  const th=$("#typoraHost"),ts=$("#typoraSrc");
-  th.addEventListener("input",()=>{ui.lastEdited="typora";debouncedCommit()});
-  th.addEventListener("keydown",onTyporaKeydown);
+  // Zen
+  const th=$("#zenHost"),ts=$("#zenSrc");
+  th.addEventListener("input",()=>{ui.lastEdited="zen";debouncedCommit()});
+  th.addEventListener("keydown",onZenKeydown);
   th.addEventListener("keyup",updateCaretPos);
   th.addEventListener("paste",onPasteRich);
-  ts.addEventListener("input",()=>{ui.lastEdited="typoraSrc";debouncedCommit()});
+  ts.addEventListener("input",()=>{ui.lastEdited="zenSrc";debouncedCommit()});
   ts.addEventListener("keydown",e=>{
     if(e.key==="Tab"){e.preventDefault();insertAtCursor(ts,prefs.indent)}
   });
@@ -3081,7 +3088,7 @@ function tryExec(cmd,val){
 }
 const BLOCK_TAGS=new Set(["P","H1","H2","H3","H4","H5","H6","DIV","BLOCKQUOTE","PRE","LI","TD","TH","SECTION","ARTICLE","FIGCAPTION","ADDRESS"]);
 function activeHost(){
-  if(mode==="typora")return typoraSource?null:$("#typoraHost");
+  if(mode==="zen")return zenSource?null:$("#zenHost");
   return $("#pageHost");
 }
 /* ---- выделение: команды не должны его терять при фокусировке/перерисовке ---- */
@@ -3150,7 +3157,7 @@ function ensureWysiwyg(){
   if(!host||host.getAttribute("contenteditable")!=="true"){
     const f=currentFile();
     if(!f||f.type!=="xhtml"){toast("Команда доступна для XHTML-главы","warn");return null}
-    toast("Форматирование доступно в Book View, Split или Typora — переключитесь (Ctrl+1)","warn");
+    toast("Форматирование доступно в Book View, Split или Zen — переключитесь (Ctrl+1)","warn");
     return null;
   }
   return host;
@@ -3430,9 +3437,9 @@ function insertFootnote(){
 }
 
 /* ============================================================
-   18. TYPORA: MARKDOWN-ЯРЛЫКИ НА ЛЕТУ
+   18. ZEN: MARKDOWN-ЯРЛЫКИ НА ЛЕТУ
    ============================================================ */
-function typoraLinePrefix(){
+function zenLinePrefix(){
   const sel=window.getSelection();
   if(!sel.rangeCount)return null;
   const r=sel.getRangeAt(0);
@@ -3440,17 +3447,17 @@ function typoraLinePrefix(){
   if(n.nodeType!==3)return null;
   return {node:n,offset:r.startOffset,text:n.textContent.slice(0,r.startOffset)};
 }
-function typoraBlockOf(node){
+function zenBlockOf(node){
   let n=node.nodeType===3?node.parentNode:node;
-  while(n&&n!==$("#typoraHost")&&!BLOCK_TAGS.has(n.tagName))n=n.parentNode;
+  while(n&&n!==$("#zenHost")&&!BLOCK_TAGS.has(n.tagName))n=n.parentNode;
   return n;
 }
-function onTyporaKeydown(e){
+function onZenKeydown(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return;
-  const host=$("#typoraHost");
+  const host=$("#zenHost");
   // пробел после маркера → преобразовать блок
   if(e.key===" "){
-    const p=typoraLinePrefix();if(!p)return;
+    const p=zenLinePrefix();if(!p)return;
     const m=/^([ \t]*)(#{1,6}|[-*+]|\d+[.)]|>|```|\[[ xX]\])$/.exec(p.text);
     if(!m)return;
     e.preventDefault();
@@ -3473,7 +3480,7 @@ function onTyporaKeydown(e){
   }
   // --- *** ___ → горизонтальная линия / разрыв
   if(e.key==="Enter"&&!e.shiftKey){
-    const p=typoraLinePrefix();
+    const p=zenLinePrefix();
     if(p&&/^[ \t]*(-{3,}|\*{3,}|_{3,})$/.test(p.text)){
       e.preventDefault();
       const isBreak=p.text.trim().length>=5;
@@ -3482,7 +3489,7 @@ function onTyporaKeydown(e){
       return;
     }
     // пустой элемент списка → выйти из списка
-    const b=p?typoraBlockOf(p.node):null;
+    const b=p?zenBlockOf(p.node):null;
     if(b&&b.tagName==="LI"&&!(b.textContent||"").trim()){
       e.preventDefault();
       try{tryExec("outdent",null)}catch(err){}
@@ -3496,7 +3503,7 @@ function onTyporaKeydown(e){
   if(e.key==="Tab"){
     e.preventDefault();
     const sel=window.getSelection();
-    const b=sel.rangeCount?typoraBlockOf(sel.anchorNode):null;
+    const b=sel.rangeCount?zenBlockOf(sel.anchorNode):null;
     if(b&&(b.tagName==="LI"))tryExec(e.shiftKey?"outdent":"indent");
     else insertHtmlAtCursor(e.shiftKey?"":"&#160;&#160;&#160;&#160;");
     afterEdit();
@@ -3504,9 +3511,9 @@ function onTyporaKeydown(e){
   }
   if(e.key==="Backspace"){
     // удалить пустой блок-обёртку (blockquote/pre) одним нажатием
-    const p=typoraLinePrefix();
+    const p=zenLinePrefix();
     if(p&&p.text===""){
-      const b=typoraBlockOf(p.node);
+      const b=zenBlockOf(p.node);
       if(b&&(b.tagName==="BLOCKQUOTE"||b.tagName==="PRE")&&!(b.textContent||"").trim()){
         e.preventDefault();
         const par=b.parentNode,nxt=document.createElement("p");nxt.innerHTML="<br />";
@@ -3518,7 +3525,7 @@ function onTyporaKeydown(e){
     }
   }
 }
-function typoraMatchInline(upto){
+function zenMatchInline(upto){
   let m;
   if((m=/(\*\*|__)(\S(?:[\s\S]*?\S)?)\1$/.exec(upto)))return {tag:"strong",text:m[2],len:m[0].length};
   if((m=/~~(\S(?:[\s\S]*?\S)?)~~$/.exec(upto)))return {tag:"s",text:m[1],len:m[0].length};
@@ -3526,13 +3533,13 @@ function typoraMatchInline(upto){
   if((m=/(^|[^\w*])\*(\S(?:[\s\S]*?\S)?)\*$/.exec(upto)))return {tag:"em",text:m[2],len:m[1].length+m[2].length+2};
   return null;
 }
-function typoraInlineFormat(){
-  if(!prefs.typoraMarkers)return;
+function zenInlineFormat(){
+  if(!prefs.zenMarkers)return;
   const sel=window.getSelection();if(!sel.rangeCount)return;
   const r=sel.getRangeAt(0),n=r.startContainer;
-  if(n.nodeType!==3||!$("#typoraHost").contains(n))return;
+  if(n.nodeType!==3||!$("#zenHost").contains(n))return;
   const upto=n.textContent.slice(0,r.startOffset);
-  const hit=typoraMatchInline(upto);
+  const hit=zenMatchInline(upto);
   if(!hit)return;
   const start=r.startOffset-hit.len;
   if(start<0)return;
@@ -3543,7 +3550,7 @@ function typoraInlineFormat(){
   sel.removeAllRanges();sel.addRange(nr);
   afterEdit();
 }
-function onPasteTypora(e){
+function onPasteZen(e){
   const dt=e.clipboardData;if(!dt)return;
   if(dt.getData("text/html"))return; // обработает onPasteRich
   const text=dt.getData("text/plain");
@@ -3826,7 +3833,7 @@ const BUILTIN_CLIPS=[
 function addClipFromSelection(){
   const host=activeHost();
   const sel=window.getSelection();
-  if(!host||!sel||sel.isCollapsed||!host.contains(sel.anchorNode))return toast("Выделите фрагмент в Book View или Typora","warn");
+  if(!host||!sel||sel.isCollapsed||!host.contains(sel.anchorNode))return toast("Выделите фрагмент в Book View или Zen","warn");
   const html=sel.getRangeAt(0).cloneContents();
   const tmp=document.createElement("div");tmp.appendChild(html);
   const snippet=stripRootWrapper(nodeToXhtml(tmp));
@@ -4526,7 +4533,7 @@ function openPrefs(){
     </div>
     <div class="fgrid" style="margin-top:11px">
       <label class="chk"><input type="checkbox" id="pfAutosave" ${prefs.autosave?"checked":""}>Автосохранение проекта</label>
-      <label class="chk"><input type="checkbox" id="pfMarkers" ${prefs.typoraMarkers?"checked":""}>Markdown-ярлыки в Typora</label>
+      <label class="chk"><input type="checkbox" id="pfMarkers" ${prefs.zenMarkers?"checked":""}>Markdown-ярлыки в Zen</label>
       <label class="chk"><input type="checkbox" id="pfSpell" ${prefs.spell?"checked":""}>Проверка орфографии</label>
       <label class="chk"><input type="checkbox" id="pfWrap" ${prefs.wrapCode?"checked":""}>Перенос строк в Code View</label>
     </div>
@@ -4544,7 +4551,7 @@ function openPrefs(){
       prefs.autosaveSec=clamp(parseInt($("#pfAuto").value,10)||20,5,600);
       prefs.indent=$("#pfIndent").value;
       prefs.autosave=$("#pfAutosave").checked;
-      prefs.typoraMarkers=$("#pfMarkers").checked;
+      prefs.zenMarkers=$("#pfMarkers").checked;
       prefs.spell=$("#pfSpell").checked;
       prefs.wrapCode=$("#pfWrap").checked;
       savePrefs();applyPrefs();
@@ -4726,10 +4733,10 @@ view:[
   {label:"Book View (WYSIWYG)",icon:"eye",key:"Ctrl+1",fn:()=>setMode("book")},
   {label:"Code View",icon:"code",key:"Ctrl+2",fn:()=>setMode("code")},
   {label:"Split View",icon:"cols",key:"Ctrl+3",fn:()=>setMode("split")},
-  {label:"Typora",icon:"md",key:"Ctrl+4",fn:()=>setMode("typora")},
+  {label:"Zen",icon:"md",key:"Ctrl+4",fn:()=>setMode("zen")},
   {label:"Preview (постранично)",icon:"book",key:"Ctrl+5",fn:()=>{setMode("preview");renderPreview()}},
   "hr",
-  {label:"Исходный Markdown ⇄ WYSIWYG",icon:"md",key:"Ctrl+/",fn:toggleTyporaSource},
+  {label:"Исходный Markdown ⇄ WYSIWYG",icon:"md",key:"Ctrl+/",fn:toggleZenSource},
   "hr",
   {label:"Боковая панель",icon:"panel",key:"Ctrl+B",fn:toggleSidebar},
   {label:"Тёмная / светлая тема",icon:"moon",fn:toggleTheme},
@@ -4895,10 +4902,10 @@ function showShortcuts(){
   const rows=[
     ["Файл",[["Ctrl+N","Новая книга"],["Ctrl+O","Открыть EPUB"],["Ctrl+S","Сохранить проект в браузере"],["Ctrl+E","Экспорт в EPUB (диалог)"],["Ctrl+Shift+E","Сохранить EPUB как…"],["Ctrl+Shift+N","Новая глава"],["Ctrl+Shift+M","Метаданные книги"]]],
     ["Правка",[["Ctrl+Z / Ctrl+Y","Отменить / повторить"],["Ctrl+F","Найти"],["Ctrl+H","Найти и заменить"],["Ctrl+G","Найти далее"],["Ctrl+K","Вставить ссылку"],["Ctrl+Shift+V","Вставить только текст"],["Ctrl+Shift+K","Очистить форматирование"],["Ctrl+Shift+F","Сноска"],["Ctrl+Shift+X","Термин указателя"]]],
-    ["Вид и режимы",[["Ctrl+1 … Ctrl+5","Book / Code / Split / Typora / Preview"],["Ctrl+B","Боковая панель"],["Ctrl+/","Typora: исходный Markdown ⇄ WYSIWYG"],["Ctrl++ / Ctrl+-","Размер текста книги"],["Alt+W","Закрыть вкладку"],["Alt+← / Alt+→","Предыдущая / следующая глава"],["F1","Эта справка"],["F7","Проверка книги"]]],
+    ["Вид и режимы",[["Ctrl+1 … Ctrl+5","Book / Code / Split / Zen / Preview"],["Ctrl+B","Боковая панель"],["Ctrl+/","Zen: исходный Markdown ⇄ WYSIWYG"],["Ctrl++ / Ctrl+-","Размер текста книги"],["Alt+W","Закрыть вкладку"],["Alt+← / Alt+→","Предыдущая / следующая глава"],["F1","Эта справка"],["F7","Проверка книги"]]],
     ["Форматирование",[["Ctrl+B / I / U","Жирный / курсив / подчёркнутый"],["Ctrl+Alt+1…6","Заголовки H1–H6"],["Ctrl+Alt+0","Обычный абзац"],["Ctrl+Enter","Разрыв страницы"],["Ctrl+Shift+P","Форматировать HTML"]]],
     ["Страницы",[["Ctrl+Alt+S","Разбить главу в позиции курсора"],["Ctrl+Alt+M","Объединить со следующей"],["Ctrl+Shift+T","Пересобрать оглавление"]]],
-    ["Typora",[["# + пробел","Заголовок H1 (## — H2, …)"],["- или * + пробел","Маркированный список"],["1. + пробел","Нумерованный список"],["> + пробел","Цитата"],["``` + пробел","Блок кода"],["--- + Enter","Разрыв страницы"],["**текст**","Жирный (преобразуется сразу)"],["*текст* / `код` / ~~зачёрк~~","Курсив / код / зачёркнутый"],["Tab в списке","Вложить элемент"]]]
+    ["Zen",[["# + пробел","Заголовок H1 (## — H2, …)"],["- или * + пробел","Маркированный список"],["1. + пробел","Нумерованный список"],["> + пробел","Цитата"],["``` + пробел","Блок кода"],["--- + Enter","Разрыв страницы"],["**текст**","Жирный (преобразуется сразу)"],["*текст* / `код` / ~~зачёрк~~","Курсив / код / зачёркнутый"],["Tab в списке","Вложить элемент"]]]
   ];
   openModal("Горячие клавиши","menu",
     `<table class="ktable">${rows.map(([sec,list])=>
@@ -4906,6 +4913,9 @@ function showShortcuts(){
       list.map(([k,d])=>`<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(d)}</td></tr>`).join("")).join("")}</table>`,
     [{label:"Закрыть"}],true);
 }
+const TRADEMARK_NOTE="Режим Zen реализует поведение, популяризованное редактором Typora (Markdown-ярлыки «на лету»). "+
+  "Проект Sigil Web не связан с Typora и не одобрен им. Typora — товарный знак Abner Lee; Sigil — проект сообщества Sigil-Ebook. "+
+  "Все названия принадлежат их правообладателям и упомянуты только для описания сходства поведения.";
 function showSigilParity(){
   const yes='<span style="color:var(--ok);font-weight:700">реализовано</span>';
   const part='<span style="color:var(--warn);font-weight:700">частично</span>';
@@ -4947,7 +4957,7 @@ function showSigilParity(){
       ["Внешний редактор",no,"браузер не может запускать программы"],
       ["Интерактивная проверка орфографии",part,"используется встроенный механизм браузера (spellcheck), без словарей hunspell"]]],
     ["Дополнительно (нет в Sigil)",[
-      ["Режим Typora",yes,"чистый лист, Markdown-ярлыки на лету, исходник MD по Ctrl+/"],
+      ["Режим Zen",yes,"чистый лист, Markdown-ярлыки на лету, исходник MD по Ctrl+/ — поведение в духе Typora"],
       ["Импорт Markdown",yes,"несколько файлов, front matter, H1 → главы"],
       ["Подсветка синтаксиса CSS в панели стилей",yes,""],
       ["Живое применение CSS книги к редактору",yes,"стили изолированы и не ломают интерфейс"],
@@ -4958,7 +4968,8 @@ function showSigilParity(){
     `<table class="ktable">${rows.map(([sec,list])=>
       `<tr class="sec"><td colspan="2">${esc(sec)}</td></tr>`+
       list.map(([n,s,d])=>`<tr><td><b>${esc(n)}</b><br><span style="color:var(--faint);font-size:11.5px">${d?esc(d):""}</span></td><td style="width:120px;text-align:right">${s}</td></tr>`).join("")
-    ).join("")}</table>`,[{label:"Закрыть"}],true);
+    ).join("")}</table>
+    <p class="hint" style="margin-top:12px;color:var(--faint)">${esc(TRADEMARK_NOTE)}</p>`,[{label:"Закрыть"}],true);
 }
 function showGuide(){
   openModal("Режимы работы","info",`
@@ -4966,10 +4977,11 @@ function showGuide(){
       <div class="vitem ok">${ic("eye","i")}<span><b>Book View</b> — страница книги как в Sigil. Правьте текст мышью, применяйте стили из тулбара и панели «Стили». CSS книги применяется к листу изолированно.</span></div>
       <div class="vitem ok">${ic("code","i")}<span><b>Code View</b> — XHTML целиком: подсветка тегов, атрибутов, строк и комментариев, вертикальные номера строк, Tab для отступов, Enter сохраняет отступ.</span></div>
       <div class="vitem ok">${ic("cols","i")}<span><b>Split View</b> — код и страница рядом. Правка в любой половине мгновенно обновляет вторую.</span></div>
-      <div class="vitem ok">${ic("md","i")}<span><b>Typora</b> — пишете как в Markdown, а видите готовую вёрстку. Ярлыки срабатывают при вводе, <kbd>Ctrl+/</kbd> показывает исходную разметку, вставка Markdown-текста автоматически преобразуется.</span></div>
+      <div class="vitem ok">${ic("md","i")}<span><b>Zen</b> — пишете как в Markdown, а видите готовую вёрстку. Ярлыки срабатывают при вводе, <kbd>Ctrl+/</kbd> показывает исходную разметку, вставка Markdown-текста автоматически преобразуется.</span></div>
       <div class="vitem ok">${ic("book","i")}<span><b>Preview</b> — книга целиком, разбитая на страницы реальной высоты, как на читалке.</span></div>
     </div>
-    <p class="hint">Панель слева: <b>Файлы</b> (дерево книги, правый клик — действия), <b>Оглавление</b>, <b>Стили</b> (редактор CSS + список классов), <b>Поиск</b>, <b>Мета</b>, <b>Клипы</b>. Границу панели можно перетаскивать.</p>`,
+    <p class="hint">Панель слева: <b>Файлы</b> (дерево книги, правый клик — действия), <b>Оглавление</b>, <b>Стили</b> (редактор CSS + список классов), <b>Поиск</b>, <b>Мета</b>, <b>Клипы</b>. Границу панели можно перетаскивать.</p>
+    <p class="hint" style="margin-top:10px;color:var(--faint)">${esc(TRADEMARK_NOTE)}</p>`,
     [{label:"Закрыть"}],true);
 }
 function showAbout(){
@@ -4979,8 +4991,9 @@ function showAbout(){
       <div style="font-size:19px;font-weight:750;letter-spacing:-.3px">Sigil Web</div>
       <div style="color:var(--muted);font-size:12.5px;margin-top:3px">EPUB-редактор в одном HTML-файле · версия 2.0</div>
     </div>
-    <p style="line-height:1.7;font-size:13px">Полностью автономный редактор электронных книг: Book View, Code View, Split View, Typora, Preview, Book Browser, Book Navigator, метаданные, стили, клипы, указатель, поиск и замена, разбиение страниц, импорт Markdown, открытие и экспорт EPUB 2/3.</p>
-    <p style="line-height:1.7;font-size:13px;color:var(--muted)">Никаких зависимостей: ни Node.js, ни сборки, ни интернета. ZIP-архив EPUB собирается и разбирается внутри браузера (STORE + DEFLATE через DecompressionStream). Проекты хранятся в localStorage и не покидают ваш компьютер.</p>`,
+    <p style="line-height:1.7;font-size:13px">Полностью автономный редактор электронных книг: Book View, Code View, Split View, Zen, Preview, Book Browser, Book Navigator, метаданные, стили, клипы, указатель, поиск и замена, разбиение страниц, импорт Markdown, открытие и экспорт EPUB 2/3.</p>
+    <p style="line-height:1.7;font-size:13px;color:var(--muted)">Никаких зависимостей: ни Node.js, ни сборки, ни интернета. ZIP-архив EPUB собирается и разбирается внутри браузера (STORE + DEFLATE через DecompressionStream). Проекты хранятся в localStorage и не покидают ваш компьютер.</p>
+    <p style="line-height:1.65;font-size:11.5px;color:var(--faint);margin-top:12px">${esc(TRADEMARK_NOTE)}</p>`,
     [{label:"Закрыть"}]);
 }
 
@@ -5086,7 +5099,7 @@ function bindEvents(){
   $("#btnSidebar").addEventListener("click",toggleSidebar);
   $("#btnSave").addEventListener("click",()=>saveProject(false));
   $("#btnExport").addEventListener("click",exportDialog);
-  $("#btnTyporaSrc").addEventListener("click",toggleTyporaSource);
+  $("#btnZenSrc").addEventListener("click",toggleZenSource);
   $("#btnSpell").addEventListener("click",toggleSpell);
   $("#wPrefs").addEventListener("click",openPrefs);
   // тулбар
@@ -5194,12 +5207,12 @@ function bindEvents(){
   });
   $("#stSpell").addEventListener("click",toggleSpell);
   $("#stMode").addEventListener("click",()=>{
-    const order=["book","code","split","typora","preview"];
+    const order=["book","code","split","zen","preview"];
     setMode(order[(order.indexOf(mode)+1)%order.length]);
   });
   // контекстное меню редактора
   $("#pageHost").addEventListener("contextmenu",editorCtx);
-  $("#typoraHost").addEventListener("contextmenu",editorCtx);
+  $("#zenHost").addEventListener("contextmenu",editorCtx);
   // drag & drop файлов
   let dragDepth=0;
   window.addEventListener("dragenter",e=>{e.preventDefault();dragDepth++});
@@ -5286,7 +5299,7 @@ function onKeydown(e){
   const shift=e.shiftKey,alt=e.altKey;
   // нативная отмена/повтор в textarea работают лучше наших команд — не перехватываем
   const ae=document.activeElement;
-  const nativeUndo=ae&&(ae.classList.contains("cta")||ae.id==="typoraSrc");
+  const nativeUndo=ae&&(ae.classList.contains("cta")||ae.id==="zenSrc");
   if(nativeUndo&&(k==="z"||k==="y")&&!shift)return;
   if(nativeUndo&&k==="z"&&shift)return;
   const hit=(cond,fn)=>{if(cond){e.preventDefault();try{fn()}catch(err){console.error(err);toast("Ошибка: "+err.message,"err")}return true}return false};
@@ -5299,9 +5312,9 @@ function onKeydown(e){
   if(hit(k==="1"&&!shift&&!alt,()=>setMode("book")))return;
   if(hit(k==="2"&&!shift&&!alt,()=>setMode("code")))return;
   if(hit(k==="3"&&!shift&&!alt,()=>setMode("split")))return;
-  if(hit(k==="4"&&!shift&&!alt,()=>setMode("typora")))return;
+  if(hit(k==="4"&&!shift&&!alt,()=>setMode("zen")))return;
   if(hit(k==="5"&&!shift&&!alt,()=>{setMode("preview");renderPreview()}))return;
-  if(hit(k==="/"||k===",",toggleTyporaSource))return;
+  if(hit(k==="/"||k===",",toggleZenSource))return;
   if(hit(k==="f"&&!shift,()=>{activatePanel("find");$("#searchInput").select()}))return;
   if(hit(k==="h"&&!shift,()=>{activatePanel("find");$("#replaceInput").select()}))return;
   if(hit(k==="g"&&!shift,()=>CMDS.find&&doSearchNext()))return;
@@ -5359,7 +5372,7 @@ function loadSample(){
 <li><b>Book View</b> — страница книги, как её увидит читатель. Здесь правят текст мышью.</li>
 <li><b>Code View</b> — XHTML с подсветкой синтаксиса и вертикальными номерами строк.</li>
 <li><b>Split View</b> — код и страница рядом; правка в одной половине мгновенно отражается во второй.</li>
-<li><b>Typora</b> — пишете Markdown-ярлыками, видите готовую вёрстку.</li>
+<li><b>Zen</b> — пишете Markdown-ярлыками, видите готовую вёрстку.</li>
 <li><b>Preview</b> — вся книга, разбитая на страницы реальной высоты.</li>
 </ul>
 <h2>Панели слева</h2>
@@ -5401,8 +5414,8 @@ function loadSample(){
 <hr class="pagebreak" />
 <h2>После разрыва страницы</h2>
 <p>Этот текст начинается на новой странице — в Preview видно настоящую постраничную разбивку.</p>`},
-   {t:"Режим Typora",h:`<h1>Режим Typora</h1>
-<p>Typora-режим — чистый лист без панелей. Вы печатаете Markdown, а редактор тут же превращает его в вёрстку.</p>
+   {t:"Режим Zen",h:`<h1>Режим Zen</h1>
+<p>Zen-режим — чистый лист без панелей. Вы печатаете Markdown, а редактор тут же превращает его в вёрстку.</p>
 <h2>Ярлыки</h2>
 <ul>
 <li><code>#</code> + пробел — заголовок первого уровня, <code>##</code> — второго и так далее;</li>
