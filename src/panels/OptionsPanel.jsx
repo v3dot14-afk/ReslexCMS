@@ -53,6 +53,7 @@ export default function OptionsPanel() {
               <div><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate · <kbd>Del</kbd> delete</div>
               <div>Double-click text on the stage to edit it inline</div>
               <div>Drag components from the left onto the stage</div>
+              <div><kbd>Alt</kbd>+click a menu link to open that page</div>
             </div>
           </div>
         </div>

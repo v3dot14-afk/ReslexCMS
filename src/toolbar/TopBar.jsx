@@ -350,6 +350,7 @@ export default function TopBar() {
 
   const helpItems = [
     { label: 'Keyboard shortcuts', icon: 'bi-keyboard', onClick: () => openDialog('shortcuts') },
+    { label: 'Release notes', icon: 'bi-journal-text', onClick: () => openDialog('releaseNotes') },
     { label: 'About Reslex Studio', icon: 'bi-info-circle', onClick: () => openDialog('about') },
   ];
 

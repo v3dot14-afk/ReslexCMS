@@ -836,6 +836,13 @@ select.form-select {
 .pages-pick-row.is-on .pages-pick-check { color: var(--accent); }
 .pages-pick-actions { display: flex; align-items: center; gap: 8px; justify-content: space-between; margin-top: 14px; }
 
+.release-head { display: flex; align-items: baseline; gap: 9px; margin-bottom: 6px; }
+.release-version {
+  font: 600 10.5px/1.6 ui-monospace, monospace; background: var(--accent-soft);
+  color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 6px;
+}
+.release-title { font-weight: 600; font-size: 12.5px; }
+
 .check-row {
   display: flex; gap: 10px; align-items: flex-start; padding: 9px 4px; cursor: pointer;
   border-bottom: 1px solid var(--border-soft); font-size: 12.5px;

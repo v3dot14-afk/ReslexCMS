@@ -124,6 +124,7 @@ export function Dialogs() {
     case 'pageSettings': return <PageSettingsDialog pageId={props.pageId} onClose={close} />;
     case 'addToLibrary': return <AddToLibraryDialog id={props.id} onClose={close} />;
     case 'shortcuts': return <ShortcutsDialog onClose={close} />;
+    case 'releaseNotes': return <ReleaseNotesDialog onClose={close} />;
     case 'about': return <AboutDialog onClose={close} />;
     case 'cms': return <CmsDialog collectionId={props.collectionId} onClose={close} />;
     case 'addImage': return <AddImageDialog onClose={close} />;
@@ -531,6 +532,8 @@ function ShortcutsDialog({ onClose }) {
     ['Double-click text', 'Edit text inline'],
     ['Enter (while editing)', 'Commit text edit'],
     ['Ctrl+Enter (in code)', 'Apply code changes'],
+    ['Alt+click a link', 'Open the linked page'],
+    ['Ctrl+Click / Shift+Click', 'Multi-select elements'],
   ];
   return (
     <Modal title="Keyboard shortcuts" onClose={onClose} width={480}>
@@ -551,14 +554,48 @@ function AboutDialog({ onClose }) {
       <div className="about-box">
         <div className="brand-logo about-logo">R</div>
         <h4 className="mb-1">Reslex Studio</h4>
-        <div className="text-secondary small mb-3">Online visual builder for Bootstrap 5 websites — an analog of Bootstrap Studio.</div>
+        <div className="text-secondary small mb-3">Visual builder for Bootstrap 5 websites — an analog of Bootstrap Studio, runs locally in your browser.</div>
         <ul className="small text-secondary ps-3 mb-0">
           <li>Drag &amp; drop stage with live Bootstrap rendering</li>
           <li>Component &amp; block library, layers, pages, themes</li>
           <li>Visual style editor with responsive breakpoints</li>
           <li>Built-in CMS with loops and content binding</li>
           <li>HTML / CSS / JS editors and one-click export</li>
+          <li>55 multi-page designs, smart guides, works offline</li>
         </ul>
+      </div>
+    </Modal>
+  );
+}
+
+function ReleaseNotesDialog({ onClose }) {
+  const notes = [
+    ['1.0.0', 'Desktop release — runs locally from a folder, no account, works offline', [
+      'Smart guides while dragging elements and blocks',
+      '55 multi-page designs with a page picker and working menus',
+      'Alt+click a menu link to switch pages in the editor; preview follows links',
+    ]],
+    ['0.9.0', 'Starter catalog and content tooling', [
+      '55 designs across 12 categories, 28 themes, 57 Google Fonts',
+      'CMS collections with loops and field binding',
+      'Linked components, CSS files per page, find & replace, multi-select',
+    ]],
+  ];
+  return (
+    <Modal title="Release notes" onClose={onClose} width={520}>
+      {notes.map(([version, title, items]) => (
+        <div key={version} className="release-block">
+          <div className="release-head">
+            <span className="release-version">v{version}</span>
+            <span className="release-title">{title}</span>
+          </div>
+          <ul className="small text-secondary ps-3 mb-4">
+            {items.map((t) => <li key={t}>{t}</li>)}
+          </ul>
+        </div>
+      ))}
+      <div className="small text-secondary">
+        Runs from a local folder — see README.txt in the release for launch and backup notes.
       </div>
     </Modal>
   );

@@ -11,6 +11,9 @@
     "test:browser": "node scripts/browser-check.mjs",
     "test:export": "node scripts/export-test.mjs",
     "test:pages": "vite-node scripts/pages-check.mjs",
+    "start": "node scripts/serve.mjs",
+    "release": "vite build && node scripts/build-release.mjs",
+    "release:check": "vite-node scripts/release-check.mjs",
     "lint": "eslint ."
   },
   "repository": {
