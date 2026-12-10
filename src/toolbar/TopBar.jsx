@@ -372,6 +372,7 @@ export default function TopBar() {
     { label: 'Reset zoom', icon: 'bi-exclamation-diamond', onClick: () => setUi({ zoom: 1 }) },
     { sep: true },
     { label: 'Book panel (EPUB)', icon: 'bi-book', checked: st.ui.leftOpen && st.ui.leftBottomTab === 'book', onClick: () => setUi({ leftOpen: true, leftBottomTab: 'book' }) },
+    { label: 'Outline & pointers', icon: 'bi-list-nested', checked: st.ui.leftOpen && st.ui.leftBottomTab === 'outline', onClick: () => setUi({ leftOpen: true, leftBottomTab: 'outline' }) },
     { sep: true },
     { label: 'Light interface', icon: 'bi-sun', checked: st.ui.uiTheme === 'light', onClick: () => setUiTheme('light') },
     { label: 'Dark interface', icon: 'bi-moon-stars', checked: st.ui.uiTheme !== 'light', onClick: () => setUiTheme('dark') },

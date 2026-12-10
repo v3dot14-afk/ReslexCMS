@@ -806,14 +806,27 @@ select.form-select {
 /* the code box must be allowed to shrink, otherwise it grows past the panel
    and the panel (not the code) ends up scrolling */
 .code-box { flex: 1 1 auto; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+/* the code itself fills the box; the apply strip is pinned to its bottom */
+.code-pre, .code-ta { bottom: 33px; }
+.code-box > .code-apply { position: absolute; left: 0; right: 0; bottom: 0; }
+/* one surface: the highlighted <pre> shows through a transparent textarea, so
+   syntax colours never disappear while the caret is in the code */
 .code-pre, .code-ta {
-  flex: 1; margin: 0; padding: 10px 14px; font-family: var(--mono); font-size: 12.5px;
-  line-height: 1.55; overflow: auto; white-space: pre; tab-size: 2;
-  background: var(--code-bg); color: var(--code-text); border: 0; outline: none; min-height: 0;
+  position: absolute; inset: 0; margin: 0; padding: 10px 14px;
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.55;
+  overflow: auto; white-space: pre; tab-size: 2;
+  background: var(--code-bg); color: var(--code-text); border: 0; outline: none;
+  min-height: 0; z-index: 1;
 }
-.code-ta { resize: none; caret-color: var(--accent); }
+.code-ta {
+  resize: none; color: transparent; caret-color: var(--code-text);
+  background: transparent; z-index: 2; user-select: text;
+}
+.code-ta::selection { background: rgba(79, 140, 255, .32); color: transparent; }
+/* the apply strip must stay clickable above the transparent textarea */
+.code-apply { position: relative; z-index: 3; }
 /* soft wrap: long lines fold instead of forcing a horizontal scroll */
-.is-wrap .code-pre, .is-wrap .code-ta { white-space: pre-wrap; overflow-wrap: anywhere; }
+.is-wrap .code-pre, .is-wrap .code-ta { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; }
 .editor-panel > .resizer { position: relative; top: -4px; }
 /* apply hint sits in its own strip under the code — it must never cover the code */
 .code-apply {
@@ -1201,3 +1214,56 @@ body.resizing-y * { cursor: row-resize !important; }
 }
 .export-opt.is-on { border-color: var(--accent); background: var(--accent-soft); }
 .export-opt input { margin-top: 2px; }
+
+/* ------------------------------------------------------------ outline panel */
+.outline-panel { background: var(--bg1); }
+.outline-head {
+  display: flex; gap: 6px; align-items: center; padding: 7px 8px;
+  border-bottom: 1px solid var(--border); flex: 0 0 auto;
+}
+.outline-switch { flex: 0 0 auto; }
+.outline-switch button { display: flex; align-items: center; gap: 4px; font-size: 11px; padding: 4px 7px; }
+.outline-search { flex: 1; min-width: 0; font-size: 11.5px; height: 26px; }
+.outline-list { display: grid; gap: 1px; padding: 4px; }
+.outline-row {
+  display: flex; align-items: center; gap: 6px; width: 100%; text-align: left;
+  background: none; border: 0; border-radius: 5px; padding: 4px 8px; cursor: pointer;
+  color: var(--text); font-size: 12px;
+}
+.outline-row:hover { background: var(--bg3); }
+.outline-row.is-selected { background: var(--accent-soft); color: var(--accent); }
+.outline-tag {
+  font: 600 9.5px/1 var(--mono); text-transform: uppercase; color: var(--text-faint);
+  background: var(--bg3); border-radius: 3px; padding: 2px 4px; flex: 0 0 auto;
+}
+.outline-tag.h1 { color: var(--accent); }
+.outline-tag.h2 { color: var(--green); }
+.outline-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.outline-row.lvl-1 .outline-text { font-weight: 600; }
+.outline-book { border-top: 1px solid var(--border-soft); margin-top: 6px; padding-top: 6px; }
+.outline-section-title {
+  font-size: 10px; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--text-faint); padding: 2px 10px 6px;
+}
+.outline-row.book-chapter.is-current { background: var(--accent-soft); }
+.outline-num { font: 500 10px/1 var(--mono); color: var(--text-faint); }
+.outline-facts {
+  display: flex; flex-wrap: wrap; gap: 10px; padding: 8px 10px;
+  font-size: 11px; color: var(--text-dim); border-bottom: 1px solid var(--border-soft);
+}
+.outline-facts b { color: var(--text); }
+.outline-facts .is-bad b { color: var(--red); }
+.pointer-row { display: flex; align-items: center; gap: 2px; border-radius: 5px; }
+.pointer-row:hover { background: var(--bg3); }
+.pointer-row.is-bad .pointer-main i, .pointer-row.is-bad .pointer-id { color: var(--red); }
+.pointer-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px;
+  background: none; border: 0; text-align: left; padding: 5px 8px; cursor: pointer; color: inherit;
+}
+.pointer-main i { color: var(--text-faint); font-size: 12px; flex: 0 0 auto; }
+.pointer-label { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+.pointer-id {
+  font: 10.5px/1.3 var(--mono); color: var(--text-dim); background: var(--bg2);
+  border-radius: 3px; padding: 1px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pointer-go { padding: 2px 5px; flex: 0 0 auto; }

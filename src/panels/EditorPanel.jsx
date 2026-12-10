@@ -15,7 +15,7 @@ function activePageOf(st) {
 
 /** Editor that swaps between highlighted <pre> and a raw <textarea>. */
 function CodeBox({ value, lang, readOnly, onChange, onApply, findOpen, onFindClose }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(false);  // textarea focused (caret visible)
   const taRef = useRef(null);
   const preRef = useRef(null);
   const [draft, setDraft] = useState(value);
@@ -132,50 +132,55 @@ function CodeBox({ value, lang, readOnly, onChange, onApply, findOpen, onFindClo
     </div>
   ) : null;
 
-  if (readOnly) {
-    return (
-      <>
-        {findBar}
-        <div className="code-box">
-          <pre className="code-pre" ref={preRef} dangerouslySetInnerHTML={{ __html: highlight(value, lang) + '\n' }} />
-        </div>
-      </>
-    );
-  }
+  // One surface for reading and typing: the highlighted <pre> stays on screen
+  // underneath a transparent textarea, so colours never disappear while typing.
+  const syncScroll = (e) => {
+    const el = e.currentTarget;
+    const pre = preRef.current;
+    if (pre) {
+      pre.scrollTop = el.scrollTop;
+      pre.scrollLeft = el.scrollLeft;
+    }
+  };
 
   return (
     <>
       {findBar}
       <div className="code-box">
-        {!editing && (
-          <pre
-            className="code-pre"
-            onClick={() => { setEditing(true); requestAnimationFrame(() => { taRef.current?.focus(); }); }}
-            dangerouslySetInnerHTML={{ __html: highlighted + '\n' }}
-          />
-        )}
-        {editing && (
+        <pre
+          className="code-pre"
+          ref={preRef}
+          aria-hidden="true"
+          onClick={() => { if (!readOnly) { taRef.current?.focus(); } }}
+          dangerouslySetInnerHTML={{ __html: (editing ? highlighted : highlight(value, lang)) + '\n' }}
+        />
+        {!readOnly && (
           <textarea
             ref={taRef}
-            className="code-ta"
+            className={`code-ta ${editing ? 'is-editing' : ''}`}
             value={draft}
             spellCheck={false}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={() => { setEditing(false); if (draft !== value) onChange(draft); }}
+            onChange={(e) => { setDraft(e.target.value); if (!editing) setEditing(true); }}
+            onScroll={syncScroll}
+            onFocus={() => setEditing(true)}
+            onBlur={() => {
+              setEditing(false);
+              if (draft !== value) onChange(draft);
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Tab') {
                 e.preventDefault();
                 const ta = e.currentTarget;
-                const { selectionStart: s, selectionEnd: en } = ta;
-                const next = draft.slice(0, s) + '  ' + draft.slice(en);
+                const { selectionStart: s2, selectionEnd: en } = ta;
+                const next = draft.slice(0, s2) + '  ' + draft.slice(en);
                 setDraft(next);
-                requestAnimationFrame(() => { ta.selectionStart = ta.selectionEnd = s + 2; });
+                requestAnimationFrame(() => { ta.selectionStart = ta.selectionEnd = s2 + 2; });
               }
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault();
-                setEditing(false);
-                if (draft !== value) onChange(draft);
+                e.currentTarget.blur();
               }
+              if (e.key === 'Escape') e.currentTarget.blur();
               e.stopPropagation();
             }}
           />

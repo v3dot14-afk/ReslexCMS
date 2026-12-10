@@ -14,6 +14,7 @@ import OptionsPanel from './panels/OptionsPanel.jsx';
 import StylePanel from './panels/StylePanel.jsx';
 import EditorPanel from './panels/EditorPanel.jsx';
 import BookPanel from './panels/BookPanel.jsx';
+import OutlinePanel from './panels/OutlinePanel.jsx';
 import { ContextMenu, Toasts, Dialogs, PreviewModal } from './ui/Overlays.jsx';
 import { warmAssets } from './render.js';
 import { Resizer } from './ui/Resizer.jsx';
@@ -154,10 +155,15 @@ export default function App() {
                 onClick={() => setUi({ leftBottomTab: 'book' })} title="Book (EPUB)">
                 <i className="bi bi-book"></i><span>Book</span>
               </button>
+              <button className={ui.leftBottomTab === 'outline' ? 'is-active' : ''}
+                onClick={() => setUi({ leftBottomTab: 'outline' })} title="Outline & pointers (оглавление и указатели)">
+                <i className="bi bi-list-nested"></i><span>Outline</span>
+              </button>
             </div>
             <div className="left-bottom">
               {ui.leftBottomTab === 'overview' ? <OverviewPanel />
                 : ui.leftBottomTab === 'book' ? <BookPanel />
+                : ui.leftBottomTab === 'outline' ? <OutlinePanel />
                 : <DesignPanel />}
             </div>
           </div>

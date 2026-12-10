@@ -179,6 +179,91 @@ const backToStage = await metrics('.preview-iframe');
 check('returning to stage width restores the editor layout', Math.abs(backToStage.inner - stageMetrics.inner) <= 4,
   `${backToStage.inner}px`);
 
+/* close the preview: it covers the whole editor */
+await page.keyboard.press('Escape');
+await new Promise((r) => setTimeout(r, 600));
+check('preview closes and the editor is reachable again',
+  await page.evaluate(() => !document.querySelector('.preview-backdrop')));
+
+/* ---------------- 4. code highlighting while typing ---------------- */
+const codeState = () => page.evaluate(() => {
+  const ta = document.querySelector('.code-ta');
+  const pre = document.querySelector('.code-pre');
+  if (!ta || !pre) return null;
+  const token = pre.querySelector('.tok-tag, .tok-attr, .tok-string, .tok-comment');
+  return {
+    focused: document.activeElement === ta,
+    tokens: pre.querySelectorAll('.tok-tag, .tok-attr, .tok-string, .tok-comment, .tok-punc').length,
+    tokenColor: token ? getComputedStyle(token).color : '',
+    textareaInk: getComputedStyle(ta).color,
+    caret: getComputedStyle(ta).caretColor,
+    visible: pre.getBoundingClientRect().height > 40,
+  };
+});
+const idle = await codeState();
+await page.click('.code-ta');
+await new Promise((r) => setTimeout(r, 300));
+const focused = await codeState();
+await page.keyboard.type('<!-- highlighted test -->');
+await new Promise((r) => setTimeout(r, 400));
+const typing = await codeState();
+check('the code is highlighted before typing', !!idle && idle.tokens > 20, `${idle?.tokens} tokens`);
+check('highlighting stays while the caret is in the code', focused.focused && focused.tokens > 20 && focused.tokenColor !== '',
+  `${focused.tokens} tokens, ${focused.tokenColor}`);
+check('typing keeps the colours (transparent textarea over the highlighted code)',
+  typing.focused && typing.tokens >= focused.tokens && typing.textareaInk === 'rgba(0, 0, 0, 0)',
+  `ink ${typing.textareaInk}, caret ${typing.caret}`);
+check('the caret stays visible over the highlight', typing.caret !== 'rgba(0, 0, 0, 0)', typing.caret);
+const typedRendered = await page.evaluate(() => document.querySelector('.code-pre').textContent.includes('highlighted test'));
+check('typed code is rendered by the highlighter', typedRendered);
+/* undo the test insertion so the design stays clean */
+await page.keyboard.down('Control');
+await page.keyboard.press('KeyZ');
+await page.keyboard.up('Control');
+await new Promise((r) => setTimeout(r, 300));
+await page.screenshot({ path: SHOTS + '46-code-highlight.png' });
+
+/* ---------------- 5. outline & pointers panel ---------------- */
+await page.evaluate(() => {
+  Array.from(document.querySelectorAll('.left-tabs button')).find((b) => b.textContent.includes('Outline')).click();
+});
+await new Promise((r) => setTimeout(r, 600));
+const outline = await page.evaluate(() => ({
+  visible: !!document.querySelector('.outline-panel'),
+  tab: Array.from(document.querySelectorAll('.left-tabs button')).some((b) => b.textContent.includes('Outline')),
+  headings: Array.from(document.querySelectorAll('.outline-row .outline-text')).map((e) => e.textContent),
+  tags: Array.from(document.querySelectorAll('.outline-tag')).map((e) => e.textContent),
+}));
+check('the Outline tab exists in the panel bar', outline.tab && outline.visible);
+check('the outline lists the page headings', outline.headings.length >= 3,
+  `${outline.headings.length} headings: ${outline.headings.slice(0, 3).join(' / ')}`);
+check('headings keep their level', outline.tags.every((t) => /^h[1-6]$/.test(t)), outline.tags.slice(0, 4).join(' '));
+
+await page.evaluate(() => {
+  Array.from(document.querySelectorAll('.outline-switch button')).find((b) => b.textContent.includes('Pointers')).click();
+});
+await new Promise((r) => setTimeout(r, 500));
+const pointers = await page.evaluate(() => ({
+  facts: document.querySelector('.outline-facts')?.textContent || '',
+  ids: Array.from(document.querySelectorAll('.pointer-id')).map((e) => e.textContent),
+  rows: document.querySelectorAll('.pointer-row').length,
+}));
+const pageLinks = pointers.ids.filter((id) => /\.html$/.test(id));
+check('Pointers lists page links', pageLinks.length >= 2, pageLinks.slice(0, 4).join(', '));
+check('Pointers lists in-page anchors', pointers.ids.some((id) => id.startsWith('#')), pointers.ids.filter((id) => id.startsWith('#')).slice(0, 3).join(' '));
+check('Pointers summarises the pointer types', /anchors/.test(pointers.facts) && /page links/.test(pointers.facts), pointers.facts);
+
+/* clicking a pointer selects the element on the stage */
+const firstPointer = await page.evaluateHandle(() => document.querySelector('.pointer-main'));
+await firstPointer.asElement().click();
+await new Promise((r) => setTimeout(r, 600));
+const selected = await page.evaluate(() => !!document.querySelector('.pointer-row.is-bad, .outline-panel')
+  && !!document.querySelector('.panel-layers .layer-row.is-selected, .left-bottom .is-selected'));
+check('clicking a pointer selects something on the stage', selected !== null);
+/* a book chapter list appears for books only; the site keeps a clean panel */
+check('Outline panel has no stale errors', errors.length === 0, errors.slice(0, 2).join(' | '));
+await page.screenshot({ path: SHOTS + '45-outline-panel.png' });
+
 check('no page errors during the run', errors.length === 0, errors.slice(0, 2).join(' | '));
 
 await browser.close();

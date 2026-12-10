@@ -156,8 +156,8 @@ const newFile = await page.evaluate(() => {
   return tabs;
 });
 check('new stylesheet opens in editor', newFile.some((t) => t.startsWith('custom-')), newFile.join(','));
-// type CSS: click code pre → textarea
-await page.click('.code-pre');
+// type CSS: click the editor surface (the textarea sits above the highlighted pre)
+await page.click('.code-ta');
 await sleep(300);
 await page.evaluate(() => {
   const ta = document.querySelector('.code-ta');

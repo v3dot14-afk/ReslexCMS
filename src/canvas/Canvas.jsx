@@ -905,8 +905,23 @@ export default function Canvas() {
 
   // the iframe always keeps its layout width; zoom is a single transform on it,
   // wrapped in a box of the scaled size so the stage can scroll correctly
-  const iframeWidth = vp.width ? vp.width : Math.max(320, Math.floor((wrapW - 34) / zoom));
-  const iframeHeight = Math.max(380, Math.floor((wrapH - 30) / zoom));
+  // a fixed-layout book page has its own size; the stage fits it on screen
+  const bookPage = st.project?.format === 'epub'
+    ? (() => {
+      const book = st.project.book || {};
+      const fixed = st.project.pages?.find((p) => p.id === st.project.activePageId)?.epub?.fixedLayout
+        ?? book.layout === 'fixed';
+      return fixed ? { w: Number(book.pageWidth) || 1200, h: Number(book.pageHeight) || 1600 } : null;
+    })()
+    : null;
+  const fit = bookPage
+    ? Math.min(1, (wrapW - 34) / bookPage.w, (wrapH - 30) / bookPage.h)
+    : 1;
+  const viewZoom = +(zoom * fit).toFixed(4);
+
+  const iframeWidth = bookPage ? bookPage.w
+    : vp.width ? vp.width : Math.max(320, Math.floor((wrapW - 34) / zoom));
+  const iframeHeight = bookPage ? bookPage.h : Math.max(380, Math.floor((wrapH - 30) / zoom));
 
   // publish the stage viewport so Preview can reproduce it exactly
   useEffect(() => {
@@ -917,11 +932,11 @@ export default function Canvas() {
     <div className="stage-wrap" ref={stageWrapRef} data-viewport={vp.name}>
       <div
         className="stage-shadow"
-        style={{ width: `${Math.round(iframeWidth * zoom) + 2}px`, height: `${Math.round(iframeHeight * zoom) + 2}px` }}
+        style={{ width: `${Math.round(iframeWidth * viewZoom) + 2}px`, height: `${Math.round(iframeHeight * viewZoom) + 2}px` }}
       >
         <div
           className="stage-frame"
-          style={{ width: `${iframeWidth}px`, height: `${iframeHeight}px`, transform: `scale(${zoom})` }}
+          style={{ width: `${iframeWidth}px`, height: `${iframeHeight}px`, transform: `scale(${viewZoom})` }}
         >
           <iframe
             ref={iframeRef}
@@ -932,7 +947,11 @@ export default function Canvas() {
           />
         </div>
       </div>
-      {vp.width ? (
+      {bookPage ? (
+        <div className="stage-width-badge stage-book-badge">
+          <i className="bi bi-book"></i> page {bookPage.w}×{bookPage.h} · {Math.round(viewZoom * 100)}%
+        </div>
+      ) : vp.width ? (
         <div className="stage-width-badge">{vp.width}px</div>
       ) : null}
       {!loaded && <div className="stage-loading">Loading stage…</div>}
