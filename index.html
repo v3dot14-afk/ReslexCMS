@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reslex Desktop Publishing — EPUB-редактор</title>
+<meta name="application-name" content="Reslex Desktop Publishing">
+<meta name="theme-color" content="#0d1015">
+<!-- Монограмма Reslex: один data-URL, внешний файл и сеть не нужны -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237aa2f7'/%3E%3Cstop offset='1' stop-color='%23bb9af7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='47' font-family='Helvetica,Arial,sans-serif' font-size='42' font-weight='700' fill='%23ffffff' text-anchor='middle'%3ER%3C/text%3E%3C/svg%3E">
 <style id="bookStyle"></style>
 <style id="bookStyle2"></style>
 <style id="printPageCss"></style>
@@ -717,6 +721,12 @@ body.printing #printHost{
   #printHost{display:block!important}
 }
 
+#wSite.wsite{margin:6px 0 0;font-size:12.5px}
+#wSite.wsite a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-line)}
+#wSite.wsite a:hover{border-bottom-color:var(--accent)}
+.about-site{margin-top:9px;font-size:12.5px}
+.about-site a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-line)}
+
 #bookStyle,#bookStyle2{display:block}
 @media (max-width:1080px){
   :root{--sb-w:300px}
@@ -814,7 +824,7 @@ body.printing #printHost{
 <symbol id="i-mergecell" viewBox="0 0 16 16"><rect x="1.8" y="2.6" width="12.4" height="10.8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.8 8h12.4M8 8v5.4" stroke="currentColor" stroke-width="1.1"/><path d="M5.4 5.2h5.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
 <symbol id="i-borders" viewBox="0 0 16 16"><rect x="2.2" y="2.6" width="11.6" height="10.8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.2 6.2h11.6M2.2 9.8h11.6M6 2.6v10.8M10.2 2.6v10.8" stroke="currentColor" stroke-width=".9" opacity=".75"/></symbol>
 <symbol id="i-fill" viewBox="0 0 16 16"><path d="M6.4 2.1 12.9 8.6 8.3 13.2 1.8 6.7z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M4.6 3.9 11.1 10.4" stroke="currentColor" stroke-width="1.1"/><path d="M13.4 11.2c.9 1.3 1.4 2.2 1.4 2.8a1.4 1.4 0 0 1-2.8 0c0-.6.5-1.5 1.4-2.8z" fill="currentColor"/></symbol>
-<symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V3h10v5"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><rect x="7" y="14" width="10" height="7" rx="1"/><path d="M17.2 11h.01"/></symbol>
+<symbol id="i-reslex" viewBox="0 0 24 24"><text x="12" y="18.2" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="700" fill="currentColor">R</text></symbol><symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V3h10v5"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><rect x="7" y="14" width="10" height="7" rx="1"/><path d="M17.2 11h.01"/></symbol>
 <symbol id="i-archive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8.5"/><path d="M10 12.5h4"/></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z"/></symbol><symbol id="i-spell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 3.4-9L10 17M4.3 14.2h4.6"/><path d="m13 17 3.2-9 3.3 9M14.3 14.2h4.4"/><path d="M12 20.5h10"/></symbol>
 </svg>
@@ -823,7 +833,7 @@ body.printing #printHost{
   <!-- ================= TITLEBAR ================= -->
   <header id="titlebar">
     <div class="brand">
-      <div class="mark"><svg class="ic"><use href="#i-book"/></svg></div>
+      <div class="mark"><svg class="ic"><use href="#i-reslex"/></svg></div>
       <div>
         <div class="nm">Reslex Desktop Publishing</div>
         <div class="sub">EPUB Editor</div>
@@ -1136,10 +1146,11 @@ body.printing #printHost{
 <div id="welcome">
   <div class="wcard">
     <div class="wlogo">
-      <div class="m"><svg class="ic"><use href="#i-book"/></svg></div>
+      <div class="m"><svg class="ic"><use href="#i-reslex"/></svg></div>
       <div>
         <h1>Reslex Desktop Publishing</h1>
         <p>Редактор EPUB в одном HTML-файле · WYSIWYG · Markdown · Zen · работает офлайн</p>
+        <p id="wSite" class="wsite" hidden></p>
       </div>
     </div>
 
@@ -2657,6 +2668,12 @@ function offlineDoc(title,cssHref,bodyHtml,map,selfHref,extraHead){
     (extraHead||"")+"</head>\n<body>\n"+bodyHtml+"\n</body>\n</html>\n";
 }
 
+/* Подпись генератора в экспортируемых архивах: имя редактора и, если задан, сайт */
+function generatorMeta(){
+  const who="Reslex Desktop Publishing"+(SITE_URL?" · "+SITE_URL:"");
+  return '<meta name="GENERATOR" content="'+esc(who)+'">\n';
+}
+
 /* ---------- Экспорт проекта CHM ----------
    Формат .chm — это скомпилированный бинарный контейнер Microsoft (ITSF/ITSP + LZX).
    Собрать его внутри одного HTML-файла без внешних инструментов невозможно, поэтому
@@ -2681,8 +2698,7 @@ function chmTopics(o){
     const body=offlineLinks(resolveLinks(extractBody(f.content),f),f.href,map);
     const path=map[f.href];
     return {file:f,title:topicTitle(f),path:map[f.href],
-      doc:offlineDoc(topicTitle(f),cssHref,body,map,f.href,
-        '<meta name="GENERATOR" content="Reslex Desktop Publishing">\n')};
+      doc:offlineDoc(topicTitle(f),cssHref,body,map,f.href,generatorMeta())};
   });
 }
 /* ссылки на изображения/файлы внутри тела главы приводим к путям архива */
@@ -2733,7 +2749,7 @@ function hhcTree(topics,o){
     body=topics.map(tp=>item(tp.title,tp.path)).join("");
   }
   return '<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">\n'+
-    '<HTML>\n<HEAD>\n<meta name="GENERATOR" content="Reslex Desktop Publishing">\n</HEAD>\n<BODY>\n'+
+    '<HTML>\n<HEAD>\n'+generatorMeta()+'</HEAD>\n<BODY>\n'+
     '<OBJECT type="text/site properties">\n'+
     '  <param name="Window Styles" value="0x800025">\n'+
     '  <param name="Image Type" value="Folder">\n'+
@@ -2760,7 +2776,7 @@ function hhkIndex(topics){
       '          <param name="Local" value="'+esc(p)+'">\n'+
       '          </OBJECT>\n').join("");
   return '<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">\n'+
-    '<HTML>\n<HEAD>\n<meta name="GENERATOR" content="Reslex Desktop Publishing">\n</HEAD>\n<BODY>\n'+
+    '<HTML>\n<HEAD>\n'+generatorMeta()+'</HEAD>\n<BODY>\n'+
     '<UL>\n'+rows+'</UL>\n</BODY>\n</HTML>\n';
 }
 function hhpProject(name,topics,o){
@@ -2883,7 +2899,7 @@ function buildHelpIndex(o){
   const title=esc(book.meta.title||t("Без названия"));
   return '<!DOCTYPE html>\n<html lang="'+esc(book.meta.language||"ru")+'">\n<head>\n'+
 '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n'+
-'<title>'+title+'</title>\n<meta name="GENERATOR" content="Reslex Desktop Publishing">\n'+
+'<title>'+title+'</title>\n'+generatorMeta()+
 '<style>\n'+
 ':root{--ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif}\n'+
 '*{box-sizing:border-box}\n'+
@@ -5876,6 +5892,15 @@ function showShortcuts(){
       list.map(([k,d])=>`<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(d)}</td></tr>`).join("")).join("")}</table>`,
     [{label:"Закрыть"}],true);
 }
+/* Сайт Reslex: подставляется в «О программе», на экран приветствия, в
+   <meta name="GENERATOR"> экспортируемых CHM/HTML-архивов и в издателя демо-книги.
+   Пока значения пустые, ссылки нигде не показываются — приложение остаётся автономным. */
+const SITE_NAME="";
+const SITE_URL="";
+const siteLine=cls=>SITE_URL
+  ? '<div class="'+cls+'"><a href="'+esc(SITE_URL)+'" target="_blank" rel="noopener noreferrer">'+esc(SITE_NAME||SITE_URL)+"</a></div>"
+  : "";
+
 const TRADEMARK_NOTE="Режим Zen реализует поведение, популяризованное редактором Typora (Markdown-ярлыки «на лету»). "+
   "Reslex Desktop Publishing не связан с Typora и не одобрен им. Typora — товарный знак Abner Lee. "+
   "Названия сторонних продуктов принадлежат их правообладателям и упомянуты только для описания сходства поведения.";
@@ -5961,12 +5986,13 @@ function showGuide(){
 function showAbout(){
   openModal("О программе","star",`
     <div style="text-align:center;padding:6px 0 14px">
-      <div style="width:52px;height:52px;margin:0 auto 10px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(140deg,var(--accent),var(--accent-2))">${ic("book","ic20")}</div>
+      <div style="width:52px;height:52px;margin:0 auto 10px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(140deg,var(--accent),var(--accent-2))">${ic("reslex","ic20")}</div>
       <div style="font-size:19px;font-weight:750;letter-spacing:-.3px">Reslex Desktop Publishing</div>
       <div style="color:var(--muted);font-size:12.5px;margin-top:3px">EPUB-редактор в одном HTML-файле · версия 2.0</div>
     </div>
     <p style="line-height:1.7;font-size:13px">Полностью автономный редактор электронных книг: Book View, Code View, Split View, Zen, Preview, Book Browser, Book Navigator, метаданные, стили, клипы, указатель, поиск и замена, разбиение страниц, импорт Markdown, открытие и экспорт EPUB 2/3.</p>
     <p style="line-height:1.7;font-size:13px;color:var(--muted)">Никаких зависимостей: ни Node.js, ни сборки, ни интернета. ZIP-архив EPUB собирается и разбирается внутри браузера (STORE + DEFLATE через DecompressionStream). Проекты хранятся в localStorage и не покидают ваш компьютер.</p>
+    ${siteLine("about-site")}
     <p style="line-height:1.65;font-size:11.5px;color:var(--faint);margin-top:12px">${esc(TRADEMARK_NOTE)}</p>`,
     [{label:"Закрыть"}]);
 }
@@ -6362,6 +6388,7 @@ window.addEventListener("keydown",onKeydown);
   window.addEventListener("beforeunload",()=>{try{commit();if(book&&prefs.autosave)saveProject(true)}catch(e){}});
   window.addEventListener("resize",debounce(()=>{applyPageLayout();if(mode==="preview")renderPreview()},260));
   // печать браузера (Ctrl+P) тоже должна отдавать вёрстку книги, а не интерфейс
+  if(SITE_URL){const ws=$("#wSite");if(ws){ws.hidden=false;ws.innerHTML='<a href="'+esc(SITE_URL)+'" target="_blank" rel="noopener noreferrer">'+esc(SITE_NAME||SITE_URL)+"</a>"}}
   window.addEventListener("beforeprint",onBeforePrint);
   window.addEventListener("afterprint",onAfterPrint);
   // обновление состояния кнопок формата
@@ -6595,10 +6622,10 @@ function loadSample(){
   const en=LANG==="en";
   newBook(en?{title:"The Reslex Desktop Publishing Guide",creator:"ReslexCMS",
     description:"A demonstration book: shows every editor feature — styles, classes, footnotes, tables, index, page splitting.",
-    language:"en",publisher:"ReslexCMS",subject:"Documentation"}
+    language:"en",publisher:(SITE_NAME||"ReslexCMS"),subject:"Documentation"}
    :{title:"Путеводитель по Reslex Desktop Publishing",creator:"ReslexCMS",
     description:"Демонстрационная книга: показывает все возможности редактора — стили, классы, сноски, таблицы, указатель, разбиение страниц.",
-    language:"ru",publisher:"ReslexCMS",subject:"Документация"});
+    language:"ru",publisher:(SITE_NAME||"ReslexCMS"),subject:"Документация"});
   book.files=book.files.filter(f=>f.type!=="xhtml");
   openTabs=[];currentId=null;
   const css="Styles/main.css";
