@@ -9,7 +9,7 @@ import { findNode, serializeNode, uid } from '../model.js';
 import { TEMPLATES } from '../data/templates.js';
 import { applyTemplate } from '../toolbar/TopBar.jsx';
 import { buildDocument } from '../render.js';
-import { exportDesign, saveProjectFile, openAllPages, exportEpub } from '../export.js';
+import { exportDesign, saveProjectFile, openAllPages } from '../export.js';
 import { FIELD_TYPES, makeCollection, makeItem, mdToHtml } from '../cms.js';
 import { addImageByUrl } from '../panels/media.js';
 import { VIEWPORTS, THEMES } from '../data/styleData.js';
@@ -235,9 +235,18 @@ function TemplatesDialog({ onClose }) {
   const [picked, setPicked] = useState(null);   // template being configured
   const [chosen, setChosen] = useState(null);   // Set of slugs
   const cats = ['All', ...Array.from(new Set(TEMPLATES.map((t) => t.category)))];
+  const needle = q.trim().toLowerCase();
+  const shownName = (tpl) => t(`tpl.${tpl.key}.name`);
+  const shownDesc = (tpl) => t(`tpl.${tpl.key}.desc`);
+  // search the copy the user actually sees (and the English original, so an
+  // English-speaking user typing “blog” still finds «Блог»)
   const list = TEMPLATES.filter((tpl) =>
     (cat === 'All' || tpl.category === cat) &&
-    (tpl.name.toLowerCase().includes(q.toLowerCase()) || tpl.description.toLowerCase().includes(q.toLowerCase()))
+    (!needle
+      || shownName(tpl).toLowerCase().includes(needle)
+      || tpl.name.toLowerCase().includes(needle)
+      || shownDesc(tpl).toLowerCase().includes(needle)
+      || tpl.category.toLowerCase().includes(needle))
   );
 
   const choose = (tpl) => {
@@ -265,15 +274,15 @@ function TemplatesDialog({ onClose }) {
 
   if (picked) {
     return (
-      <Modal title={`${picked.name} — ${t('dlg.pages')}`} onClose={onClose} width={720}>
+      <Modal title={`${t(`tpl.${picked.key}.name`)} — ${t('dlg.pickPages')}`} onClose={onClose} width={720}>
         <div className="pages-pick">
           <div className="pages-pick-preview">
             <TemplateThumb tpl={picked} page={picked.pages[0]} />
             <div className="pages-pick-meta">
-              <div className="pages-pick-cat">{picked.category}</div>
-              <div className="pages-pick-desc">{picked.description}</div>
+              <div className="pages-pick-cat">{t(`cat.${picked.category}`)}</div>
+              <div className="pages-pick-desc">{t(`tpl.${picked.key}.desc`)}</div>
               <div className="pages-pick-facts">
-                <span><i className="bi bi-file-earmark-text"></i> {picked.pages.length} {t('dlg.pages')}</span>
+                <span><i className="bi bi-file-earmark-text"></i> {t.tn('dlg.pageCount', picked.pages.length)}</span>
                 <span><i className="bi bi-palette"></i> {THEMES.find((t) => t.key === picked.theme)?.name || picked.theme}</span>
                 {picked.font ? <span><i className="bi bi-fonts"></i> {picked.font}</span> : null}
               </div>
@@ -310,9 +319,7 @@ function TemplatesDialog({ onClose }) {
         <div className="pages-pick-actions">
           <button className="btn-mini" onClick={() => setPicked(null)}><i className="bi bi-arrow-left"></i> {t('ok.back')}</button>
           <button className="btn btn-primary btn-sm" onClick={create} disabled={!count}>
-            <i className="bi bi-file-earmark-plus"></i> {picked.format === 'epub'
-              ? t('dlg.createBook', { count })
-              : t('dlg.createSite', { count })}
+            <i className="bi bi-file-earmark-plus"></i> {t('dlg.create', { count })}
           </button>
         </div>
       </Modal>
@@ -320,11 +327,13 @@ function TemplatesDialog({ onClose }) {
   }
 
   return (
-    <Modal title="New Design" onClose={onClose} width={860}>
+    <Modal title={t('dlg.newTitle')} onClose={onClose} width={860}>
       <div className="tpl-toolbar">
         <div className="tpl-cats">
           {cats.map((c) => (
-            <button key={c} className={cat === c ? 'is-active' : ''} onClick={() => setCat(c)}>{c}</button>
+            <button key={c} className={cat === c ? 'is-active' : ''} onClick={() => setCat(c)}>
+              {c === 'All' ? t('dlg.catAll') : t(`cat.${c}`)}
+            </button>
           ))}
         </div>
         <input className="form-control form-control-sm" placeholder={t('dlg.filterTemplates')} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -333,9 +342,9 @@ function TemplatesDialog({ onClose }) {
         {list.map((tpl) => (
           <button key={tpl.key} className="tpl-card" onClick={() => choose(tpl)}>
             <TemplateThumb tpl={tpl} page={tpl.pages[0]} />
-            <div className="tpl-name">{tpl.name}</div>
-            <div className="tpl-desc">{tpl.description}</div>
-            <div className="tpl-pages">{tpl.pages.length} {t('dlg.pages')}</div>
+            <div className="tpl-name">{t(`tpl.${tpl.key}.name`)}</div>
+            <div className="tpl-desc">{t(`tpl.${tpl.key}.desc`)}</div>
+            <div className="tpl-pages">{t.tn('dlg.pageCount', tpl.pages.length)}</div>
           </button>
         ))}
         {!list.length && <div className="panel-empty">{t('dlg.noTemplates')}</div>}
@@ -354,7 +363,6 @@ function ExportDialog({ onClose }) {
   const [assets, setAssets] = useState('single');   // single | split
   const [withImages, setWithImages] = useState(true);
   const st = useStore();
-  const isBook = st.project.format === 'epub';
   const siteUrl = (st.project.settings?.websiteUrl || '').replace(/\/+$/, '');
   const setSiteUrl = (v) => commit('Settings', (d) => {
     d.settings = d.settings || {};
@@ -362,7 +370,7 @@ function ExportDialog({ onClose }) {
   }, { coalesce: 'site-url' });
   return (
     <Modal
-      title={isBook ? t('dlg.exportBook') : t('dlg.exportSite')}
+      title={t('dlg.exportSite')}
       onClose={onClose}
       width={520}
       footer={
@@ -427,16 +435,9 @@ function ExportDialog({ onClose }) {
         </div>
       )}
       <div className="export-alt">
-        {isBook && (
-          <button className="btn-ghost w-100 mb-2" onClick={() => { onClose(); exportEpub(); }}>
-            <i className="bi bi-book"></i> {t('dlg.exportEpub')}
-          </button>
-        )}
-        {!isBook && (
-          <button className="btn-ghost w-100 mb-2" onClick={() => { onClose(); openAllPages(); }}>
-            <i className="bi bi-window-stack"></i> {t('dlg.openAllPages')}
-          </button>
-        )}
+        <button className="btn-ghost w-100 mb-2" onClick={() => { onClose(); openAllPages(); }}>
+          <i className="bi bi-window-stack"></i> {t('dlg.openAllPages')}
+        </button>
         <button className="btn-ghost w-100" onClick={() => { onClose(); saveProjectFile(); }}>
           <i className="bi bi-save"></i> {t('dlg.saveProject')}
         </button>
@@ -676,34 +677,28 @@ function AboutDialog({ onClose }) {
 }
 
 function ReleaseNotesDialog({ onClose }) {
+  const t = useT();
+  // notes live in the dictionary: a hardcoded English block was the last screen
+  // that stayed English when the interface was switched to Russian
   const notes = [
-    ['1.0.0', 'Desktop release — runs locally from a folder, no account, works offline', [
-      'Smart guides while dragging elements and blocks',
-      '55 multi-page designs with a page picker and working menus',
-      'Alt+click a menu link to switch pages in the editor; preview follows links',
-    ]],
-    ['0.9.0', 'Starter catalog and content tooling', [
-      '55 designs across 12 categories, 28 themes, 57 Google Fonts',
-      'CMS collections with loops and field binding',
-      'Linked components, CSS files per page, find & replace, multi-select',
-    ]],
+    ['1.1.0', ['rel.110.title', 'rel.110.a', 'rel.110.b', 'rel.110.c']],
+    ['1.0.0', ['rel.100.title', 'rel.100.a', 'rel.100.b']],
+    ['0.9.0', ['rel.090.title', 'rel.090.a', 'rel.090.b']],
   ];
   return (
-    <Modal title="Release notes" onClose={onClose} width={520}>
-      {notes.map(([version, title, items]) => (
+    <Modal title={t('top.releaseNotes')} onClose={onClose} width={520}>
+      {notes.map(([version, [title, ...items]]) => (
         <div key={version} className="release-block">
           <div className="release-head">
             <span className="release-version">v{version}</span>
-            <span className="release-title">{title}</span>
+            <span className="release-title">{t(title)}</span>
           </div>
           <ul className="small text-secondary ps-3 mb-4">
-            {items.map((t) => <li key={t}>{t}</li>)}
+            {items.map((key) => <li key={key}>{t(key)}</li>)}
           </ul>
         </div>
       ))}
-      <div className="small text-secondary">
-        Runs from a local folder — see README.txt in the release for launch and backup notes.
-      </div>
+      <div className="small text-secondary">{t('rel.local')}</div>
     </Modal>
   );
 }

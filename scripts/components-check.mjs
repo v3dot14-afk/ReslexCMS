@@ -242,20 +242,26 @@ check('inserted markup reaches the stage', Object.values(stageHas).filter(Boolea
 await page.keyboard.down('Control'); await page.keyboard.press('KeyN'); await page.keyboard.up('Control');
 await sleep(700);
 await page.evaluate(() => {
-  const btn = Array.from(document.querySelectorAll('button')).find((b) => /^Create site/.test(b.textContent.trim()));
+  const btn = Array.from(document.querySelectorAll('button')).find((b) => /^Create\b/.test(b.textContent.trim()));
   if (btn) btn.click();
 });
 await sleep(1200);
+// a website has no Book tab any more — a book comes from a book template
 await page.evaluate(() => {
-  const tab = Array.from(document.querySelectorAll('[class*=tab] button')).find((b) => b.textContent.trim() === 'Book');
-  if (tab) tab.click();
+  const cats = Array.from(document.querySelectorAll('.tpl-cats button')).find((b) => /Books|Книги/.test(b.textContent));
+  if (cats) cats.click();
 });
-await sleep(500);
+await sleep(600);
 await page.evaluate(() => {
-  const btn = Array.from(document.querySelectorAll('button')).find((b) => /Turn this design into a book/.test(b.textContent));
+  const card = Array.from(document.querySelectorAll('.tpl-card')).find((c) => /Novel|Роман/.test(c.textContent));
+  if (card) card.click();
+});
+await sleep(1200);
+await page.evaluate(() => {
+  const btn = Array.from(document.querySelectorAll('.pages-pick-actions button')).find((b) => /^Create\b/.test(b.textContent.trim()));
   if (btn) btn.click();
 });
-await sleep(900);
+await sleep(1800);
 
 // the search box still holds the last name from the website catalog — a book
 // library filtered by it would look empty and prove nothing

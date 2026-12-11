@@ -1,7 +1,7 @@
 {
   "name": "reslex-studio",
   "version": "1.0.0",
-  "description": "Reslex Studio \u2014 online visual Bootstrap website builder (Bootstrap Studio analog)",
+  "description": "Reslex Studio — online visual Bootstrap website builder (Bootstrap Studio analog)",
   "main": "index.js",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
@@ -22,7 +22,8 @@
     "test:audit": "vite-node scripts/ui-audit.mjs",
     "test:outline": "vite-node scripts/outline-check.mjs",
     "test:index": "vite-node scripts/index-check.mjs",
-    "test:edit": "vite-node scripts/editing-helpers-check.mjs"
+    "test:edit": "vite-node scripts/editing-helpers-check.mjs",
+    "test:tabs": "vite-node scripts/mode-tabs-check.mjs"
   },
   "repository": {
     "type": "git",

@@ -124,7 +124,7 @@ const picker = await page.evaluate(() => {
 check('page picker previews the design', picker.hasPreview && picker.text.length > 10, picker.text.replace(/\n/g, ' '));
 await page.screenshot({ path: SHOTS + '37-pages-picker.png' });
 await page.evaluate(() => {
-  Array.from(document.querySelectorAll('.pages-pick-actions button')).find((b) => b.textContent.includes('Create site')).click();
+  Array.from(document.querySelectorAll('.pages-pick-actions button')).find((b) => /^Create\b/.test(b.textContent.trim())).click();
 });
 await new Promise((r) => setTimeout(r, 1500));
 
@@ -264,6 +264,17 @@ check('a half-typed comment never blanks the page', guarded.text > 200, `${guard
 await page.screenshot({ path: SHOTS + '46-code-highlight.png' });
 
 /* ---------------- 5. outline & pointers panel ---------------- */
+// Outline belongs to book work now: a website has no Book tab to open it from,
+// so the section does what a user would — turns the site into a book first
+await page.evaluate(() => {
+  Array.from(document.querySelectorAll('.topbar-left .menu-label')).find((b) => /File|Файл/.test(b.textContent)).click();
+});
+await new Promise((r) => setTimeout(r, 300));
+await page.evaluate(() => {
+  Array.from(document.querySelectorAll('.menu-item')).find((b) => /Turn this site into a book|Превратить этот сайт/.test(b.textContent))?.click();
+});
+await new Promise((r) => setTimeout(r, 1600));
+check('a website can become a book from the File menu', await page.evaluate(() => !!document.querySelector('.left-tabs button .bi-book')));
 await page.evaluate(() => {
   Array.from(document.querySelectorAll('.left-tabs button')).find((b) => b.textContent.includes('Outline')).click();
 });

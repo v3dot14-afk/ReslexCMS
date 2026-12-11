@@ -1,13 +1,32 @@
 // Book (EPUB) panel: metadata, page geometry, spine order, TOC and the opener.
 import { useRef } from 'react';
 import {
-  useStore, commit, setActivePage, toast, openDialog,
+  useStore, commit, setActivePage, toast,
 } from '../store.js';
+import { exportEpub } from '../export.js';
 import { readEpub, splitChapter } from '../epub/read.js';
 import { parseHtml, uid } from '../model.js';
 import { makePage } from '../store.js';
 import { imageName } from '../epub/package.js';
-import { useT } from '../i18n.js';
+import { useT, t_ } from '../i18n.js';
+
+/**
+ * Turn the open website into a book. A website project has no Book tab any
+ * more, so the File menu is the way in: the pages it already has become the
+ * chapters and metadata gets default values to edit.
+ */
+export function createBookFromSite() {
+  return commit(t_('book.convert'), (d) => {
+    d.format = 'epub';
+    d.book = d.book || {
+      title: d.name, author: '', publisher: '', language: 'en', description: '',
+      subject: '', rights: '', date: new Date().toISOString().slice(0, 10),
+      layout: 'reflowable', pageWidth: 1200, pageHeight: 1600, direction: 'ltr', cover: '',
+    };
+    d.pages.forEach((p) => { p.epub = p.epub || { tocLabel: p.name, inToc: true, linear: true }; });
+    return true;
+  });
+}
 
 const LAYOUTS = [
   { key: 'reflowable', label: 'book.reflowable', hint: 'book.reflowableHint' },
@@ -21,7 +40,6 @@ export default function BookPanel() {
   const fileInput = useRef(null);
   if (!project) return null;
   const book = project.book || {};
-  const isBook = project.format === 'epub';
   // an imported book may keep the packaged file name instead of the image id
   const coverImage = (project.images || []).find((img) => img.id === book.cover
     || imageName(img) === book.cover);
@@ -143,10 +161,8 @@ export default function BookPanel() {
       <div className="panel-scroll">
         <div className="book-head">
           <div>
-            <div className="book-mode-label"><i className="bi bi-book"></i> {isBook ? t('book.mode') : t('book.siteMode')}</div>
-            <div className="small text-secondary">
-              {isBook ? t('book.modeHint') : t('book.siteModeHint')}
-            </div>
+            <div className="book-mode-label"><i className="bi bi-book"></i> {t('book.mode')}</div>
+            <div className="small text-secondary">{t('book.modeHint')}</div>
           </div>
           <button className="btn-mini" onClick={() => fileInput.current?.click()} title={t('book.openHint')}>
             <i className="bi bi-folder2-open"></i> {t('book.open')}
@@ -159,24 +175,6 @@ export default function BookPanel() {
             onChange={(e) => { const f = e.target.files?.[0]; if (f) openEpub(f); e.target.value = ''; }}
           />
         </div>
-
-        {!isBook && (
-          <button
-            className="btn-ghost w-100 mb-2"
-            onClick={() => commit(t('book.convert'), (d) => {
-              d.format = 'epub';
-              d.book = d.book || {
-                title: d.name, author: '', publisher: '', language: 'en', description: '',
-                subject: '', rights: '', date: new Date().toISOString().slice(0, 10),
-                layout: 'reflowable', pageWidth: 1200, pageHeight: 1600, direction: 'ltr', cover: '',
-              };
-              d.pages.forEach((p) => { p.epub = p.epub || { tocLabel: p.name, inToc: true, linear: true }; });
-              return true;
-            })}
-          >
-            <i className="bi bi-book"></i> {t('book.convert')}
-          </button>
-        )}
 
         <details open>
           <summary><i className="bi bi-chevron-right"></i>{t('book.metadata')}</summary>
@@ -323,8 +321,8 @@ export default function BookPanel() {
         <details>
           <summary><i className="bi bi-chevron-right"></i>{t('ok.export')}</summary>
           <div className="book-fields">
-            <button className="btn-ghost w-100 mb-2" onClick={() => openDialog('export')}>
-              <i className="bi bi-download"></i> {t('top.exportOptions')}
+            <button className="btn-ghost w-100 mb-2" onClick={exportEpub}>
+              <i className="bi bi-download"></i> {t('top.exportEpub')}
             </button>
             <div className="small text-secondary">
               {t('book.archiveHint1')} <code>mimetype</code>, <code>META-INF/container.xml</code>,{' '}

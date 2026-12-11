@@ -1,4 +1,4 @@
-// Thumbnail documents for the New Design gallery: the real page markup + theme,
+// Thumbnail documents for the Create gallery: the real page markup + theme,
 // scaled down inside a sandboxed iframe (no scripts, no navigation).
 import { serializeNode, generateCss, parseHtml } from '../model.js';
 import { BEHAVIOR_CSS } from '../behavior.js';

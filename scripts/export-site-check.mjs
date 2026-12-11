@@ -48,7 +48,7 @@ await page.evaluate(() => {
 });
 await page.waitForSelector('.pages-pick-row', { timeout: 10000 });
 await page.evaluate(() => {
-  Array.from(document.querySelectorAll('.pages-pick-actions button')).find((b) => b.textContent.includes('Create site')).click();
+  Array.from(document.querySelectorAll('.pages-pick-actions button')).find((b) => /^Create\b/.test(b.textContent.trim())).click();
 });
 await new Promise((r) => setTimeout(r, 1400));
 

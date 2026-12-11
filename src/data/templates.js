@@ -1,4 +1,4 @@
-// Templates registry — starter designs for the New Design dialog.
+// Templates registry — starter designs for the Create dialog.
 // Designs live per-category under ./templates/; this file flattens them.
 import { TEMPLATES_BASICS } from './templates/basics.js';
 import { TEMPLATES_BUSINESS } from './templates/business.js';

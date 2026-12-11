@@ -100,9 +100,20 @@ await page.waitForSelector('.tpl-card', { timeout: 10000 });
 await sleep(2500);
 await page.evaluate(() => Array.from(document.querySelectorAll('.tpl-card')).find((c) => c.textContent.includes('Digital Agency')).click());
 await page.waitForSelector('.pages-pick-row', { timeout: 10000 });
-await page.evaluate(() => Array.from(document.querySelectorAll('.pages-pick-actions button')).find((b) => b.textContent.includes('Create site')).click());
+await page.evaluate(() => Array.from(document.querySelectorAll('.pages-pick-actions button')).find((b) => /^Create\b/.test(b.textContent.trim())).click());
 await sleep(1800);
 
+// Outline lives in book mode: turn this website into a book from the File menu
+check('a website has no Book or Outline tab before it becomes a book',
+  await page.evaluate(() => document.querySelectorAll('.left-tabs .bi-book').length === 0));
+await page.evaluate(() => {
+  Array.from(document.querySelectorAll('.topbar-left .menu-label')).find((b) => /File|Файл/.test(b.textContent)).click();
+});
+await sleep(300);
+await page.evaluate(() => {
+  Array.from(document.querySelectorAll('.menu-item')).find((b) => /Turn this site into a book|Превратить этот сайт/.test(b.textContent))?.click();
+});
+await sleep(1500);
 await page.evaluate(() => Array.from(document.querySelectorAll('.left-tabs button')).find((b) => b.textContent.includes('Outline')).click());
 await sleep(600);
 

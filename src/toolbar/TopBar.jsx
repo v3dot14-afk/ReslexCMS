@@ -7,6 +7,7 @@ import {
 import { THEMES, VIEWPORTS } from '../data/styleData.js';
 import FontPicker from '../ui/FontPicker.jsx';
 import { saveProjectFile, openProjectFile, copyExportHtml, openInBrowser, exportEpub } from '../export.js';
+import { createBookFromSite } from '../panels/BookPanel.jsx';
 import { deleteSelected, duplicateSelected, copySelected, cutSelected, pasteClipboard } from '../store.js';
 import { templateByKey } from '../data/templates.js';
 import { pruneMissingLinks } from '../data/templates/helpers.js';
@@ -38,7 +39,12 @@ function Menu({ label, items, icon }) {
       </button>
       {open && (
         <div className="menu-drop">
-          {items.map((it, i) =>
+          {(() => {
+            // a separator with nothing between it and the menu edge is just a
+            // stray line (File menu in a book, View menu in a website)
+            const rows = items.filter((it, i, arr) =>
+              !(it.sep && (i === 0 || i === arr.length - 1 || arr[i - 1]?.sep)));
+            return rows.map((it, i) =>
             it.sep ? <div key={i} className="menu-sep"></div> : (
               <button
                 key={i}
@@ -51,8 +57,8 @@ function Menu({ label, items, icon }) {
                 {it.shortcut && <span className="menu-shortcut">{it.shortcut}</span>}
                 {it.checked !== undefined && <i className={`bi ${it.checked ? 'bi-check2' : ''}`}></i>}
               </button>
-            )
-          )}
+            ));
+          })()}
         </div>
       )}
     </div>
@@ -207,7 +213,7 @@ function HistoryControl() {
 
 export function applyTemplate(template, pageSlugs) {
   const t = typeof template === 'string' ? templateByKey(template) : template;
-  // page selection from the New Design dialog — Home is always kept
+  // page selection from the Create dialog — Home is always kept
   let pages = t.pages;
   if (Array.isArray(pageSlugs) && pageSlugs.length) {
     const wanted = new Set(pageSlugs);
@@ -220,7 +226,9 @@ export function applyTemplate(template, pageSlugs) {
   const project = {
     version: 1,
     format: isBook ? 'epub' : 'site',
-    name: isBook ? t.name : (t.name === 'Blank' ? t_('top.untitled') : t_('top.designName', { name: t.name })),
+    name: isBook
+      ? t_(`tpl.${t.key}.name`)
+      : (t.key === 'blank' ? t_('top.untitled') : t_('top.designName', { name: t_(`tpl.${t.key}.name`) })),
     theme: t.theme || 'flatly',
     font: t.font || '',
     pages: [],
@@ -383,18 +391,29 @@ export default function TopBar() {
   });
 
   const fileItems = [
-    { label: t(project.format === 'epub' ? 'top.newBook' : 'top.newDesign'), icon: 'bi-file-earmark-plus', shortcut: 'Ctrl+N', onClick: () => openDialog('templates') },
+    // one word for both: the dialog below picks the template, and the template
+    // decides whether it becomes a website or a book
+    { label: t('top.new'), icon: 'bi-file-earmark-plus', shortcut: 'Ctrl+N', onClick: () => openDialog('templates') },
     { label: t('top.open'), icon: 'bi-folder2-open', shortcut: 'Ctrl+O', onClick: openProjectFile },
-    ...(project.format === 'epub'
-      ? [{ label: t('top.exportBook'), icon: 'bi-book', onClick: exportEpub }]
-      : []),
+
     { sep: true },
     { label: t('top.saveAs'), icon: 'bi-save', shortcut: 'Ctrl+S', onClick: saveProjectFile },
     { label: t('top.autosave'), icon: 'bi-cloud-check', onClick: () => { autosave(); toast('top.saved'); } },
     { sep: true },
-    { label: t(project.format === 'epub' ? 'top.exportOptions' : 'top.exportHtml'), icon: 'bi-download', shortcut: 'Ctrl+E', onClick: () => openDialog('export') },
+    // a book has exactly one export, so the menu just does it; a website has
+    // options worth choosing, so it opens its dialog
+    ...(project.format === 'epub'
+      ? [{ label: t('top.exportEpub'), icon: 'bi-download', shortcut: 'Ctrl+E', onClick: exportEpub }]
+      : [{ label: t('top.exportHtml'), icon: 'bi-download', shortcut: 'Ctrl+E', onClick: () => openDialog('export') }]),
     { label: t('top.copyHtml'), icon: 'bi-clipboard', onClick: copyExportHtml },
-    ...(project.format === 'epub' ? [] : [{ label: t('top.openBrowser'), icon: 'bi-box-arrow-up-right', onClick: openInBrowser }]),
+    ...(project.format === 'epub'
+      ? []
+      : [
+        { label: t('top.openBrowser'), icon: 'bi-box-arrow-up-right', onClick: openInBrowser },
+        { sep: true },
+        // a website has no Book tab, so this is the one place the conversion lives
+        { label: t('book.convert'), icon: 'bi-book', onClick: createBookFromSite },
+      ]),
   ];
 
   const editItems = [
@@ -533,7 +552,8 @@ export default function TopBar() {
           <span className="tool-btn-text">{t('ok.preview')}</span>
         </button>
         <LangMenu />
-        <button className="btn-primary-top" title={t(isBook ? 'top.exportBook' : 'top.export')} onClick={() => openDialog('export')}>
+        <button className="btn-primary-top" title={t(isBook ? 'top.exportEpub' : 'top.export')}
+          onClick={() => (isBook ? exportEpub() : openDialog('export'))}>
           <i className="bi bi-download"></i> {t('ok.export')}
         </button>
       </div>

@@ -32,7 +32,7 @@ await page.keyboard.down('Control'); await page.keyboard.press('KeyN'); await pa
 await page.waitForSelector('.tpl-card', { timeout: 15000 });
 await page.evaluate(() => [...document.querySelectorAll('.tpl-card')].find((c) => /Digital Agency/.test(c.textContent)).click());
 await page.waitForSelector('.pages-pick-row');
-await page.evaluate(() => [...document.querySelectorAll('.pages-pick-actions button')].find((b) => /Create site/.test(b.textContent)).click());
+await page.evaluate(() => [...document.querySelectorAll('.pages-pick-actions button')].find((b) => /^Create\b/.test(b.textContent.trim())).click());
 await new Promise((r) => setTimeout(r, 1800));
 const stage = page.frames().find((f) => f !== page.mainFrame());
 

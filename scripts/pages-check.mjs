@@ -69,7 +69,7 @@ const cleared = await page.evaluate(async () => {
 });
 check('guides cleared when the drag leaves', cleared === 0, `left=${cleared}`);
 
-/* ---- 2. New Design dialog: pick a template, then choose pages ---- */
+/* ---- 2. Create dialog: pick a template, then choose pages ---- */
 await page.keyboard.down('Control');
 await page.keyboard.press('KeyN');
 await page.keyboard.up('Control');
@@ -77,7 +77,7 @@ await page.waitForSelector('.tpl-card', { timeout: 8000 });
 const cards = await page.$$eval('.tpl-card', (els) => els.length);
 check('template dialog lists all designs', cards >= 50, `cards=${cards}`);
 const pageBadges = await page.$$eval('.tpl-pages', (els) => els.map((e) => e.textContent));
-check('cards advertise their page count', pageBadges.length === cards && /pages/.test(pageBadges[0] || ''), pageBadges[0]);
+check('cards advertise their page count', pageBadges.length === cards && /\d+\s+(pages?|страниц)/i.test(pageBadges[0] || ''), pageBadges[0]);
 
 await page.evaluate(() => {
   const card = Array.from(document.querySelectorAll('.tpl-card'))
@@ -105,7 +105,7 @@ const countLabel = await page.$eval('.pages-pick-count', (e) => e.textContent);
 check('selection count updates', /3 of 4/.test(countLabel), countLabel);
 await page.evaluate(() => {
   const btn = Array.from(document.querySelectorAll('.pages-pick-actions button'))
-    .find((b) => b.textContent.includes('Create site'));
+    .find((b) => /^Create\b/.test(b.textContent.trim()));
   btn.click();
 });
 await new Promise((r) => setTimeout(r, 900));

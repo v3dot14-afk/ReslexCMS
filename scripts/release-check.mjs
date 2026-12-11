@@ -77,7 +77,7 @@ await page.waitForSelector('.pages-pick-row', { timeout: 10000 });
 const pages = await page.$$eval('.pages-pick-row .pages-pick-slug', (els) => els.map((e) => e.textContent.split(' · ')[0]));
 check('page selection works offline', pages.length >= 3, pages.join(', '));
 await page.evaluate(() => {
-  Array.from(document.querySelectorAll('.pages-pick-actions button')).find((b) => b.textContent.includes('Create site')).click();
+  Array.from(document.querySelectorAll('.pages-pick-actions button')).find((b) => /^Create\b/.test(b.textContent.trim())).click();
 });
 await new Promise((r) => setTimeout(r, 1200));
 const made = await page.evaluate(() => {

@@ -184,7 +184,7 @@ check('component library is scrolled, not clipped',
 
 /* ---------------- dialogs ---------------- */
 const modals = [
-  ['New Design', async () => { await page.keyboard.down('Control'); await page.keyboard.press('KeyN'); await page.keyboard.up('Control'); }],
+  ['Create', async () => { await page.keyboard.down('Control'); await page.keyboard.press('KeyN'); await page.keyboard.up('Control'); }],
   ['Export', async () => {
     await page.keyboard.down('Control'); await page.keyboard.press('KeyE'); await page.keyboard.up('Control');
   }],

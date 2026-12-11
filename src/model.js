@@ -4,6 +4,7 @@
 // Text is modelled as leaf nodes so it can be interleaved with elements.
 
 import { mdToHtml } from './markdown.js';
+import { t_ } from './i18n.js';
 
 export const VOID_TAGS = new Set([
   'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
@@ -519,7 +520,8 @@ export function usedIds(project) {
 export function nodeLabel(node) {
   if (isText(node)) {
     const t = node.text.trim();
-    return t.length > 24 ? t.slice(0, 24) + '…' : t || '(text)';
+    if (!t) return t_('layers.textPlaceholder');
+    return t.length > 24 ? t.slice(0, 24) + '…' : t;
   }
   if (node.label) return node.label;
   const cls = (node.class || '').split(/\s+/).filter(Boolean);

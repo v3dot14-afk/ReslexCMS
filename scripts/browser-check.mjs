@@ -148,7 +148,7 @@ await page.evaluateOnNewDocument(() => { try { localStorage.setItem('reslex.lang
   });
   await new Promise((r) => setTimeout(r, 200));
   await page.evaluate(() => {
-    const b = Array.from(document.querySelectorAll('.menu-item')).find((x) => /New design|New Design|Новый дизайн/i.test(x.textContent));
+    const b = Array.from(document.querySelectorAll('.menu-item')).find((x) => /^(Create|Создать)\b/i.test(x.textContent.trim()));
     b.click();
   });
   await new Promise((r) => setTimeout(r, 400));

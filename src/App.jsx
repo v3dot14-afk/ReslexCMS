@@ -27,6 +27,16 @@ export default function App() {
   // the interface language is a stored preference, adopted before the first paint
   useEffect(() => { initLang(); }, []);
 
+  // a website has no EPUB panel and no book outline: if the stored tab points at
+  // one of them, fall back to the design tab instead of showing a hidden panel
+  const isBook = st.project?.format === 'epub';
+  useEffect(() => {
+    if (isBook || !st.project) return;
+    if (st.ui.leftBottomTab === 'book' || st.ui.leftBottomTab === 'outline') {
+      setUi({ leftBottomTab: 'design' });
+    }
+  }, [isBook, st.project, st.ui.leftBottomTab]);
+
   /* ------------------------------------------------ chrome preferences */
   const uiTheme = st.ui.uiTheme || 'dark';
   const layout = st.ui.layout;
@@ -156,19 +166,25 @@ export default function App() {
                 onClick={() => setUi({ leftBottomTab: 'design' })} title={t('app.design')}>
                 <i className="bi bi-folder2"></i><span>{t('app.design')}</span>
               </button>
-              <button className={ui.leftBottomTab === 'book' ? 'is-active' : ''}
-                onClick={() => setUi({ leftBottomTab: 'book' })} title="EPUB">
-                <i className="bi bi-book"></i><span>{t('app.book')}</span>
-              </button>
-              <button className={ui.leftBottomTab === 'outline' ? 'is-active' : ''}
-                onClick={() => setUi({ leftBottomTab: 'outline' })} title={t('outline.title')}>
-                <i className="bi bi-list-nested"></i><span>{t('app.outline')}</span>
-              </button>
+              {/* Book and Outline belong to book work: in a website project they
+                  only confuse (EPUB metadata next to a landing page) */}
+              {isBook && (
+                <>
+                  <button className={ui.leftBottomTab === 'book' ? 'is-active' : ''}
+                    onClick={() => setUi({ leftBottomTab: 'book' })} title="EPUB">
+                    <i className="bi bi-book"></i><span>{t('app.book')}</span>
+                  </button>
+                  <button className={ui.leftBottomTab === 'outline' ? 'is-active' : ''}
+                    onClick={() => setUi({ leftBottomTab: 'outline' })} title={t('outline.title')}>
+                    <i className="bi bi-list-nested"></i><span>{t('app.outline')}</span>
+                  </button>
+                </>
+              )}
             </div>
             <div className="left-bottom">
               {ui.leftBottomTab === 'overview' ? <OverviewPanel />
-                : ui.leftBottomTab === 'book' ? <BookPanel />
-                : ui.leftBottomTab === 'outline' ? <OutlinePanel />
+                : isBook && ui.leftBottomTab === 'book' ? <BookPanel />
+                : isBook && ui.leftBottomTab === 'outline' ? <OutlinePanel />
                 : <DesignPanel />}
             </div>
           </div>
