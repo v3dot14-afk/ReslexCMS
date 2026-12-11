@@ -58,6 +58,15 @@ a{color:var(--accent)}
 ::-webkit-scrollbar-corner{background:transparent}
 svg.ic{width:16px;height:16px;flex:none;display:block}
 .ic18{width:18px;height:18px}.ic14{width:14px;height:14px}.ic20{width:20px;height:20px}
+.ic28{width:28px;height:28px}.ic44{width:44px;height:44px}
+/* пустая панель: все вкладки закрыты или книга не открыта */
+.empty-pane{max-width:520px;margin:12vh auto 0;padding:26px 28px;text-align:center;
+  color:var(--muted);border:1px dashed var(--line-2);border-radius:14px;background:var(--bg-2)}
+.empty-pane .ic44{color:var(--faint);margin-bottom:12px}
+.empty-pane h2{font:650 16px/1.4 var(--ui);color:var(--text);margin:0 0 8px}
+.empty-pane p{font:400 12.8px/1.65 var(--ui);margin:0}
+.empty-pane kbd{font:600 11px var(--ui);background:var(--panel-3);border:1px solid var(--line-2);
+  border-radius:5px;padding:1px 5px;color:var(--text-2)}
 kbd{font-family:var(--ui);font-size:10.5px;color:var(--faint);border:1px solid var(--line-2);border-bottom-width:2px;
   border-radius:5px;padding:1px 5px;background:var(--bg-2);white-space:nowrap;letter-spacing:.2px}
 .mono{font-family:var(--mono)}
@@ -1429,6 +1438,15 @@ function prettyPrintCurrent(){
    ============================================================ */
 /* ---------- Markdown → HTML ---------- */
 function mdInline(t){
+  /* Встроенный HTML, которым Markdown не описывается (подчёркивание, надстрочный
+     и подстрочный индексы, span со стилем), прячем до экранирования и возвращаем
+     обратно. Обработчики событий из атрибутов вычищаем — текст бывает чужим. */
+  const keep=[];
+  t=String(t).replace(/<\/?(?:u|sup|sub|small|mark|kbd|span|br)\b[^>]*>/gi,m=>{
+    keep.push(m.replace(/\son[a-z_:.\-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,"")
+               .replace(/=\s*(["']?)\s*javascript:/gi,"=$1#"));
+    return "\u0000"+(keep.length-1)+"\u0000";
+  });
   t=esc(t);
   t=t.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,'<img src="$2" alt="$1" />');
   t=t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,'<a href="$2">$1</a>');
@@ -1437,61 +1455,168 @@ function mdInline(t){
   t=t.replace(/~~([^~]+)~~/g,"<del>$1</del>");
   t=t.replace(/`([^`]+)`/g,"<code>$1</code>");
   t=t.replace(/==([^=]+)==/g,"<mark>$1</mark>");
+  t=t.replace(/\u0000(\d+)\u0000/g,(m,k)=>keep[+k]||"");
   return t;
+}
+/* Ячейки Markdown-таблицы: делим по «|», но не по экранированному «\|» */
+function splitPipe(str){
+  const s=String(str),out=[];let cur="";
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if(ch==="\\"&&"|*_`[]!#~-".indexOf(s[i+1]||"")>=0){cur+=s[i+1];i++;continue}
+    if(ch==="|"){out.push(cur);cur="";continue}
+    cur+=ch;
+  }
+  out.push(cur);
+  return out;
 }
 function mdToHtml(md){
   const lines=md.replace(/\r\n?/g,"\n").split("\n");
-  let html="",i=0,inCode=false,codeBuf="",inList=null,inTable=false;
-  const closeList=()=>{if(inList){html+=inList==="ul"?"</ul>\n":"</ol>\n";inList=null}};
+  let html="",i=0,inCode=false,codeBuf="",inTable=false;
+  const indentOf=s=>String(s).replace(/\t/g,"  ").length;
+  /* списки с вложенностью: держим стек открытых <ul>/<ol> и их отступы */
+  const listStack=[];
+  const closeLi=()=>{const top=listStack[listStack.length-1];if(top&&top.open){html+="</li>\n";top.open=false}};
+  const closeListsTo=ind=>{
+    while(listStack.length&&listStack[listStack.length-1].indent>ind){
+      closeLi();html+="</"+listStack.pop().tag+">\n";
+    }
+  };
+  const closeLists=()=>closeListsTo(-1);
+  const openItem=(tag,ind)=>{
+    closeListsTo(ind);
+    const top=listStack[listStack.length-1];
+    if(top&&top.indent===ind){
+      if(top.tag!==tag){
+        closeLi();html+="</"+top.tag+">\n";listStack.pop();
+        html+="<"+tag+">\n";listStack.push({tag:tag,indent:ind,open:false});
+      }else closeLi();
+    }else{
+      html+="<"+tag+">\n";listStack.push({tag:tag,indent:ind,open:false});
+    }
+    html+="<li>";listStack[listStack.length-1].open=true;
+  };
   const closeTable=()=>{if(inTable){html+="</tbody></table>\n";inTable=false}};
   while(i<lines.length){
     const line=lines[i];
-    if(/^```/.test(line)){ if(!inCode){inCode=true;codeBuf="";closeList();closeTable()} else {inCode=false;html+=`<pre>${esc(codeBuf)}</pre>\n`} i++;continue }
+    if(/^```/.test(line)){ if(!inCode){inCode=true;codeBuf="";closeLists();closeTable()} else {inCode=false;html+=`<pre>${esc(codeBuf)}</pre>\n`} i++;continue }
     if(inCode){codeBuf+=line+"\n";i++;continue}
-    if(/^\s*$/.test(line)){closeList();closeTable();i++;continue}
+    if(/^\s*$/.test(line)){closeLists();closeTable();i++;continue}
     let m;
-    if(m=line.match(/^(#{1,6})\s+(.*)/)){closeList();closeTable();const l=m[1].length;html+=`<h${l}>${mdInline(m[2].trim())}</h${l}>\n`;i++;continue}
-    if(m=line.match(/^\s*([-*_])(\s*\1){2,}\s*$/)){closeList();closeTable();html+='<hr class="pagebreak" />\n';i++;continue}
-    if(m=line.match(/^>\s?(.*)/)){closeList();closeTable();html+=`<blockquote><p>${mdInline(m[1])}</p></blockquote>\n`;i++;continue}
+    if(m=line.match(/^(#{1,6})\s+(.*)/)){closeLists();closeTable();const l=m[1].length;html+=`<h${l}>${mdInline(m[2].trim())}</h${l}>\n`;i++;continue}
+    if(m=line.match(/^\s*([-*_])(\s*\1){2,}\s*$/)){closeLists();closeTable();html+='<hr class="pagebreak" />\n';i++;continue}
+    /* обычная линия и разрыв страницы в Markdown выглядят одинаково («---»),
+       поэтому служебный <hr /> пишем и читаем встроенным HTML */
+    if(m=line.match(/^\s*<(hr|br)\b[^>]*\/?>\s*$/i)){closeLists();closeTable();html+=m[0].trim()+"\n";i++;continue}
+    if(m=line.match(/^>\s?(.*)/)){
+      closeLists();closeTable();
+      const buf=[m[1]];i++;
+      while(i<lines.length&&(m=lines[i].match(/^>\s?(.*)/))){buf.push(m[1]);i++}
+      /* строки подряд — одна цитата; пустая строка внутри делит её на абзацы */
+      const paras=[];let cur2=[];
+      buf.forEach(x=>{
+        if(/^\s*$/.test(x)){if(cur2.length){paras.push(cur2.join(" "));cur2=[]}}
+        else cur2.push(x.trim());
+      });
+      if(cur2.length)paras.push(cur2.join(" "));
+      html+="<blockquote>"+(paras.length?paras.map(p=>`<p>${mdInline(p)}</p>`).join("\n"):"<p></p>")+"</blockquote>\n";
+      continue;
+    }
     if(/^\|.*\|\s*$/.test(line)){
-      closeList();
-      const cells=line.trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
-      if(/^\|?[\s:|-]+\|?$/.test(line)&&cells.every(c=>/^:?-{1,}:?$/.test(c))){i++;continue}
+      closeLists();
+      const cells=splitPipe(line.trim().replace(/^\|/,"").replace(/\|$/,"")).map(c=>c.trim());
+      if(cells.length&&cells.every(c=>/^:?-{1,}:?$/.test(c))){i++;continue}
       if(!inTable){html+="<table><tbody>\n";inTable=true}
       html+="<tr>"+cells.map(c=>`<td>${mdInline(c)}</td>`).join("")+"</tr>\n";i++;continue;
     }
     closeTable();
-    if(m=line.match(/^\s*[-*+]\s+(.*)/)){if(inList!=="ul"){closeList();html+="<ul>\n";inList="ul"}html+=`<li>${mdInline(m[1])}</li>\n`;i++;continue}
-    if(m=line.match(/^\s*\d+[.)]\s+(.*)/)){if(inList!=="ol"){closeList();html+="<ol>\n";inList="ol"}html+=`<li>${mdInline(m[1])}</li>\n`;i++;continue}
-    if(m=line.match(/^\s*-\s+\[([ xX])\]\s+(.*)/)){if(inList!=="ul"){closeList();html+="<ul>\n";inList="ul"}html+=`<li>${m[1]===" "?"☐":"☑"} ${mdInline(m[2])}</li>\n`;i++;continue}
+    if(m=line.match(/^(\s*)[-*+]\s+(.*)/)){
+      const task=m[2].match(/^\[([ xX])\]\s+(.*)$/);
+      openItem("ul",indentOf(m[1]));
+      html+=task?(task[1]===" "?"\u2610 ":"\u2611 ")+mdInline(task[2]):mdInline(m[2]);
+      i++;continue;
+    }
+    if(m=line.match(/^(\s*)\d+[.)]\s+(.*)/)){openItem("ol",indentOf(m[1]));html+=mdInline(m[2]);i++;continue}
+    closeLists();
     html+=`<p>${mdInline(line.trim())}</p>\n`;i++;
   }
-  closeList();closeTable();if(inCode)html+=`<pre>${esc(codeBuf)}</pre>\n`;
+  closeLists();closeTable();if(inCode)html+=`<pre>${esc(codeBuf)}</pre>\n`;
   return html.trim();
 }
 function htmlToMd(html){
   const div=document.createElement("div");div.innerHTML=html;
-  const walk=(node)=>{
+  /* Список с вложенностью: пункты получают отступ, нумерованный список — номера */
+  const mdList=(node,ordered,depth)=>{
+    const items=[...node.children].filter(e=>e.tagName.toLowerCase()==="li");
+    if(!items.length)return "\n";
+    const pad="  ".repeat(depth);
+    let out="\n",k=0;
+    items.forEach(li=>{
+      k++;
+      const kids=[...li.childNodes];
+      const nested=kids.filter(e=>e.nodeType===1&&/^(ul|ol)$/i.test(e.tagName));
+      const body=kids.filter(e=>nested.indexOf(e)<0).map(e=>walk(e,depth)).join("").replace(/\s+/g," ").trim();
+      out+=pad+(ordered?k+". ":"- ")+body+"\n";
+      nested.forEach(nl=>{out+=walk(nl,depth+1).replace(/^\n+/,"")});
+    });
+    return out;
+  };
+  /* Таблица — обычная Markdown-таблица; «|» внутри ячеек экранируем */
+  const mdTable=(node,depth)=>{
+    const rows=[...node.querySelectorAll("tr")];
+    if(!rows.length)return "\n";
+    const cellsOf=r=>[...r.children]
+      .filter(c=>/^(td|th)$/i.test(c.tagName))
+      .map(c=>[...c.childNodes].map(x=>walk(x,depth)).join("")
+        .replace(/\s+/g," ").replace(/\|/g,"\\|").trim()||" ");
+    const head=cellsOf(rows[0]);
+    if(!head.length)return "\n";
+    let out="\n| "+head.join(" | ")+" |\n| "+head.map(()=>"---").join(" | ")+" |\n";
+    rows.slice(1).forEach(r=>{
+      const cs=cellsOf(r);
+      while(cs.length<head.length)cs.push(" ");
+      out+="| "+cs.slice(0,head.length).join(" | ")+" |\n";
+    });
+    return out;
+  };
+  const walk=(node,depth)=>{
     if(node.nodeType===3)return node.textContent;
     if(node.nodeType!==1)return "";
-    const t=node.tagName.toLowerCase(),inner=[...node.childNodes].map(walk).join("");
+    const t=node.tagName.toLowerCase(),inner=[...node.childNodes].map(c=>walk(c,depth)).join("");
     switch(t){
       case "h1":return "\n# "+inner.trim()+"\n";case "h2":return "\n## "+inner.trim()+"\n";
       case "h3":return "\n### "+inner.trim()+"\n";case "h4":return "\n#### "+inner.trim()+"\n";
       case "h5":return "\n##### "+inner.trim()+"\n";case "h6":return "\n###### "+inner.trim()+"\n";
-      case "p":return "\n"+inner.trim()+"\n";case "br":return "\n";
-      case "strong":case "b":return "**"+inner+"**";case "em":case "i":return "*"+inner+"*";
-      case "del":case "s":return "~~"+inner+"~~";case "code":return "`"+inner+"`";
+      case "p":return "\n"+inner.trim()+"\n";
+      case "br":return "<br />";
+      case "strong":case "b":return "**"+inner.trim()+"**";
+      case "em":case "i":return "*"+inner.trim()+"*";
+      case "del":case "s":case "strike":return "~~"+inner.trim()+"~~";
+      case "mark":return "=="+inner.trim()+"==";
+      case "u":return "<u>"+inner+"</u>";
+      case "sup":return "<sup>"+inner+"</sup>";
+      case "sub":return "<sub>"+inner+"</sub>";
+      case "code":return "`"+inner+"`";
       case "a":return `[${inner}](${node.getAttribute("href")||""})`;
       case "img":return `![${node.getAttribute("alt")||""}](${node.getAttribute("src")||""})`;
-      case "li":return "- "+inner.trim()+"\n";case "ul":case "ol":return "\n"+inner+"\n";
+      case "span":{
+        const st=node.getAttribute("style")||"";
+        if(/text-decoration\s*:[^;]*underline/i.test(st))return "<u>"+inner+"</u>";
+        if(/text-decoration\s*:[^;]*line-through/i.test(st))return "~~"+inner.trim()+"~~";
+        if(st)return `<span style="${st}">${inner}</span>`;
+        return inner;
+      }
+      case "ul":case "ol":return mdList(node,t==="ol",depth);
+      case "li":return "  ".repeat(depth)+"- "+inner.trim()+"\n";
       case "blockquote":return "\n> "+inner.trim().replace(/\n/g,"\n> ")+"\n";
-      case "pre":return "\n```\n"+node.textContent+"\n```\n";
-      case "hr":return "\n---\n";case "div":case "section":case "article":return inner;
+      case "pre":return "\n```\n"+node.textContent.replace(/\n+$/,"")+"\n```\n";
+      case "table":return mdTable(node,depth);
+      case "hr":return (node.classList&&node.classList.contains("pagebreak"))?"\n---\n":"\n<hr />\n";
+      case "div":case "section":case "article":return inner;
       default:return inner;
     }
   };
-  return [...div.childNodes].map(walk).join("").replace(/\n{3,}/g,"\n\n").trim()+"\n";
+  return [...div.childNodes].map(c=>walk(c,0)).join("").replace(/\n{3,}/g,"\n\n").trim()+"\n";
 }
 
 
@@ -2668,6 +2793,21 @@ function offlineDoc(title,cssHref,bodyHtml,map,selfHref,extraHead){
     (extraHead||"")+"</head>\n<body>\n"+bodyHtml+"\n</body>\n</html>\n";
 }
 
+/* --- Кодировка файлов CHM ---
+   Темы, оглавление (.hhc), указатель (.hhk) и проект (.hhp) пишутся в UTF-8 **с BOM**.
+   Без BOM компилятор HTML Help Workshop и просмотрщик CHM (движок IE), а также
+   многие текстовые редакторы принимают файл за ANSI/Windows-1251, и кириллица
+   превращается в «РљР°Рє СѓСЃС‚СЂРѕРµРЅ». BOM однозначно задаёт UTF-8, а
+   http-equiv-мета продублирует это для старого движка. */
+const UTF8_BOM=new Uint8Array([0xEF,0xBB,0xBF]);
+function encBom(str){
+  const u=new TextEncoder().encode(String(str));
+  const out=new Uint8Array(u.length+3);
+  out.set(UTF8_BOM,0);out.set(u,3);
+  return out;
+}
+const CHM_CHARSET='<meta http-equiv="Content-Type" content="text/html; charset=utf-8">\n';
+
 /* Подпись генератора в экспортируемых архивах: имя редактора и, если задан, сайт */
 function generatorMeta(){
   const who="Reslex Desktop Publishing"+(SITE_URL?" · "+SITE_URL:"");
@@ -2698,7 +2838,7 @@ function chmTopics(o){
     const body=offlineLinks(resolveLinks(extractBody(f.content),f),f.href,map);
     const path=map[f.href];
     return {file:f,title:topicTitle(f),path:map[f.href],
-      doc:offlineDoc(topicTitle(f),cssHref,body,map,f.href,generatorMeta())};
+      doc:offlineDoc(topicTitle(f),cssHref,body,map,f.href,CHM_CHARSET+generatorMeta())};
   });
 }
 /* ссылки на изображения/файлы внутри тела главы приводим к путям архива */
@@ -2749,7 +2889,7 @@ function hhcTree(topics,o){
     body=topics.map(tp=>item(tp.title,tp.path)).join("");
   }
   return '<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">\n'+
-    '<HTML>\n<HEAD>\n'+generatorMeta()+'</HEAD>\n<BODY>\n'+
+    '<HTML>\n<HEAD>\n'+CHM_CHARSET+generatorMeta()+'</HEAD>\n<BODY>\n'+
     '<OBJECT type="text/site properties">\n'+
     '  <param name="Window Styles" value="0x800025">\n'+
     '  <param name="Image Type" value="Folder">\n'+
@@ -2776,7 +2916,7 @@ function hhkIndex(topics){
       '          <param name="Local" value="'+esc(p)+'">\n'+
       '          </OBJECT>\n').join("");
   return '<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">\n'+
-    '<HTML>\n<HEAD>\n'+generatorMeta()+'</HEAD>\n<BODY>\n'+
+    '<HTML>\n<HEAD>\n'+CHM_CHARSET+generatorMeta()+'</HEAD>\n<BODY>\n'+
     '<UL>\n'+rows+'</UL>\n</BODY>\n</HTML>\n';
 }
 function hhpProject(name,topics,o){
@@ -2803,7 +2943,7 @@ function hhpProject(name,topics,o){
 }
 function readmeChm(name,topics){
   const lang=chmLangId();
-  return "\uFEFF"+
+  return ""+
 "Проект справочника CHM — "+(book.meta.title||name)+"\r\n"+
 "Сформирован редактором Reslex Desktop Publishing\r\n"+
 "\r\n"+
@@ -2812,8 +2952,14 @@ function readmeChm(name,topics){
 "  toc.hhc        — оглавление справочника\r\n"+
 "  index.hhk      — алфавитный указатель по заголовкам глав\r\n"+
 "  html/*.htm     — темы ("+topics.length+" шт.)\r\n"+
-"  Styles/, Images/ — стили и иллюстрации книги\r\n"+
-"\r\n"+
+    "  Styles/, Images/ — стили и иллюстрации книги\r\n"+
+    "\r\n"+
+    "Кодировка\r\n"+
+    "  Все текстовые файлы (.hhp, .hhc, .hhk, .htm, .css) сохранены в UTF-8 с BOM,\r\n"+
+    "  в темах есть <meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\">.\r\n"+
+    "  Именно BOM не даёт компилятору и просмотрщику CHM принять кириллицу за\r\n"+
+    "  Windows-1251 (иначе вместо «Как устроен» получается «РљР°Рє СѓСЃС‚СЂРѕРµРЅ»).\r\n"+
+    "\r\n"+
 "Как получить готовый .chm\r\n"+
 "  1. Распакуйте архив в отдельную папку (путь без кириллицы и пробелов).\r\n"+
 "  2. Установите бесплатный компилятор Microsoft HTML Help Workshop (hhc.exe).\r\n"+
@@ -2864,16 +3010,16 @@ function exportChm(o){
     const topics=chmTopics(o);
     if(!topics.length)return toast("Нет глав для экспорта","warn");
     const map=offlineMap("chm");
-    const enc=t2=>new TextEncoder().encode(t2);
-    const files=[{name:"project.hhp",data:enc(hhpProject(o.name,topics,o))},
-      {name:"toc.hhc",data:enc(hhcTree(topics,o))},
-      {name:"README.txt",data:enc(readmeChm(o.name,topics))}];
-    if(o.index)files.splice(2,0,{name:"index.hhk",data:enc(hhkIndex(topics))});
-    topics.forEach(tp=>files.push({name:tp.path,data:enc(tp.doc)}));
+    const files=[{name:"project.hhp",data:encBom(hhpProject(o.name,topics,o))},
+      {name:"toc.hhc",data:encBom(hhcTree(topics,o))},
+      {name:"README.txt",data:encBom(readmeChm(o.name,topics))}];
+    if(o.index)files.splice(2,0,{name:"index.hhk",data:encBom(hhkIndex(topics))});
+    topics.forEach(tp=>files.push({name:tp.path,data:encBom(tp.doc)}));
     (book.files||[]).forEach(f=>{
       if(f.type==="xhtml")return;
       const p=map[f.href]||f.href;
-      files.push({name:p,data:fileBytes(f)});
+      // текстовые ресурсы (CSS) тоже с BOM — иначе Workshop читает их как ANSI
+      files.push({name:p,data:f.type==="css"?encBom(f.content):fileBytes(f)});
     });
     download(o.name+"-chm-project.zip",zipStore(files,"application/zip"));
     toast("Проект CHM сохранён: "+o.name+"-chm-project.zip · "+files.length+" "+t("файлов"),"ok");
@@ -3521,8 +3667,9 @@ function closeTab(id){
   openTabs=openTabs.filter(x=>x!==id);
   if(currentId===id){
     currentId=null;
+    ui.selBM=null;
     if(openTabs.length)openFile(openTabs[openTabs.length-1]);
-    else renderAll();
+    else{renderAll();renderEmptyPanes();toast(t("Все вкладки закрыты"))}
   }else renderTabs();
 }
 function renderTabsDirty(){
@@ -3553,17 +3700,20 @@ function renderFileToPanes(f){
     ph.classList.add("readonly");
   }
   // Zen
+  const zenHold=(mode==="zen"&&zenPosFile===f.id)?zenCapturePos():false;
   const th=$("#zenHost"),ts=$("#zenSrc");
   if(isX){
     th.setAttribute("contenteditable","true");
     th.innerHTML=resolveDisplay(extractBody(f.content),f);
+    zenRemember(extractBody(f.content));
     ts.value=htmlToMd(extractBody(f.content));
     ts.disabled=false;
   }else{
     th.setAttribute("contenteditable","false");th.innerHTML=placeholderFor(f);
-    ts.value="";ts.disabled=true;
+    ts.value="";ts.disabled=true;zenKeep=new Map();zenPosText="";
   }
   applyZenSourceState();
+  if(zenHold)zenRestoreSoon();
   $("#bookPaneFile").textContent=f.href;
   $("#codePaneFile").textContent=f.href+" · "+(TYPE_META[f.type]||TYPE_META.misc).label;
   // CSS-панель, если открыт CSS
@@ -3580,7 +3730,7 @@ function applyZenSourceState(){
   $("#btnZenSrc").textContent=zenSource?"WYSIWYG":"Исходник MD";
   $("#btnZenSrc").classList.toggle("primary",zenSource);
   $("#zenHint").innerHTML=zenSource
-    ? "Zen · исходный Markdown — правьте разметку, переключитесь обратно кнопкой или <b>Ctrl+/</b>"
+    ? "Zen · "+t("исходный Markdown — правьте разметку: что не меняли, вернётся в вёрстку без потерь, а место в тексте сохранится")+" (<b>Ctrl+/</b>)"
     : 'Zen · WYSIWYG — <b>#</b> + пробел = заголовок, <b>-</b> + пробел = список, <b>**текст**</b> = жирный, <b>`код`</b>, <b>---</b> = разделитель';
 }
 function openFile(id){
@@ -3600,15 +3750,39 @@ function renderAll(){
   if(!hasBook){
     $("#bookTitleInput").value="";
     renderTabs();renderBrowser();renderToc();renderCssPanel();renderMetaPanel();renderClips();updateStatus();updateSaveState();
+    renderEmptyPanes();
     return;
   }
   $("#bookTitleInput").value=book.meta.title||"";
   renderTabs();renderBrowser();renderToc();renderCssPanel();renderMetaPanel();renderClips();
   updateStatus();updateSaveState();
   const f=currentFile();
-  if(f)renderFileToPanes(f);
+  if(f)renderFileToPanes(f);else renderEmptyPanes();
 }
 const refreshAll=renderAll;   // совместимость
+/* Все вкладки закрыты (или книга закрыта): панели очищаются и показывают понятную
+   заглушку. Без этого на листе оставалось содержимое последнего закрытого файла,
+   а в полосе вкладок было пусто — непонятно, что именно сейчас открыто. */
+function renderEmptyPanes(){
+  const has=!!book;
+  const head=has?t("Все вкладки закрыты"):t("Книга не открыта");
+  const hint=has
+    ? t("Откройте файл двойным кликом в панели «Файлы» слева, создайте новую главу")+" (<kbd>Ctrl+Shift+N</kbd>) "+t("или выберите книгу на стартовом экране.")
+    : t("Создайте новую книгу")+" (<kbd>Ctrl+N</kbd>), "+t("откройте EPUB")+" (<kbd>Ctrl+O</kbd>) "+t("или загрузите демо-книгу.");
+  const inner='<div class="empty-pane"><svg class="ic ic44"><use href="#i-book"/></svg>'+
+    "<h2>"+esc(head)+"</h2><p>"+hint+"</p></div>";
+  const ph=$("#pageHost");
+  if(ph){ph.setAttribute("contenteditable","false");ph.innerHTML=inner}
+  const zh=$("#zenHost");
+  if(zh){zh.setAttribute("contenteditable","false");zh.innerHTML=inner}
+  const zs=$("#zenSrc");
+  if(zs){zs.value="";zs.disabled=true}
+  if(typeof codePane!=="undefined"&&codePane){codePane.setLang("html");codePane.value=""}
+  const pv=$("#previewScroll");if(pv)pv.innerHTML="";
+  const pi=$("#previewInfo");if(pi)pi.textContent="—";
+  $$("#bookPaneFile,#codePaneFile").forEach(x=>{x.textContent="—"});
+  if(typeof updateTblBar==="function")updateTblBar();
+}
 
 /* ---- Статус ---- */
 function updateStatus(){
@@ -3692,7 +3866,7 @@ function commitCore(){
     if(src==="code"&&(mode==="code"||mode==="split")){
       f.content=codePane.value;markDirtySoft();return;
     }
-    if(mode==="zen"&&src==="zenSrc")html=mdToHtml($("#zenSrc").value);
+    if(mode==="zen"&&src==="zenSrc")html=zenMdToHtml($("#zenSrc").value);
     else if(mode==="zen")html=hostToStorage($("#zenHost"),f);
     else if(mode==="book"||mode==="split"||mode==="preview")html=hostToStorage($("#pageHost"),f);
     if(html!=null){f.content=setBodyHtml(f.content,html);markDirtySoft()}
@@ -3732,17 +3906,228 @@ function setMode(m){
     else if(m==="zen")(zenSource?$("#zenSrc"):$("#zenHost")).focus();
   },10);
 }
+/* ── Zen: двусторонняя синхронизация Markdown ⇄ WYSIWYG ───────────────────
+   1) Содержание. Правка в любой половине сразу попадает в книгу и видна во
+      второй. Блоки, которые в Markdown не изменились, возвращаются в вёрстку
+      как есть — вместе с class, id и style, которые Markdown передать не может.
+   2) Место в тексте. При переключении (кнопка «Исходник MD» или Ctrl+/) вторая
+      половина открывается на том же абзаце: прокрутка и курсор переносятся.   */
+let zenKeep=new Map(),zenPosFile=null,zenPosText="",zenPosOff=0;
+
+/* Текст блока без признаков разметки — по нему блоки сверяются между половинами */
+function mdPlain(s){
+  return String(s)
+    .replace(/^(?:\s{0,3}>\s?)+/gm,"")
+    .replace(/^\s{0,3}#{1,6}\s+/gm,"")
+    .replace(/^\s*[-*+]\s+/gm,"")
+    .replace(/^\s*\d+[.)]\s+/gm,"")
+    .replace(/^\s*(```|~~~).*$/gm,"")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g,"$1")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g,"$1")
+    .replace(/<\/?[a-zA-Z][^>]*>/g,"")
+    .replace(/(\*\*|__)([^*_]+)\1/g,"$2")
+    .replace(/(\*|_)([^*_]+)\1/g,"$2")
+    .replace(/~~([^~]+)~~/g,"$1")
+    .replace(/==([^=]+)==/g,"$1")
+    .replace(/`([^`]*)`/g,"$1")
+    .replace(/\s+/g," ").trim();
+}
+function zenLineOf(text,off){return String(text).slice(0,off).split("\n").length-1}
+/* Блоки Markdown: текст плюс его символьный и строчный адрес */
+function zenSplitMd(text){
+  const s=String(text==null?"":text),out=[],re=/\n{2,}/g;
+  let last=0,m;
+  while((m=re.exec(s))!==null){
+    const chunk=s.slice(last,m.index);
+    if(chunk.trim())out.push({text:chunk,offset:last,line:zenLineOf(s,last)});
+    last=m.index+m[0].length;
+  }
+  const tail=s.slice(last);
+  if(tail.trim())out.push({text:tail,offset:last,line:zenLineOf(s,last)});
+  return out;
+}
+/* Словарь «блок Markdown → его исходная вёрстка»: что не правили, то без потерь */
+function zenRemember(bodyHtml){
+  zenKeep=new Map();
+  const seen=new Map(),d=document.createElement("div");
+  d.innerHTML=bodyHtml||"";
+  [...d.children].forEach(el=>{
+    const md=htmlToMd(el.outerHTML).trim();
+    if(!md)return;
+    const k=seen.get(md)||0;seen.set(md,k+1);
+    zenKeep.set(md+"\u0001"+k,el.outerHTML);
+  });
+}
+function zenMdToHtml(md){
+  const seen=new Map();
+  return zenSplitMd(md).map(b=>{
+    const key=b.text.trim();
+    if(!key)return "";
+    const k=seen.get(key)||0;seen.set(key,k+1);
+    const kept=zenKeep.get(key+"\u0001"+k);
+    return kept!==undefined?kept:mdToHtml(b.text);
+  }).filter(x=>x).join("\n");
+}
+function zenLineHeight(ta){
+  const w=ta&&ta.ownerDocument?ta.ownerDocument.defaultView:null;
+  let lh=0;
+  try{lh=parseFloat(w?w.getComputedStyle(ta).lineHeight:"")}catch(e){}
+  if(!(lh>0)){try{lh=parseFloat(w.getComputedStyle(ta).fontSize)*1.55}catch(e){lh=0}}
+  return lh>0?lh:0;
+}
+/* Строка, на которой вы сейчас: курсор, если он виден, иначе первая видимая */
+function zenCaretLine(ta){
+  const line=zenLineOf(ta.value,ta.selectionStart||0),lh=zenLineHeight(ta);
+  if(lh>0&&ta.clientHeight>0){
+    const first=Math.floor(ta.scrollTop/lh),last=Math.ceil((ta.scrollTop+ta.clientHeight)/lh);
+    if(line<first||line>last)return Math.max(0,first);
+  }
+  return Math.max(0,line);
+}
+function zenBlockAt(text,line){
+  const bs=zenSplitMd(text);
+  let idx=0;
+  bs.forEach((b,i)=>{if(b.line<=line)idx=i});
+  return {blocks:bs,index:idx,block:bs[idx]||null};
+}
+function zenOffsetIn(sc,el){
+  if(!sc||!el||!el.getBoundingClientRect||!sc.getBoundingClientRect)return 0;
+  return el.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop;
+}
+/* Блок вёрстки, который сейчас перед глазами: с курсором — он, иначе ближайший к верху */
+function zenVisibleEl(host,sc){
+  const els=host?[...host.children]:[];
+  if(!els.length)return -1;
+  const d=host.ownerDocument,w=d?d.defaultView:null;
+  const sel=w&&w.getSelection?w.getSelection():null;
+  if(sel&&sel.anchorNode&&host.contains(sel.anchorNode)){
+    let n2=sel.anchorNode;
+    while(n2&&n2.parentNode!==host)n2=n2.parentNode;
+    if(n2){const i=els.indexOf(n2);if(i>=0)return i}
+  }
+  if(!sc||!sc.getBoundingClientRect)return 0;
+  const base=sc.getBoundingClientRect().top;
+  let best=0,bd=Infinity;
+  els.forEach((el,i)=>{
+    if(!el.getBoundingClientRect)return;
+    const dd=Math.abs(el.getBoundingClientRect().top-base);
+    if(dd<bd){bd=dd;best=i}
+  });
+  return best;
+}
+/* Сколько символов текста от начала блока до позиции курсора — и обратно */
+function zenTextOffsetIn(root,node,off){
+  let total=0,done=false;
+  const walk=x=>{
+    if(done)return;
+    if(x.nodeType===3){
+      if(x===node){total+=off;done=true;return}
+      total+=(x.nodeValue||"").length;return;
+    }
+    if(x.nodeType!==1)return;
+    for(const c of x.childNodes){walk(c);if(done)return}
+  };
+  walk(root);
+  return total;
+}
+function zenPosFromOffset(root,off){
+  let left=Math.max(0,off|0),res=null;
+  const walk=x=>{
+    if(res)return;
+    if(x.nodeType===3){
+      const len=(x.nodeValue||"").length;
+      if(left<=len){res={node:x,offset:left};return}
+      left-=len;return;
+    }
+    if(x.nodeType!==1)return;
+    for(const c of x.childNodes){walk(c);if(res)return}
+  };
+  walk(root);
+  if(!res)res={node:root,offset:root.childNodes?root.childNodes.length:0};
+  return res;
+}
+/* Запомнить, на каком месте текста вы сейчас */
+function zenCapturePos(){
+  if(mode!=="zen"||!book||!currentId)return false;
+  const f=currentFile();
+  if(!f||f.type!=="xhtml"){zenPosText="";return false}
+  const host=document.querySelector("#zenHost"),ta=document.querySelector("#zenSrc");
+  zenPosText="";zenPosOff=0;zenPosFile=currentId;
+  if(zenSource&&ta){
+    const r=zenBlockAt(ta.value,zenCaretLine(ta));
+    if(r.block){
+      zenPosText=mdPlain(r.block.text).slice(0,40);
+      const off=(ta.selectionStart||0)-r.block.offset;
+      zenPosOff=off>0?Math.min(off,r.block.text.length):0;
+    }
+  }else if(host){
+    const i=zenVisibleEl(host,document.querySelector("#zenScroll"));
+    const el=host.children[i];
+    if(el){
+      zenPosText=(el.textContent||"").replace(/\s+/g," ").trim().slice(0,40);
+      const sel=document.getSelection?document.getSelection():null;
+      if(sel&&sel.anchorNode&&el.contains(sel.anchorNode))zenPosOff=zenTextOffsetIn(el,sel.anchorNode,sel.anchorOffset);
+    }
+  }
+  return !!zenPosText;
+}
+/* Вернуться на то же место в другой половине (force — даже если курсор уже там) */
+function zenRestorePos(force){
+  if(mode!=="zen"||!zenPosText||zenPosFile!==currentId)return false;
+  const f=currentFile();if(!f||f.type!=="xhtml")return false;
+  const host=document.querySelector("#zenHost"),ta=document.querySelector("#zenSrc"),sc=document.querySelector("#zenScroll");
+  const same=txt=>{
+    txt=(txt||"").replace(/\s+/g," ").trim();
+    return !!txt&&(txt.indexOf(zenPosText)===0||zenPosText.indexOf(txt.slice(0,40))===0);
+  };
+  if(zenSource&&ta){
+    const bs=zenSplitMd(ta.value);
+    let j=-1;
+    for(let k=0;k<bs.length;k++){if(same(mdPlain(bs[k].text))){j=k;break}}
+    if(j<0)return false;
+    const lh=zenLineHeight(ta);
+    if(ta.scrollHeight>0&&lh>0)ta.scrollTop=Math.max(0,Math.round(bs[j].line*lh)-12);
+    const p=bs[j].offset+Math.max(0,Math.min(zenPosOff,bs[j].text.length));
+    try{ta.focus();ta.setSelectionRange(p,p)}catch(e){}
+    return true;
+  }
+  if(host&&sc){
+    const els=[...host.children];
+    let i=-1;
+    for(let k=0;k<els.length;k++){if(same(els[k].textContent)){i=k;break}}
+    if(i<0)return false;
+    const sel=document.getSelection?document.getSelection():null;
+    if(!force&&sel&&sel.anchorNode&&host.contains(sel.anchorNode))return false;
+    if(sc.scrollHeight>sc.clientHeight)sc.scrollTop=Math.max(0,Math.min(sc.scrollHeight-sc.clientHeight,zenOffsetIn(sc,els[i])-12));
+    const r=zenPosFromOffset(els[i],zenPosOff);
+    try{
+      const rng=document.createRange();
+      rng.setStart(r.node,r.offset);rng.collapse(true);
+      if(sel){sel.removeAllRanges();sel.addRange(rng)}
+    }catch(e){}
+    return true;
+  }
+  return false;
+}
+function zenRestoreSoon(){
+  const go=()=>{try{zenRestorePos()}catch(e){}};
+  if(window.requestAnimationFrame)window.requestAnimationFrame(go);else setTimeout(go,0);
+}
 function toggleZenSource(){
   commit();
+  zenCapturePos();                 // где вы были — перенесём на ту же половину
   zenSource=!zenSource;
   ui.lastEdited=zenSource?"zenSrc":"zen";
   const f=currentFile();
   if(f&&f.type==="xhtml"){
-    if(zenSource)$("#zenSrc").value=htmlToMd(extractBody(f.content));
-    else $("#zenHost").innerHTML=resolveDisplay(extractBody(f.content),f);
+    if(zenSource){
+      zenRemember(extractBody(f.content));
+      $("#zenSrc").value=htmlToMd(extractBody(f.content));
+    }else $("#zenHost").innerHTML=resolveDisplay(extractBody(f.content),f);
   }
   applyZenSourceState();updateStatus();
   (zenSource?$("#zenSrc"):$("#zenHost")).focus();
+  zenRestorePos(true);             // и возвращаемся на то же место текста
 }
 /* ---- взаимная синхронизация Book ⇄ Code в Split ---- */
 const syncSplitFromBook=debounce(()=>{
@@ -3939,6 +4324,233 @@ document.addEventListener("selectionchange",()=>{
   const bm=saveSel(host);
   if(bm)ui.selBM=bm;
 });
+/* ============================================================
+   РАЗМЕТКА В CODE VIEW
+   Кнопки тулбара и команды меню в режиме кода правят текст XHTML напрямую:
+   оборачивают выделение в теги, меняют тег блока, строят списки, вставляют
+   фрагменты в позицию курсора. Раньше в Code View они не работали вовсе.
+   ============================================================ */
+/* Куда сейчас должна идти команда: в кодовую панель, если мы в Code View
+   (или в Split и курсор стоит в коде). Иначе — в WYSIWYG-лист. */
+function codeTarget(){
+  if(typeof codePane==="undefined"||!codePane||!codePane.el)return null;
+  const f=currentFile();
+  if(!f||!isText(f))return null;
+  if(mode==="code")return codePane.el;
+  if(mode==="split"&&document.activeElement===codePane.el)return codePane.el;
+  return null;
+}
+function codeSel(){
+  const ta=codeTarget();if(!ta)return null;
+  const s=ta.selectionStart||0,e=ta.selectionEnd||0;
+  return {ta,s,e,len:e-s,text:ta.value.slice(s,e),value:ta.value};
+}
+/* Общая замена: fn(c) возвращает {from,to,text,selStart,selEnd} или null */
+function codeApply(fn,quiet){
+  const c=codeSel();if(!c)return false;
+  let r=null;
+  try{r=fn(c)}catch(err){console.error(err);return false}
+  if(!r||r.text==null)return false;
+  const from=r.from!=null?Math.max(0,r.from):c.s;
+  const to=r.to!=null?Math.min(c.value.length,r.to):c.e;
+  const before=c.value.slice(0,from),after=c.value.slice(to);
+  c.ta.value=before+r.text+after;
+  const ss=before.length+(r.selStart!=null?r.selStart:0);
+  const se=before.length+(r.selEnd!=null?r.selEnd:r.text.length);
+  try{c.ta.selectionStart=ss;c.ta.selectionEnd=se}catch(e){}
+  ui.lastEdited="code";
+  c.ta.dispatchEvent(new Event("input"));   // перерисовка подсветки + commit/sync
+  if(!quiet)codeToast(r.msg);
+  return true;
+}
+function codeToast(msg){if(msg)toast(msg,"ok")}
+/* границы строк, которые накрывает выделение */
+function codeLines(c){
+  const ls=c.value.lastIndexOf("\n",c.s-1)+1;
+  let le=c.value.indexOf("\n",c.e);if(le<0)le=c.value.length;
+  return {ls,le,block:c.value.slice(ls,le)};
+}
+/* ---- оборачивание в инлайн-тег (повторное нажатие снимает обёртку) ---- */
+function codeWrapTag(tag,attrStr,msg){
+  const open="<"+tag+(attrStr||"")+">",close="</"+tag+">";
+  const rx=new RegExp("^<"+tag+"\\b[^>]*>([\\s\\S]*)</"+tag+">\\s*$","i");
+  return codeApply(c=>{
+    // 1) выделение уже окружено такими тегами — снимаем их
+    if(c.len){
+      const b=c.value.slice(Math.max(0,c.s-open.length),c.s);
+      const a=c.value.slice(c.e,c.e+close.length);
+      if(b===open&&a===close){
+        return {from:c.s-open.length,to:c.e+close.length,text:c.text,selStart:0,selEnd:c.len,
+          msg:t("Форматирование снято")};
+      }
+      // 2) выделение целиком состоит из одного такого элемента — снимаем оболочку
+      const m=rx.exec(c.text.trim());
+      if(m){
+        const lead=c.text.length-c.text.replace(/^\s+/,"").length;
+        return {text:c.text.slice(0,lead)+m[1],selStart:lead,selEnd:lead+m[1].length,
+          msg:t("Форматирование снято")};
+      }
+    }
+    // 3) оборачиваем (пустое выделение — вставляем тег и ставим курсор внутрь)
+    const body=c.text;
+    return {text:open+body+close,selStart:open.length,selEnd:open.length+body.length,msg:msg||null};
+  });
+}
+/* ---- замена тега блока (H1…H6, p, blockquote, pre) ---- */
+const CODE_BLOCK_RX=/^([ \t]*)<(h[1-6]|p|div|blockquote|pre|li|section|article|aside|figure|figcaption)\b([^>]*)>/i;
+function codeSetBlock(tag){
+  return codeApply(c=>{
+    const L=codeLines(c);
+    const m=CODE_BLOCK_RX.exec(L.block);
+    let out;
+    if(m){
+      // меняем только имя тега, атрибуты и отступ сохраняем
+      out=L.block.replace(CODE_BLOCK_RX,(mm,ind,name,attrs)=>ind+"<"+tag+attrs+">");
+      out=out.replace(/<\/(h[1-6]|p|div|blockquote|pre|li|section|article|aside|figure|figcaption)>\s*$/i,"</"+tag+">");
+    }else if(!L.block.trim()){
+      out=m?"":"<"+tag+">"+(c.text||"")+"</"+tag+">";
+    }else{
+      // тегов не было — оборачиваем строки в блок
+      const inner=L.block.split("\n").map(x=>x.trim()).filter(Boolean).join("\n  ");
+      out="<"+tag+">\n  "+inner+"\n</"+tag+">";
+    }
+    if($("#blockSel"))$("#blockSel").value=tag;
+    return {from:L.ls,to:L.le,text:out,selStart:0,selEnd:out.length,msg:null};
+  });
+}
+/* ---- списки: каждая выделенная строка становится <li> ---- */
+function codeMakeList(kind){
+  return codeApply(c=>{
+    const L=codeLines(c);
+    const rows=L.block.split("\n").filter(x=>x.trim().length||x==="");
+    const items=[];
+    rows.forEach(x=>{
+      let t2=x.trim();
+      if(!t2)return;
+      t2=t2.replace(/^<li\b[^>]*>/i,"").replace(/<\/li>$/i,"");
+      t2=t2.replace(/^([-*+]|\d+[.)])\s+/,"");
+      items.push("  <li>"+t2+"</li>");
+    });
+    if(!items.length)items.push("  <li>"+(c.text||"")+"</li>");
+    const already=new RegExp("^\\s*<"+kind+"\\b","i").test(L.block);
+    const out=already?items.join("\n").replace(/^\s*/,""):"<"+kind+">\n"+items.join("\n")+"\n</"+kind+">";
+    return {from:L.ls,to:L.le,text:out,selStart:0,selEnd:out.length,
+      msg:already?t("Список развернут"):t("Список вставлен")};
+  });
+}
+/* ---- выравнивание: style="text-align:…" у тега блока ---- */
+function codeAlign(val){
+  return codeApply(c=>{
+    const L=codeLines(c);
+    let out=L.block;
+    if(CODE_BLOCK_RX.test(out)){
+      out=out.replace(CODE_BLOCK_RX,(mm,ind,name,attrs)=>{
+        let a=String(attrs||"");
+        const st="text-align:"+val;
+        if(/style\s*=\s*"/i.test(a)){
+          a=a.replace(/style\s*=\s*"([^"]*)"/i,(m2,css)=>{
+            let cs=css.replace(/text-align\s*:[^;"]*;?/gi,"").replace(/;;+/g,";").replace(/^;|;$/g,"");
+            return 'style="'+(cs?cs+";":"")+st+'"';
+          });
+        }else if(/style\s*=\s*'/i.test(a)){
+          a=a.replace(/style\s*=\s*'([^']*)'/i,(m2,css)=>{
+            let cs=css.replace(/text-align\s*:[^;']*;?/gi,"");
+            return "style='"+(cs?cs+";":"")+st+"'";
+          });
+        }else{
+          a=a.replace(/\s*$/,"")+' style="'+st+'"';
+        }
+        return ind+"<"+name+a+">";
+      });
+    }else{
+      out='<p style="text-align:'+val+'">'+out.trim()+"</p>";
+    }
+    return {from:L.ls,to:L.le,text:out,selStart:0,selEnd:out.length,msg:null};
+  });
+}
+/* ---- очистка форматирования: убираем инлайн-теги внутри выделения ---- */
+function codeRemoveFormat(){
+  return codeApply(c=>{
+    if(!c.len)return {text:c.text,msg:null};
+    const out=c.text
+      .replace(/<\/?(strong|b|em|i|u|span|del|s|strike|sub|sup|code|mark|small|big|font|a)\b[^>]*>/gi,"")
+      .replace(/&nbsp;/g," ");
+    return {text:out,selStart:0,selEnd:out.length,msg:t("Форматирование очищено")};
+  });
+}
+/* ---- отступы ---- */
+function codeIndent(out){
+  return codeApply(c=>{
+    const L=codeLines(c);
+    const ind=prefs.indent||"  ";
+    const rows=L.block.split("\n");
+    const text=out?rows.map(x=>x.replace(/^\s{1,4}/,"")).join("\n")
+                 :rows.map(x=>x.length?ind+x:x).join("\n");
+    return {from:L.ls,to:L.le,text,selStart:0,selEnd:text.length,msg:null};
+  });
+}
+/* ---- класс у тега блока ---- */
+function codeApplyClass(cls){
+  return codeApply(c=>{
+    const L=codeLines(c);
+    let out=L.block;
+    if(CODE_BLOCK_RX.test(out)){
+      out=out.replace(CODE_BLOCK_RX,(mm,ind,name,attrs)=>{
+        let a=String(attrs||"");
+        if(/class\s*=\s*"/i.test(a))a=a.replace(/class\s*=\s*"([^"]*)"/i,(m2,v)=>{
+          const list=v.split(/\s+/).filter(x=>x&&x!==cls);list.unshift(cls);
+          return 'class="'+list.join(" ")+'"';
+        });
+        else a=a.replace(/\s*$/,' class="'+cls+'"');
+        return ind+"<"+name+a+">";
+      });
+    }else{
+      out='<p class="'+cls+'">'+out.trim()+"</p>";
+    }
+    return {from:L.ls,to:L.le,text:out,selStart:0,selEnd:out.length,msg:t("Класс применён")+": "+cls};
+  });
+}
+/* ---- вставка фрагмента в позицию курсора ---- */
+function codeInsertHtml(html,opts){
+  opts=opts||{};
+  return codeApply(c=>{
+    const v=c.value;
+    // с новой строки, если курсор не в начале пустой строки
+    const ls=v.lastIndexOf("\n",c.s-1)+1;
+    const lineBefore=v.slice(ls,c.s);
+    const nlBefore=(c.len||lineBefore.trim())?"\n":"";
+    const nlAfter=/^\s*$/.test(v.slice(c.e,v.indexOf("\n",c.e)<0?v.length:v.indexOf("\n",c.e)))?"":"\n";
+    const text=nlBefore+String(html).replace(/\n$/,"")+nlAfter;
+    const caret=text.length-(nlAfter?nlAfter.length:0);
+    return {text,selStart:caret,selEnd:caret,msg:opts.toast||null};
+  },true);
+}
+/* ---- карта команд тулбара на действия в коде ---- */
+const CODE_INLINE={bold:["strong"],italic:["em"],underline:["span",' style="text-decoration:underline"'],
+  strikeThrough:["del"],strike:["del"],sup:["sup"],sub:["sub"]};
+function codeExec(cmd,val){
+  const ta=codeTarget();
+  if(!ta)return false;
+  if(cmd in CODE_INLINE){
+    const p=CODE_INLINE[cmd];
+    return codeWrapTag(p[0],p[1]||"",t("Форматирование применено"));
+  }
+  if(cmd==="removeFormat")return codeRemoveFormat();
+  if(cmd==="justifyLeft")return codeAlign("left");
+  if(cmd==="justifyCenter")return codeAlign("center");
+  if(cmd==="justifyRight")return codeAlign("right");
+  if(cmd==="justifyFull")return codeAlign("justify");
+  if(cmd==="insertUnorderedList")return codeMakeList("ul");
+  if(cmd==="insertOrderedList")return codeMakeList("ol");
+  if(cmd==="indent")return codeIndent(false);
+  if(cmd==="outdent")return codeIndent(true);
+  if(cmd==="formatBlock"&&val){
+    const tag=String(val).replace(/[<>\/]/g,"").toLowerCase();
+    if(/^(h[1-6]|p|div|blockquote|pre)$/.test(tag))return codeSetBlock(tag);
+  }
+  return false;
+}
+
 function ensureWysiwyg(){
   const host=activeHost();
   if(!host||host.getAttribute("contenteditable")!=="true"){
@@ -3950,6 +4562,7 @@ function ensureWysiwyg(){
   return host;
 }
 function exec(cmd,val){
+  if(codeTarget())return codeExec(cmd,val);   // в Code View правим текст разметки
   const host=ensureWysiwyg();if(!host)return false;
   keepSelFocus(host);
   let ok=false;
@@ -3964,6 +4577,7 @@ function afterEdit(){
   updateStatus();
 }
 function setBlock(tag){
+  if(codeTarget()){codeSetBlock(tag);return}
   const host=ensureWysiwyg();if(!host)return;
   keepSelFocus(host);
   if(tag==="p"||tag==="div"){try{tryExec("formatBlock","<"+tag+">")}catch(e){}}
@@ -3972,6 +4586,7 @@ function setBlock(tag){
   afterEdit();
 }
 function toggleWrap(tag,attr){
+  if(codeTarget()){codeWrapTag(tag,attr||"",t("Форматирование применено"));return}
   const host=ensureWysiwyg();if(!host)return;
   keepSelFocus(host);
   const sel=window.getSelection();if(!sel.rangeCount)return;
@@ -3995,6 +4610,7 @@ function toggleWrap(tag,attr){
 }
 function applyClassToSelection(cls){
   if(!cls)return toast("Выберите класс в списке или в тулбаре","warn");
+  if(codeTarget()){codeApplyClass(cls);return}
   const host=ensureWysiwyg();if(!host)return;
   const f=currentFile();
   keepSelFocus(host);
@@ -4032,6 +4648,13 @@ function scrollIntoLeaf(el){
    Закладка курсора (ui.selBM) непрерывно обновляется в selectionchange, поэтому
    вставка попадает туда, где стоял курсор до открытия диалога. */
 function insertHtmlAtCursor(html,opts={}){
+  // в Code View вставляем саму разметку в текст главы — там нет WYSIWYG-листа
+  if(codeTarget()){
+    const done=codeInsertHtml(html,opts);
+    if(done)return [];
+    toast("Не удалось вставить: "+t("файл не текстовый"),"warn");
+    return null;
+  }
   const host=ensureWysiwyg();if(!host)return null;
   keepSelFocus(host);
   const sel=window.getSelection();
@@ -4139,6 +4762,7 @@ function insertTable(){
       // курсор — в первую ячейку именно вставленной таблицы (а не первой в главе)
       const tb=nodes.find(x=>x&&x.nodeType===1&&x.tagName==="TABLE")||null;
       const focusNew=()=>{
+        if(mode==="code")return;   // в коде курсор уже за вставленной разметкой
         const target=tb&&document.contains(tb)?tb:$("#pageHost").querySelector("table");
         if(!target)return;
         const cell=target.querySelector("td")||target.querySelector("th");
@@ -5956,7 +6580,7 @@ function showFeatures(){
       ["Параметры страницы (Page setup)",yes,"7 форматов в мм, поля по четырём сторонам и пресеты, масштаб 75–200 % или «вписать», границы страниц"],
       ["Режимы листа",yes,"фиксированный размер ⇄ по ширине окна; применяется к Book, Split, Zen и Preview"]]],
     ["Дополнительно",[
-      ["Режим Zen",yes,"чистый лист, Markdown-ярлыки на лету, исходник MD по Ctrl+/ — поведение в духе Typora"],
+      ["Режим Zen",yes,"чистый лист, Markdown-ярлыки на лету, исходник MD по Ctrl+/ с переносом места в тексте — поведение в духе Typora"],
       ["Импорт Markdown",yes,"несколько файлов, front matter, H1 → главы"],
       ["Подсветка синтаксиса CSS в панели стилей",yes,""],
       ["Живое применение CSS книги к редактору",yes,"стили изолированы и не ломают интерфейс"],
@@ -5976,7 +6600,7 @@ function showGuide(){
       <div class="vitem ok">${ic("eye","i")}<span><b>Book View</b> — страница книги. Правьте текст мышью, применяйте стили из тулбара и панели «Стили». CSS книги применяется к листу изолированно.</span></div>
       <div class="vitem ok">${ic("code","i")}<span><b>Code View</b> — XHTML целиком: подсветка тегов, атрибутов, строк и комментариев, вертикальные номера строк, Tab для отступов, Enter сохраняет отступ.</span></div>
       <div class="vitem ok">${ic("cols","i")}<span><b>Split View</b> — код и страница рядом. Правка в любой половине мгновенно обновляет вторую.</span></div>
-      <div class="vitem ok">${ic("md","i")}<span><b>Zen</b> — пишете как в Markdown, а видите готовую вёрстку. Ярлыки срабатывают при вводе, <kbd>Ctrl+/</kbd> показывает исходную разметку, вставка Markdown-текста автоматически преобразуется.</span></div>
+      <div class="vitem ok">${ic("md","i")}<span><b>Zen</b> — пишете как в Markdown, а видите готовую вёрстку. Ярлыки срабатывают при вводе, <kbd>Ctrl+/</kbd> показывает исходную разметку. Половины синхронизированы в обе стороны: что вы не правили, возвращается в вёрстку без потерь (<code>class</code>, <code>id</code>, <code>style</code>, таблицы), а место в тексте и курсор переносятся. Вставка Markdown-текста автоматически преобразуется.</span></div>
       <div class="vitem ok">${ic("book","i")}<span><b>Preview</b> — книга целиком, разбитая на страницы реальной высоты, как на читалке.</span></div>
     </div>
     <p class="hint">Панель слева: <b>Файлы</b> (дерево книги, правый клик — действия), <b>Оглавление</b>, <b>Стили</b> (редактор CSS + список классов), <b>Поиск</b>, <b>Мета</b>, <b>Клипы</b>. Границу панели можно перетаскивать.</p>
@@ -6591,6 +7215,15 @@ function sampleChapsEn(){
 <p>This text starts on a new page — Preview shows real pagination.</p>`},
    {t:"Zen mode",h:`<h1>Zen mode</h1>
 <p>Zen is a clean sheet with no panels. You type Markdown and the editor turns it into layout immediately.</p>
+<h2>Sync with the layout</h2>
+<p>Markdown and WYSIWYG are two halves of the same text, so the sync goes both ways:</p>
+<ul>
+<li>an edit in either half reaches the book at once: switch, and you see it in the other;</li>
+<li>blocks you did not change return to the layout exactly as they were — together with <code>class</code>, <code>id</code> and <code>style</code>, which Markdown cannot express;</li>
+<li>your place in the text is kept: scroll Markdown to the middle of a chapter, press <code>Ctrl+/</code> — the layout opens at the same paragraph, and vice versa. The caret travels too;</li>
+<li>what Markdown does not describe is carried as inline HTML: <code>&lt;u&gt;</code> for underline, <code>&lt;sup&gt;</code> and <code>&lt;sub&gt;</code> for indexes, <code>&lt;span style="…"&gt;</code>, and <code>&lt;hr /&gt;</code> for a plain rule (while <code>---</code> means a page break);</li>
+<li>tables live as ordinary Markdown pipe tables, and nested lists use indentation.</li>
+</ul>
 <h2>Shortcuts</h2>
 <ul>
 <li><code>#</code> + space — a level-one heading, <code>##</code> — level two, and so on;</li>
@@ -6692,6 +7325,15 @@ function loadSample(){
 <p>Этот текст начинается на новой странице — в Preview видно настоящую постраничную разбивку.</p>`},
    {t:"Режим Zen",h:`<h1>Режим Zen</h1>
 <p>Zen-режим — чистый лист без панелей. Вы печатаете Markdown, а редактор тут же превращает его в вёрстку.</p>
+<h2>Синхронизация с вёрсткой</h2>
+<p>Markdown и WYSIWYG — две половины одного текста, поэтому синхронизация двусторонняя:</p>
+<ul>
+<li>правка в любой половине сразу попадает в книгу: переключились — и видите её во второй;</li>
+<li>блоки, которые вы не меняли, возвращаются в вёрстку как есть — вместе с <code>class</code>, <code>id</code> и <code>style</code>, которые Markdown передать не может;</li>
+<li>место в тексте сохраняется: прокрутили Markdown до середины главы, нажали <code>Ctrl+/</code> — вёрстка открылась на том же абзаце, и наоборот. Курсор тоже переносится;</li>
+<li>чего Markdown не описывает, то передаётся встроенным HTML: <code>&lt;u&gt;</code> — подчёркивание, <code>&lt;sup&gt;</code> и <code>&lt;sub&gt;</code> — индексы, <code>&lt;span style="…"&gt;</code>, <code>&lt;hr /&gt;</code> — обычная линия (а <code>---</code> — разрыв страницы);</li>
+<li>таблицы живут как обычные Markdown-таблицы с <code>|</code>, списки — с отступами для вложенности.</li>
+</ul>
 <h2>Ярлыки</h2>
 <ul>
 <li><code>#</code> + пробел — заголовок первого уровня, <code>##</code> — второго и так далее;</li>
@@ -6773,7 +7415,7 @@ select.tsel option{background:var(--panel);color:var(--text)}
    Содержимое книги (главы, оглавление, результаты поиска, имена файлов)
    не переводится: такие области перечислены в I18N_SKIP либо помечены .noi18n.
    ============================================================ */
-const DICT={" будет удалён.":" will be deleted."," добавлена (текст — в блоке «Примечания» в конце главы)":" added (the text is in the “Notes” block at the end of the chapter)"," из всех таблиц стилей книги?":" from all book stylesheets?"," применён → ":" applied → "," снят":" removed","# + пробел":"# + space","# Заголовок":"# Heading","(дерево книги, правый клик — действия),":"(book tree, right-click for actions),","(редактор CSS + список классов),":"(CSS editor + class list),","**текст**":"**text**","*текст* / `код` / ~~зачёрк~~":"*text* / `code` / ~~strike~~","+ пробел = заголовок,":"+ space = heading,","+ пробел = список,":"+ space = list,","+ пробел — заголовок первого уровня,":"+ space — level 1 heading,","+ пробел — маркированный список;":"+ space — bulleted list;","+ пробел — нумерованный список;":"+ space — numbered list;","+ пробел — цитата;":"+ space — blockquote;",", NCX и NAV.":", NCX and NAV.",", а термин предметного указателя — выделением слова и командой":", and an index term — by selecting a word and running the command",", абзац в":", paragraph in",", затем сгенерируйте указатель снова.":", then generate the index again.",", пустой spine и пропущенные метаданные. Проверка CSS отдельно следит за скобками и неиспользуемыми классами.":", empty spine and missing metadata. The CSS check separately watches brackets and unused classes.",", разделов оглавления:":", TOC entries:","- или * + пробел":"- or * + space",". Границу панели можно перетаскивать.":". The panel edge can be dragged.","1. + пробел":"1. + space","11 полей + обложка + версия формата":"11 fields + cover + format version","12 встроенных + свои из выделения":"12 built-in + your own from selection","2 пробела":"2 spaces","4 пробела":"4 spaces","7 форматов в мм, поля по четырём сторонам и пресеты, масштаб 75–200 % или «вписать», границы страниц":"7 formats in mm, margins per side plus presets, 75–200 % zoom or “fit”, page guides","= жирный,":"= bold,","= разделитель":"= divider","> + пробел":"> + space","? Файл":"? File","Book Navigator (оглавление)":"Book Navigator (table of contents)","Clips (клипы)":"Clips","EPUB 2.0.1 (только NCX)":"EPUB 2.0.1 (NCX only)","EPUB 2.0.1 (только ncx)":"EPUB 2.0.1 (ncx only)","EPUB записан на диск":"EPUB written to disk","EPUB сохранён:":"EPUB saved:","EPUB экспортирован:":"EPUB exported:","EPUB-редактор в одном HTML-файле · версия 2.0":"EPUB editor in a single HTML file · version 2.0","H1/H2, включая предисловие до первого заголовка":"H1/H2, including the foreword before the first heading","HTML (код)":"HTML (code)","Index (указатель)":"Index","Insert Table (диалог вставки)":"Insert Table (dialog)","Markdown импортирован: глав —":"Markdown imported: chapters —","Markdown-ярлыки в Zen":"Markdown shortcuts in Zen","OK":"OK","OPF, manifest, spine, NCX и NAV с уровнями, картинки и шрифты":"OPF, manifest, spine, NCX and NAV with levels, images and fonts","Preview (постранично)":"Preview (paginated)","Preview — постранично (Ctrl+5)":"Preview — paginated (Ctrl+5)","Reslex Desktop Publishing — EPUB-редактор":"Reslex Desktop Publishing — EPUB editor","Split View (код + книга)":"Split View (code + book)","Split View — код и книга рядом (Ctrl+3)":"Split View — code and book side by side (Ctrl+3)","Tab в списке":"Tab in a list","Table: границы, фон и цвет текста":"Table: borders, background and text colour","Table: свойства таблицы и ячейки":"Table: table and cell properties","Table: строки, столбцы и ячейки":"Table: rows, columns and cells","Zen — чистый лист + Markdown (Ctrl+4)":"Zen — clean sheet + Markdown (Ctrl+4)","Zen: исходный Markdown ⇄ WYSIWYG":"Zen: Markdown source ⇄ WYSIWYG","``` + пробел":"``` + space","`код`":"`code`","alt (описание)":"alt (description)","https://… или Text/Chapter2.xhtml#toc-1":"https://… or Text/Chapter2.xhtml#toc-1","mimetype без сжатия первым, container.xml, OPF, NCX + NAV":"mimetype first and uncompressed, container.xml, OPF, NCX + NAV","«":"“","»":"”","» к «":"” into “","»? Файл ":"”? File ","Абзац с красной строой":"Indented paragraph","Авто-оглавление":"Auto TOC","Авто-оглавление из заголовков":"Auto TOC from headings","Автооглавление из H1–H3":"Auto TOC from H1–H3","Автор":"Author","Автор · dc:creator":"Author · dc:creator","Автосохранение проекта":"Project autosave","Адрес (URL или файл книги)":"Address (URL or a book file)","Английский":"English","Без Node.js и сборки":"No Node.js, no build step","Без inline-стилей — оформление из CSS книги":"No inline styles — styling comes from the book CSS","Без границ":"No borders","Без линии":"No line","Без названия":"Untitled","Блок (div)":"Block (div)","Блок кода":"Code block","Боковая панель":"Sidebar","Браузер не дал доступ к буферу":"The browser denied clipboard access","Буквица":"Drop cap","В Markdown-файлах нет содержимого":"The Markdown files contain no content","В архив попадут:":"The archive will contain:","В пикселах:":"In pixels:","В порядке чтения (spine) могут быть только XHTML-файлы":"Only XHTML files can be in the reading order (spine)","В процентах":"In percent","В файле нет":"The file has no","Валюты":"Currency","Введите запрос":"Enter a query","Введите текст для поиска":"Enter text to search for","Вверх по порядку чтения":"Move up in reading order","Вернуть":"Restore","Версия EPUB":"EPUB version","Версия EPUB при экспорте":"EPUB version for export","Версия формата":"Format version","Вид":"View","Вид и режимы":"View and modes","Вкладки нескольких файлов":"Tabs for multiple files","Вложить элемент":"Wrap element","Внешний редактор":"External editor","Вниз по порядку чтения":"Move down in reading order","Возможности":"Features","Восстановлен проект":"Project restored","Восстановлен проект «":"Project restored: “","Вписать по ширине окна":"Fit to window width","Все главы":"All chapters","Все главы (Text)":"All chapters (Text)","Все действия с таблицей, включая свойства таблицы и ячейки":"Every table action, including table and cell properties","Все изображения и шрифты используются":"All images and fonts are used","Все уровни развёрнуты":"All levels expanded","Все уровни свёрнуты":"All levels collapsed","Вставить":"Insert","Вставить SVG":"Insert SVG","Вставить inline (иначе — отдельным файлом)":"Insert inline (otherwise as a separate file)","Вставить в книгу":"Insert into book","Вставить изображение":"Insert image","Вставить картинку":"Insert picture","Вставить ссылку":"Insert link","Вставить ссылку (Ctrl+K)":"Insert link (Ctrl+K)","Вставить столбец слева":"Insert column to the left","Вставить столбец справа":"Insert column to the right","Вставить строку выше":"Insert row above","Вставить строку ниже":"Insert row below","Вставить таблицу":"Insert table","Вставить только текст":"Paste as plain text","Вставка":"Insert","Вставлено с очисткой форматирования Word/Docs":"Pasted with Word/Docs formatting stripped","Вся книга":"Whole book","Всё в порядке":"All good","Выберите класс в списке или в тулбаре":"Select a class in the list or in the toolbar","Выберите файл, изображение из книги или укажите URL":"Choose a file, an image from the book, or enter a URL","Выделенный фрагмент":"Selected fragment","Выделите две или более ячеек, чтобы объединить их":"Select two or more cells to merge them","Выделите слово или фразу для указателя":"Select a word or phrase for the index","Выделите текст и кликните класс в списке":"Select text and click a class in the list","Выделите фрагмент в Book View или Zen":"Select a fragment in Book View or Zen","Выделить всё":"Select all","Выделить таблицу":"Select table","Выпуклая":"Ridge","Выравнивание":"Alignment","Высота листа, мм":"Sheet height, mm","Выше":"Up","Глава":"Chapter","Глава 1":"Chapter 1","Глава перемещена в начало":"Chapter moved to the start","Глава разбита":"Chapter split","Глава разбита на":"Chapter split into","Главы объединены в":"Chapters merged into","Горизонтальная линия":"Horizontal rule","Горячие клавиши":"Keyboard shortcuts","Готово":"Done","Готово к поиску":"Ready to search","Готовые поля:":"Margin presets:","Готовые:":"Presets:","Готовый пример со всеми возможностями редактора":"A ready-made sample showing every editor feature","Границы":"Borders","Границы записываются в style-атрибут таблицы и ячеек, поэтому попадают в EPUB.":"Borders are written into the style attribute of the table and of each cell, so they travel into the EPUB.","Границы обновлены":"Borders updated","Границы страниц":"Page boundaries","Границы страниц показаны":"Page boundaries shown","Границы страниц скрыты":"Page boundaries hidden","Границы таблицы":"Table borders","Границы таблицы…":"Table borders…","Границы…":"Borders…","Да":"Yes","Данные хранятся только в этом браузере":"Data is stored only in this browser","Дата":"Date","Дата · dc:date":"Date · dc:date","Двойная":"Double","Действие отменено":"Undone","Действие повторено":"Redone","Демо-книга":"Demo book","Демо-книга загружена:":"Demo book loaded:","Демонстрационная книга: показывает все возможности редактора — стили, классы, сноски, таблицы, указатель, разбиение страниц.":"Demo book: shows every editor feature — styles, classes, footnotes, tables, index, page splitting.","Добавить в клипы":"Add to clips","Добавить в порядок чтения":"Add to reading order","Добавить и удалить строку/столбец, объединить, разделить, фон, границы, выравнивание":"Insert and delete row/column, merge, split, background, borders, alignment","Добавить подпись":"Add a caption","Добавить подпись (caption)":"Add a caption","Добавить пустую главу (XHTML)":"Add a blank chapter (XHTML)","Добавить раздел":"Add section","Добавить существующие файлы (изображения, шрифты, SVG)":"Add existing files (images, fonts, SVG)","Добавить таблицу стилей":"Add a stylesheet","Добавить термин в указатель":"Add term to index","Добавить файлы в книгу…":"Add files to book…","Добавлена глава":"Chapter added","Добавлено файлов:":"Files added:","Дополнительно":"Extra","Доступно только для XHTML":"Available for XHTML only","Дублировать":"Duplicate","Желобок":"Groove","Живое применение CSS книги к редактору":"Live application of book CSS to the editor","Жирные":"Thick","Жирный":"Bold","Жирный (Ctrl+B)":"Bold (Ctrl+B)","Жирный (преобразуется сразу)":"Bold (converted instantly)","Жирный / курсив / подчёркнутый":"Bold / italic / underline","Заголовки H1–H6":"Headings H1–H6","Заголовок":"Heading","Заголовок (th)":"Header (th)","Заголовок 1":"Heading 1","Заголовок 2":"Heading 2","Заголовок 3":"Heading 3","Заголовок 4":"Heading 4","Заголовок 5":"Heading 5","Заголовок 6":"Heading 6","Заголовок H":"Heading H","Заголовок H1":"Heading H1","Заголовок H1 (## — H2, …)":"Heading H1 (## — H2, …)","Заголовок H2":"Heading H2","Заголовок H3":"Heading H3","Заголовок главы":"Chapter title","Закрыть":"Close","Закрыть (Esc)":"Close (Esc)","Закрыть вкладку":"Close tab","Закрыть все":"Close all","Закрыть другие":"Close others","Закрыть книгу":"Close book","Заменено":"Replaced","Заменить":"Replace","Заменить все":"Replace all","Заменить на…":"Replace with…","Заполнить демо-текстом":"Fill with demo text","Запрос сохранён в историю":"Query saved to history","Зачёркнутый":"Strikethrough","Значение ширины":"Width value","Идентификатор":"Identifier","Идентификатор · dc:identifier":"Identifier · dc:identifier","Издатель":"Publisher","Издатель · dc:publisher":"Publisher · dc:publisher","Изображение по центру":"Centered image","Изображение…":"Image…","Изображения":"Images","Или внешний URL":"Or an external URL","Или выбрать из книги":"Or pick from the book","Или выбрать файл книги":"Or pick a book file","Или код SVG":"Or SVG code","Импорт Markdown":"Markdown import","Импорт Markdown…":"Import Markdown…","Импорт существующей книги: OPF, spine, NCX/NAV, картинки":"Importing an existing book: OPF, spine, NCX/NAV, images","Имя автора":"Author name","Имя класса (без точки)":"Class name (without the dot)","Имя файла":"File name","Инструменты":"Tools","Инструменты таблицы":"Table tools","Инструменты → Сохранить контрольную точку":"Tools → Save checkpoint","Интерактивная проверка орфографии":"Interactive spell check","Интервал автосохранения, сек":"Autosave interval, sec","История запросов":"Query history","Исходник MD":"MD source","Исходный Markdown ⇄ WYSIWYG":"Markdown source ⇄ WYSIWYG","КБ":"KB","Каждый заголовок H1 станет отдельной главой":"Each H1 heading becomes a separate chapter","Класс":"Class","Класс .":"Class .","Класс переименован:":"Class renamed:","Класс снят":"Class removed","Класс таблицы":"Table class","Класс удалён":"Class deleted","Класс:":"Class:","Класс: center, cover-page, dropcap…":"Class: center, cover-page, dropcap…","Классы":"Classes","Класс…":"Class…","Клик — вставить клип в текст":"Click — insert the clip into the text","Кликните класс в списке, чтобы применить к выделению":"Click a class in the list to apply it to the selection","Клип из выделения":"Clip from selection","Клип сохранён:":"Clip saved:","Клипы":"Clips","Книга":"Book","Книга возвращена к состоянию от":"Book restored to the state of","Книга закрыта":"Book closed","Книга не открыта":"No book is open","Код":"Code","Код (pre)":"Code (pre)","Код отформатирован":"Code formatted","Команда доступна для XHTML-главы":"The command is available for an XHTML chapter","Контрольная точка сохранена":"Checkpoint saved","Контрольная точка — полный снимок книги в хранилище браузера. Возврат отменяет все изменения, сделанные после неё.":"A checkpoint is a full snapshot of the book in browser storage. Restoring it undoes every change made afterwards.","Контрольные точки":"Checkpoints","Контрольных точек нет.":"No checkpoints yet.","Копировать путь":"Copy path","Курсив":"Italic","Курсив (Ctrl+I)":"Italic (Ctrl+I)","Курсив / код / зачёркнутый":"Italic / code / strikethrough","Курсор в самом начале главы — разбивать нечего":"The cursor is at the very start of the chapter — nothing to split","Лист":"Sheet","Лист (страница книги)":"Sheet (book page)","Лист занимает всю доступную ширину окна — текст не выходит за его границы. Поля и масштаб применяются к области текста.":"The sheet takes the whole available window width, so text never runs past its edges. Margins and zoom apply to the text area.","Лист: по ширине окна":"Sheet: fit window width","Лист: фиксированный размер":"Sheet: fixed size","Лист: фиксированный ⇄ по ширине окна":"Sheet: fixed size ⇄ fit window width","Маркированный список":"Bulleted list","Масштаб":"Zoom","Масштаб листа":"Sheet zoom","Масштаб:":"Zoom:","Математика":"Math","Меню «Таблица»":"Table menu","Мета":"Meta","Метаданные Dublin Core":"Dublin Core metadata","Метаданные книги":"Book metadata","Метаданные книги…":"Book metadata…","Метаданные сохранены":"Metadata saved","Метки терминов":"Term marks","Моя книга":"My Book","На всю ширину (100%)":"Full width (100%)","На всю ширину листа (100%)":"Full sheet width (100%)","Надстрочный":"Superscript","Название":"Title","Название · dc:title":"Title · dc:title","Название книги":"Book title","Название раздела":"Section title","Назначить обложку…":"Set cover…","Найдено":"Found","Найти":"Find","Найти далее":"Find next","Найти и заменить":"Find and replace","Найти и заменить (Ctrl+F)":"Find and replace (Ctrl+F)","Найти и заменить…":"Find and replace…","Найти использования в книге":"Find usages in the book","Найти…":"Find…","Настройки":"Settings","Настройки сохранены":"Settings saved","Настройки…":"Settings…","Начать работу":"Get started","Не менять фон (только если задан)":"Keep backgrounds (change only if set)","Не менять цвета (только размеры и выравнивание)":"Keep colours (sizes and alignment only)","Не удалось обернуть выделение — попробуйте выделить текст целиком внутри одного блока":"Could not wrap the selection — try selecting text entirely inside one block","Не удалось открыть EPUB:":"Failed to open EPUB:","Не удалось разбить":"Split failed","Не удалось сохранить проект:":"Failed to save the project:","Не хватило места в хранилище для контрольной точки":"Not enough storage space for the checkpoint","Недопустимое имя класса":"Invalid class name","Неиспользуемые медиафайлы":"Unused media files","Неиспользуемые файлы":"Unused files","Неиспользуемые файлы…":"Unused files…","Неиспользуемые…":"Unused…","Нет":"No","Нет SVG-кода":"No SVG code","Нет клипов":"No clips","Нет открытого файла":"No file is open","Нет открытой главы":"No chapter is open","Нечего отменять":"Nothing to undo","Нечего повторять":"Nothing to redo","Ниже":"Down","Никаких зависимостей: ни Node.js, ни сборки, ни интернета. ZIP-архив EPUB собирается и разбирается внутри браузера (STORE + DEFLATE через DecompressionStream). Проекты хранятся в localStorage и не покидают ваш компьютер.":"No dependencies at all: no Node.js, no build step, no internet. The EPUB ZIP archive is packed and unpacked inside the browser (STORE + DEFLATE via DecompressionStream). Projects are kept in localStorage and never leave your computer.","Ничего не найдено":"Nothing found","Новая глава":"New chapter","Новая книга":"New book","Новая книга создана":"New book created","Новая таблица стилей":"New stylesheet","Новое имя":"New name","Новый CSS-класс":"New CSS class","Новый раздел оглавления":"New TOC section","Нужно минимум два заголовка":"At least two headings are required","Нужно минимум два заголовка H1,H2 в главе":"The chapter needs at least two H1/H2 headings","Нумерованный список":"Numbered list","О программе":"About","Обернуть в <span>…":"Wrap in <span>…","Область":"Scope","Область текста:":"Text area:","Обложка":"Cover","Обложка назначена:":"Cover set:","Обложкой может быть изображение или SVG":"The cover can be an image or an SVG","Объединение по вертикали (rowspan)":"Vertical span (rowspan)","Объединение по горизонтали (colspan)":"Horizontal span (colspan)","Объединено ячеек: ":"Merged cells: ","Объединить":"Merge","Объединить выделенные ячейки":"Merge selected cells","Объединить главы":"Merge chapters","Объединить со следующей":"Merge with next","Объединить со следующей главой":"Merge with the next chapter","Объединить со следующей главой (Ctrl+Alt+M)":"Merge with the next chapter (Ctrl+Alt+M)","Объединить ячейки":"Merge cells","Обычная (td)":"Normal (td)","Обычные":"Regular","Обычный абзац":"Normal paragraph","Обычный текст":"Plain text","Оглавление":"Table of contents","Оглавление пересобрано":"Table of contents rebuilt","Оглавление пересобрано из":"Table of contents rebuilt from","Описание":"Description","Описание · dc:description":"Description · dc:description","Оставить как есть":"Leave as is","Откройте главу":"Open a chapter","Откройте главу (XHTML)":"Open a chapter (XHTML)","Открыт EPUB:":"Opened EPUB:","Открыт проект":"Opened project","Открыт проект «":"Opened project: “","Открытие EPUB 2 и 3":"Opening EPUB 2 and 3","Открыть":"Open","Открыть EPUB":"Open EPUB","Открыть EPUB…":"Open EPUB…","Открыть в Code View":"Open in Code View","Отмена":"Cancel","Отмена / повтор":"Undo / redo","Отменено":"Cancelled","Отменить":"Undo","Отменить (Ctrl+Z)":"Undo (Ctrl+Z)","Отменить / повторить":"Undo / redo","Отступ в Code View":"Indent in Code View","Отступ в ячейках, px":"Cell padding, px","Отчёты (Reports)":"Reports","Оформление ячейки сброшено":"Cell formatting cleared","Очистить все сохранённые проекты":"Clear all saved projects","Очистить форматирование":"Clear formatting","Ошибка":"Error","Ошибка в регулярном выражении:":"Regular expression error:","Ошибка добавления:":"Add error:","Ошибка импорта Markdown:":"Markdown import error:","Ошибка инициализации:":"Initialization error:","Ошибка регулярного выражения":"Regular expression error","Ошибка экспорта:":"Export error:","Ошибка:":"Error:","Ошибки":"Errors","Ошибок нет":"No errors","Панель инструментов таблицы":"Table toolbar","Панель над таблицей":"Toolbar above the table","Панель слева:":"Left panel:","Параметры страницы":"Page setup","Параметры страницы (Page setup)":"Page setup","Параметры страницы применены":"Page setup applied","Параметры страницы — нажмите, чтобы изменить":"Page setup — click to change","Параметры страницы: формат листа, поля, масштаб":"Page setup: sheet format, margins, zoom","Параметры страницы…":"Page setup…","Переименование с обновлением ссылок":"Renaming with link updates","Переименовано:":"Renamed:","Переименовать":"Rename","Переименовать класс":"Rename class","Переименовать класс…":"Rename class…","Переименовать…":"Rename…","Перейти к странице":"Go to page","Переключить проверку орфографии":"Toggle spell check","Перенос строк в Code View":"Word wrap in Code View","Перенос строк в коде":"Word wrap in code","Перенос строк:":"Word wrap:","Перерисовать":"Repaint","Пересобрать из заголовков":"Rebuild from headings","Пересобрать из заголовков H1–H3":"Rebuild from H1–H3 headings","Пересобрать оглавление":"Rebuild table of contents","Пересобрать оглавление из заголовков":"Rebuild TOC from headings","Перетащите, чтобы изменить ширину панели":"Drag to resize the panel","Плагины Python":"Python plugins","По вертикали":"Vertical","По горизонтали":"Horizontal","По левому краю":"Align left","По правому краю":"Align right","По середине":"Middle","По содержимому (auto)":"Shrink to content (auto)","По умолчанию":"Default","По центру":"Center","По ширине":"Justify","По ширине окна":"Fit window width","По ширине окна — лист на всю доступную ширину":"Fit window width — the sheet spans the available width","Повторить":"Redo","Повторить (Ctrl+Y)":"Redo (Ctrl+Y)","Под переплёт":"Binding margin","Подзаголовок":"Subtitle","Подзаголовок H2":"Subtitle H2","Подпись":"Caption","Подпись добавлена — введите текст":"Caption added — type the text","Подпись обновлена":"Caption updated","Подпись таблицы":"Table caption","Подпись таблицы…":"Table caption…","Подпись удалена":"Caption removed","Подсветка синтаксиса CSS в панели стилей":"CSS syntax highlighting in the styles panel","Подсказка":"Hint","Подстрочный":"Subscript","Подчёркнутый":"Underline","Подчёркнутый (Ctrl+U)":"Underline (Ctrl+U)","Поиск":"Find","Показать исходный Markdown (Ctrl+/)":"Show Markdown source (Ctrl+/)","Показать/скрыть боковую панель (Ctrl+B)":"Show/hide the sidebar (Ctrl+B)","Поле сверху, мм":"Top margin, mm","Поле слева, мм":"Left margin, mm","Поле снизу, мм":"Bottom margin, mm","Поле справа, мм":"Right margin, mm","Полностью автономный редактор электронных книг: Book View, Code View, Split View, Zen, Preview, Book Browser, Book Navigator, метаданные, стили, клипы, указатель, поиск и замена, разбиение страниц, импорт Markdown, открытие и экспорт EPUB 2/3.":"A fully self-contained e-book editor: Book View, Code View, Split View, Zen, Preview, Book Browser, Book Navigator, metadata, styles, clips, index, find and replace, page splitting, Markdown import, opening and exporting EPUB 2/3.","Полностью офлайн":"Fully offline","Полный редактор метаданных":"Full metadata editor","Понятно":"Got it","Порядок чтения (spine)":"Reading order (spine)","После вставки курсор останется в таблице: появится панель инструментов, а правый клик откроет действия со строками, столбцами и ячейками.":"After insertion the caret stays inside the table: a toolbar appears, and a right click opens row, column and cell actions.","После курсора нет содержимого — разбивать нечего":"There is no content after the cursor — nothing to split","Поставьте курсор в текст":"Place the cursor in the text","Поставьте курсор в то место главы, где нужно разбить":"Place the cursor where the chapter should be split","Поставьте курсор внутрь таблицы":"Put the caret inside a table","Права":"Rights","Права · dc:rights":"Rights · dc:rights","Правка":"Edit","Правый клик в таблице":"Right click inside a table","Предисловие":"Foreword","Предметный указатель":"Index","Предупреждения":"Warnings","Предыдущая / следующая глава":"Previous / next chapter","Предыдущая страница":"Previous page","Применить":"Apply","Применить CSS-класс к выделению":"Apply a CSS class to the selection","Применить выбранный класс":"Apply the selected class","Применить выбранный класс к выделению":"Apply the selected class to the selection","Применить к":"Apply to","Применить к выделению":"Apply to selection","Применить класс…":"Apply class…","Примечания":"Notes","Примечания (блок)":"Notes (block)","Присоединить":"Merge","Присоединить «":"Merge “","Пробелы и переносы":"Spaces and breaks","Проверить CSS":"Check CSS","Проверить well-formedness текущего файла":"Check well-formedness of the current file","Проверка CSS":"CSS check","Проверка книги":"Book check","Проверка книги (F7)":"Book check (F7)","Проверка орфографии":"Spell check","Проверка орфографии:":"Spell check:","Проверка орфографии: включена":"Spell check: on","Проверка орфографии: выключена":"Spell check: off","Проверка файла":"File check","Продолжение":"Continued","Проект не найден":"Project not found","Проект сохранён в браузере":"The project is saved in the browser","Проект сохранён:":"Project saved:","Проект удалён из хранилища":"Project removed from storage","Просмотр":"Preview","Прочее":"Misc","Пунктир в ячейках":"Dotted inside cells","Пунктирная":"Dotted","Пустая глава…":"Blank chapter…","Пустой проект EPUB 3 с главой, стилями и обложкой":"An empty EPUB 3 project with a chapter, styles and a cover","Путь скопирован:":"Path copied:","Путь файла":"File path","Разбивка доступна только для XHTML-глав":"Splitting is available only for XHTML chapters","Разбивка недоступна в этом режиме":"Splitting is not available in this mode","Разбиение в позиции курсора":"Splitting at the cursor position","Разбиение по заголовкам":"Split by headings","Разбить главу в позиции курсора":"Split chapter at cursor","Разбить главу в позиции курсора (Ctrl+Alt+S)":"Split chapter at cursor (Ctrl+Alt+S)","Разбить главу здесь":"Split chapter here","Разбить по H1/H2":"Split by H1/H2","Разбить по всем заголовкам H1/H2":"Split by all H1/H2 headings","Разбить только по H1":"Split by H1 only","Раздел":"Section","Раздел добавлен":"Section added","Раздел удалён из оглавления":"Section removed from the TOC","Разделить ячейку":"Split cell","Размер текста книги":"Book text size","Размер текста книги, px":"Book text size, px","Размер текста книги:":"Book text size:","Размер шрифта, %":"Font size, %","Разрыв страницы":"Page break","Разрыв страницы (Ctrl+Enter)":"Page break (Ctrl+Enter)","Регистр":"Case","Редактирование":"Editing","Редактор EPUB в одном HTML-файле · WYSIWYG · Markdown · Zen · работает офлайн":"EPUB editor in a single HTML file · WYSIWYG · Markdown · Zen · works offline","Режим":"Mode","Режим Zen":"Zen mode","Режим Zen реализует поведение, популяризованное редактором Typora (Markdown-ярлыки «на лету»). Reslex Desktop Publishing не связан с Typora и не одобрен им. Typora — товарный знак Abner Lee. Названия сторонних продуктов принадлежат их правообладателям и упомянуты только для описания сходства поведения.":"Zen mode implements the behaviour popularised by the Typora editor (live Markdown shortcuts). Reslex Desktop Publishing is not affiliated with or endorsed by Typora. Typora is a trademark of Abner Lee. Names of third-party products belong to their respective owners and are mentioned only to describe behavioural similarity.","Режимы листа":"Sheet modes","Режимы работы":"Modes of operation","Результаты поиска":"Search results","Руководство по режимам":"Mode guide","Русский":"Russian","Сбросить оформление ячейки":"Clear cell formatting","Свернуть все уровни":"Collapse all levels","Свернуть/развернуть все":"Collapse/expand all","Сверху":"Top","Светлая":"Light","Светлая тема":"Light theme","Свой размер":"Custom size","Свой размер…":"Custom size…","Свойства таблицы":"Table properties","Свойства таблицы применены":"Table properties applied","Свойства таблицы…":"Table properties…","Свойства ячейки":"Cell properties","Свойства ячейки применены":"Cell properties applied","Свойства ячейки…":"Cell properties…","Сделать обложкой":"Set as cover","Сделать текущую главу первой":"Make the current chapter first","Семантика":"Semantics","Семантика (cover, title-page, toc, index…)":"Semantics (cover, title-page, toc, index…)","Семантика обновлена":"Semantics updated","Семантика текущего файла…":"Semantics of the current file…","Семантика файла":"File semantics","Семантика…":"Semantics…","Скачать EPUB":"Download EPUB","Скачать текущий файл":"Download the current file","Скачать файл":"Download file","Скопировано:":"Copied:","Слева":"Left","Следующая / предыдущая ячейка; в последней ячейке Tab добавляет строку":"Next / previous cell; in the last cell Tab adds a row","Следующая страница":"Next page","Слияние глав":"Chapter merging","Слово":"Word","Слово целиком":"Whole word","Служебные":"Service","Сначала выполните поиск":"Run a search first","Сначала назначьте обложку (правый клик по изображению → «Сделать обложкой»)":"Set a cover first (right-click an image → “Set as cover”)","Сначала создайте или откройте книгу":"Create or open a book first","Снизу":"Bottom","Сноска":"Footnote","Снять класс с блока":"Remove class from block","Соавтор / переводчик":"Contributor / translator","Соавтор / переводчик · dc:contributor":"Contributor / translator · dc:contributor","Содержание":"Contents","Создайте их перед рискованными правками:":"Create them before risky edits:","Создайте их перед рискованными правками: ":"Create them before risky edits: ","Создан":"Created","Создана копия:":"Copy created:","Создать":"Create","Создать точку":"Create checkpoint","Создать указатель":"Create index","Состояние сохранения":"Save state","Сохранить":"Save","Сохранить EPUB как…":"Save EPUB as…","Сохранить выделение как клип":"Save selection as a clip","Сохранить запрос":"Save query","Сохранить как EPUB…":"Save as EPUB…","Сохранить как…":"Save as…","Сохранить клип из выделения":"Save clip from selection","Сохранить метаданные":"Save metadata","Сохранить настройки":"Save settings","Сохранить проект":"Save project","Сохранить проект (Ctrl+S)":"Save project (Ctrl+S)","Сохранить проект в браузере":"Save the project in the browser","Сохранённые проекты":"Saved projects","Специальные символы":"Special characters","Специальные символы…":"Special characters…","Список":"List","Сплошная":"Solid","Справа":"Right","Справка":"Help","Ссылка вставлена":"Link inserted","Ссылка…":"Link…","Статистика книги":"Book statistics","Стили":"Styles","Стиль":"Style","Стиль границ":"Border style","Стихи":"Verse","Столбец":"Column","Столбец вставлен слева":"Column inserted to the left","Столбец вставлен справа":"Column inserted to the right","Столбец удалён":"Column deleted","Столбцов":"Columns","Страница":"Page","Страница обложки":"Cover page","Страница обложки / титульный лист":"Cover page / title page","Страница обложки добавлена первой в порядок чтения":"Cover page added first in the reading order","Страница оглавления":"Table of contents page","Страница оглавления добавлена в книгу":"TOC page added to the book","Страницы":"Pages","Стрелки и прочее":"Arrows and other","Строк":"Rows","Строка вставлена выше":"Row inserted above","Строка вставлена ниже":"Row inserted below","Строка вторая":"Second line","Строка заголовков (th)":"Header row (th)","Строка заголовков убрана":"Header row removed","Строка первая":"First line","Строка сделана заголовками (th)":"Row converted to headers (th)","Строка удалена":"Row deleted","Строки, столбцы, ячейки, границы, свойства таблицы":"Rows, columns, cells, borders, table properties","Структура книги":"Book structure","Таблица":"Table","Таблица ":"Table ","Таблица %s×%s":"Table","Таблица стилей книги — Reslex Desktop Publishing":"Book stylesheet — Reslex Desktop Publishing","Таблица стилей…":"Stylesheet…","Таблица удалена (":"Table deleted (","Таблица удалена: в ней осталась одна строка":"Table deleted: it had only one row left","Таблица удалена: в ней остался один столбец":"Table deleted: it had only one column left","Таблица…":"Table…","Таблице и ячейкам":"Table and cells","Таблицы":"Tables","Таблицы и страница":"Tables and page","Текст":"Text","Текст абзаца.":"Paragraph text.","Текст главы в Markdown…":"Chapter text in Markdown…","Текст подписи":"Caption text","Текст примечания":"Note text","Текст с буквицей.":"Text with a drop cap.","Текст ссылки":"Link text","Текст цитаты.":"Quote text.","Текст эпиграфа":"Epigraph text","Текст, который увидит читатель":"The text the reader will see","Текущий файл":"Current file","Текущий файл не в порядке чтения (spine)":"The current file is not in the reading order (spine)","Тема":"Theme","Тема / жанр":"Subject / genre","Тема / жанр · dc:subject":"Subject / genre · dc:subject","Тень листа":"Sheet shadow","Термин":"Term","Термин «":"Term “","Термин указателя":"Index term","Тип блока":"Block type","Тип ячейки":"Cell type","Типографика":"Typography","Титульный лист":"Title page","Титульный лист добавлен":"Title page added","Толщина границ, px":"Border width, px","Толщина, px":"Width, px","Только CSS":"CSS only","Только внешней рамке":"Outer frame only","Только выбранным ячейкам":"Selected cells only","Только текущий файл":"Current file only","Тонкие":"Thin","Точная, px":"Exact, px","Тёмная":"Dark","Тёмная / светлая тема":"Dark / light theme","Тёмная и светлая темы":"Dark and light themes","Убрать из spine":"Remove from spine","Убрать из оглавления":"Remove from TOC","Убрать из порядка чтения":"Remove from reading order","Убрать цвет и выравнивание ячеек":"Clear cell colour and alignment","Увеличить отступ":"Increase indent","Увеличить размер текста книги":"Increase book text size","Увеличить текст книги":"Increase book text","Удалено меток:":"Marks removed:","Удалено файлов:":"Files deleted:","Удалить":"Delete","Удалить из хранилища":"Delete from storage","Удалить класс":"Delete class","Удалить метки терминов":"Remove term marks","Удалить отмеченные":"Delete selected","Удалить правило":"Delete rule","Удалить правило .":"Delete rule .","Удалить столбец":"Delete column","Удалить строку":"Delete row","Удалить таблицу":"Delete table","Узкие":"Narrow","Укажите адрес ссылки":"Enter the link address","Указатель":"Index","Указатель создан: терминов —":"Index created: terms —","Уменьшить отступ":"Decrease indent","Уменьшить размер текста книги":"Decrease book text size","Уменьшить текст книги":"Decrease book text","Файл":"File","Файл .svg":".svg file","Файл обновлён":"File updated","Файл с компьютера":"File from your computer","Файл с таким именем уже есть":"A file with that name already exists","Файл удалён":"File deleted","Файл формируется по правилам EPUB:":"The file is built according to the EPUB rules:","Файлы":"Files","Фиксированный размер":"Fixed size","Фиксированный размер — лист как страница книги":"Fixed size — the sheet is a book page","Фон заголовков":"Header background","Фон таблицы":"Table background","Фон ячеек изменён":"Cell background changed","Фон ячеек убран":"Cell background removed","Фон ячеек…":"Cell background…","Фон ячейки":"Cell background","Формат":"Format","Формат листа":"Sheet format","Форматирование":"Formatting","Форматирование доступно в Book View, Split или Zen — переключитесь (Ctrl+1)":"Formatting is available in Book View, Split or Zen — switch mode (Ctrl+1)","Форматировать HTML":"Format HTML","Хранилище очищено":"Storage cleared","Цвет":"Colour","Цвет границ":"Border colour","Цвет текста":"Text colour","Цвет текста изменён":"Text colour changed","Цвет текста сброшен":"Text colour reset","Цитата":"Quote","Чередовать фон строк":"Alternate row backgrounds","Что на изображении":"What is in the image","Ширина":"Width","Ширина листа, мм":"Sheet width, mm","Ширина таблицы":"Table width","Широкие":"Wide","Широкий лист":"Wide sheet","Шрифты":"Fonts","Штриховая":"Dashed","Экран книги":"Book screen","Экспорт EPUB":"EPUB export","Экспорт EPUB 2.0.1 / 3.0":"EPUB 2.0.1 / 3.0 export","Экспорт в EPUB":"Export to EPUB","Экспорт в EPUB (Ctrl+E)":"Export to EPUB (Ctrl+E)","Экспорт в EPUB (диалог)":"Export to EPUB (dialog)","Экспорт в EPUB…":"Export to EPUB…","Экспорт валидного EPUB 2 / 3":"Exporting valid EPUB 2 / 3","Эпиграф":"Epigraph","Эта справка":"This guide","Это не SVG":"This is not an SVG","Это не похоже на SVG":"This does not look like an SVG","Это последняя глава — объединять не с чем":"This is the last chapter — nothing to merge with","Язык":"Language","Язык · dc:language":"Language · dc:language","Язык интерфейса":"Interface language","Язык интерфейса:":"Interface language:","Язык интерфейса: Русский":"Interface language: Russian","Язык интерфейса: русский ⇄ английский":"Interface language: Russian ⇄ English","Язык оригинала":"Source language","Язык оригинала · dc:source":"Source language · dc:source","Якорь #":"Anchor #","Якорь (id)":"Anchor (id)","Ячейка не объединена — делить нечего":"The cell is not merged — nothing to split","Ячейка разделена на ":"Cell split into ","абзацев":"paragraphs","без пробелов":"without spaces","битая ссылка":"broken link","битые ссылки":"broken links","браузер не может запускать программы":"the browser cannot launch programs","будет удалён.":"will be deleted.","в spine":"in spine","в коде — точно по символу, в книге — по границе блока":"in code — exactly at the character, in the book — at a block boundary","вкл/выкл, перемещение вверх-вниз":"on/off, moving up and down","во всех файлах книги":"in all book files","вписать":"fit","вписать по ширине":"fit to width","вставка и удаление, объединение по прямоугольнику, разбиение, th-строка, подпись, «выделить таблицу»":"insert and delete, rectangular merge, split, th header row, caption, “select table”","вставлена":"inserted","встречается":"occurs","вхождение":"occurrence","вхождений":"occurrences","вхождения":"occurrences","глав":"chapters","глав в spine":"chapters in spine","глава":"chapter","главы":"chapters","группы и папки сворачиваются":"groups and folders collapse","двусторонняя живая синхронизация":"two-way live synchronization","дерево с уровнями, правка, перенос, переход по якорям":"tree with levels, editing, drag and drop, jumping to anchors","до 4 снимков книги":"up to 4 book snapshots","добавляет строку.":"adds a row.","дубли id":"duplicate ids","есть несохранённые изменения":"unsaved changes","и ещё":"and","из":"of","изображений":"images","используется встроенный механизм браузера (spellcheck), без словарей hunspell":"uses the browser's built-in mechanism (spellcheck), without hunspell dictionaries","история запросов в localStorage":"query history in localStorage","книга не открыта":"no book is open","медиа":"media","метка термина + генерация алфавитного указателя":"term mark + generation of an alphabetical index","мин":"min","мм":"mm","напр. 80%":"e.g. 80%","настоящая постраничная разбивка по высоте страницы":"real pagination by actual page height","настраиваемые уровни, проставляет id":"configurable levels, assigns ids","нативный стек браузера + контрольные точки":"native browser stack + checkpoints","не well-formed":"not well-formed","невозможно без серверной части":"impossible without a server side","несколько файлов, front matter, H1 → главы":"multiple files, front matter, H1 → chapters","нет":"no","нет заголовка":"no title","нет проекта":"no project","область, регистр, слово, regex, режим «текст / HTML»":"scope, case, whole word, regex, “text / HTML” mode","обложка":"cover","объём текста":"text volume","ошибка":"error","ошибок":"errors","первым и без сжатия,":"first and uncompressed,","подсветка синтаксиса, вертикальные номера строк, автоотступы, Tab":"syntax highlighting, vertical line numbers, auto indent, Tab","показывает исходную разметку, вставка Markdown-текста автоматически преобразуется.":"shows the source markup, pasted Markdown text is converted automatically.","полноценный contenteditable с CSS книги":"full contenteditable with book CSS","поля":"margins","попадает в OPF properties и landmarks":"goes into OPF properties and landmarks","появляется над листом при курсоре в ячейке, показывает размер таблицы":"appears above the sheet when the caret is in a cell, shows the table size","предупреждений":"warnings","предупреждения":"warnings","проверок":"checks","пустой spine":"empty spine","раз":"times","раза":"times","разделов оглавления":"TOC entries","реализовано":"implemented","с индикатором изменений и контекстным меню":"with a change indicator and a context menu","свой валидатор (well-formed XML, битые ссылки, id, spine). EPUBCheck/FlightCrew требуют Java — недоступны в браузере":"own validator (well-formed XML, broken links, ids, spine). EPUBCheck/FlightCrew require Java — unavailable in the browser","символов":"characters","символов без пробелов":"characters without spaces","слов":"words","слово":"word","сохранено":"saved","статистика, неиспользуемые файлы, проверка CSS — нет сводных отчётов по всем классам и символам":"statistics, unused files, CSS check — no aggregate reports for all classes and characters","стили изолированы и не ломают интерфейс":"styles are isolated and do not break the interface","столбцов":"columns","страниц":"pages","страница":"page","строк":"rows","строки, столбцы, ширина, границы, цвет, отступы, фон заголовков, класс, подпись, чередование строк, живой предпросмотр":"rows, columns, width, borders, colour, padding, header background, class, caption, striped rows, live preview","структура":"structure","таблиц стилей":"stylesheets","табуляция":"tab","текст":"text","терминов":"terms","типографика, пробелы, математика, валюты, стрелки":"typography, spaces, math, currency, arrows","толщина, 7 стилей, цвет, область применения; фон ячеек палитрой на панели":"width, 7 styles, colour, scope; cell background from the palette on the toolbar","только H1":"H1 only","файл":"file","файла":"files","файлов":"files","файлов, spine:":"files, spine:","фиксированный размер ⇄ по ширине окна; применяется к Book, Split, Zen и Preview":"fixed size ⇄ fit window width; applies to Book, Split, Zen and Preview","частично":"partial","чистый лист, Markdown-ярлыки на лету, исходник MD по Ctrl+/ — поведение в духе Typora":"clean sheet, live Markdown shortcuts, MD source via Ctrl+/ — behaviour in the spirit of Typora","чтения":"reading","ширина, выравнивание, отступы, класс, colspan/rowspan, сброс оформления":"width, alignment, padding, class, colspan/rowspan, clear formatting","шрифтов":"fonts","— XHTML целиком: подсветка тегов, атрибутов, строк и комментариев, вертикальные номера строк, Tab для отступов, Enter сохраняет отступ.":"— the whole XHTML: highlighting of tags, attributes, strings and comments, vertical line numbers, Tab for indents, Enter keeps the indent.","— книга целиком, разбитая на страницы реальной высоты, как на читалке.":"— the whole book paginated to real page height, like on an e-reader.","— код и страница рядом. Правка в любой половине мгновенно обновляет вторую.":"— code and page side by side. Editing either half instantly updates the other.","— не выбирать —":"— do not select —","— не задана —":"— not set —","— нет книги —":"— no book —","— пишете как в Markdown, а видите готовую вёрстку. Ярлыки срабатывают при вводе,":"— you write as in Markdown but see the finished layout. Shortcuts fire as you type,","— поставьте курсор в ячейку: над таблицей появится панель с добавлением и удалением строк и столбцов, объединением и разбиением ячеек, границами, фоном, цветом текста и выравниванием. То же есть в меню «Таблица» и по правому клику.":"— put the caret in a cell and a toolbar appears above the table with insert/delete row and column, merge and split cells, borders, background, text colour and alignment. The same commands are in the Table menu and on right click.","— пусто —":"— empty —","— размер страницы, поля и масштаб настраиваются в «Вид → Параметры страницы…», кнопкой с листом в шапке или кликом по формату в строке состояния. Форматы A4, A5, A6, Letter, экран книги, широкий лист и свой размер в мм; масштаб «вписать по ширине окна» не даёт тексту выйти за край.":"— page size, margins and zoom are set in View → Page setup…, with the sheet button in the header, or by clicking the format in the status bar. Formats: A4, A5, A6, Letter, book screen, wide sheet and a custom size in mm; the “fit to window width” zoom keeps text from running past the edge.","— следующая ячейка, в последней":"— next cell; in the last cell","— страница книги. Правьте текст мышью, применяйте стили из тулбара и панели «Стили». CSS книги применяется к листу изолированно.":"— the book page. Edit text with the mouse, apply styles from the toolbar and the “Styles” panel. Book CSS is applied to the sheet in isolation.","Сохранить проект (в браузере)":"Save Project (in Browser)","Сохранить проект в файл…":"Save Project to File…","Открыть проект из файла…":"Open Project from File…","Экспорт в EPUB… (настройки)":"Export EPUB… (Settings)","Сохранить в PDF…":"Save as PDF…","Сохранить в CHM…":"Save as CHM…","Экспорт HTML-справочника…":"Export HTML Help…","Печать → PDF…":"Print → PDF…","Проект сохранён в хранилище этого браузера:":"Project saved in this browser's storage:","· файл на компьютер — «Сохранить проект в файл…» (Ctrl+Shift+D)":"· for a file on your computer use “Save Project to File…” (Ctrl+Shift+D)","Файл проекта сохранён:":"Project file saved:","Проект открыт из файла:":"Project opened from file:","Не удалось открыть файл проекта:":"Could not open the project file:","это не файл проекта Reslex":"this is not a Reslex project file","в файле нет ни одной главы":"the file contains no chapters","проект не загрузился":"the project did not load","Не удалось прочитать файл":"Could not read the file","Проект не найден в хранилище браузера":"Project not found in browser storage","EPUB скачан:":"EPUB downloaded:","· с текущими настройками (без диалога)":"· with the current settings (no dialog)","Разрыв страницы вставлен: новая страница начнётся от пунктирной линии":"Page break inserted: the new page starts at the dashed line","Открыто окно печати — выберите «Сохранить как PDF»":"The print dialog is open — choose “Save as PDF”","Печать недоступна":"Printing is unavailable","В этом окружении нет диалога печати — откройте index.html в браузере":"There is no print dialog in this environment — open index.html in a browser","Не удалось открыть окно печати:":"Could not open the print dialog:","Проект CHM сохранён:":"CHM project saved:","HTML-справочник сохранён:":"HTML help saved:","Нет глав для экспорта":"No chapters to export","Не удалось собрать проект CHM:":"Could not build the CHM project:","Не удалось собрать справочник:":"Could not build the help archive:","Браузер не позволяет сохранить файл в этом окружении":"This browser cannot save a file in this environment","· в конец главы":"· at the end of the chapter","В меню «Файл» два EPUB-пункта — они отличаются только тем, спрашивают ли настройки:":"The File menu has two EPUB items — they differ only in whether you are asked about settings:","— мгновенно: имя файла берётся из названия книги, версия формата и оглавление — из текущих настроек. Никаких вопросов.":"— instant: the file name comes from the book title, the format version and the TOC from the current settings. No questions asked.","— этот диалог: можно поменять имя файла, версию формата (3.0 или 2.0.1) и способ сборки оглавления. Выбранные настройки запоминаются, поэтому следующий «Скачать EPUB» отработает уже по ним.":"— this dialog: you can change the file name, the format version (3.0 or 2.0.1) and how the TOC is built. Your choices are remembered, so the next “Download EPUB” already uses them.","Экспортировать с этими настройками":"Export with these settings","Экспорт в PDF":"Export to PDF","PDF создаёт сам браузер: в окне печати выберите принтер":"The browser itself creates the PDF: in the print dialog choose the printer","«Сохранить как PDF»":"“Save as PDF”",". Так кириллица, шрифты книги и иллюстрации сохраняются без внешних библиотек. Формат листа и поля берутся из настроек страницы.":". This way Cyrillic text, book fonts and illustrations survive without external libraries. Sheet size and margins are taken from the page settings.","Что печатать":"What to print","Всю книгу":"The whole book","Только текущую главу":"Only the current chapter","Титульная страница":"Title page","Размер текста, pt":"Text size, pt","Поля, мм: верх / право / низ / лево":"Margins, mm: top / right / bottom / left","В печать попадут:":"Will be printed:","глав spine":"spine chapters","записей оглавления":"TOC entries","Печать → PDF":"Print → PDF","Экспорт проекта CHM":"Export CHM Project","Архив содержит":"The archive contains","готовый к компиляции проект":"a ready-to-compile project","справочника:":"of the help file:",", темы":", topics",", стили, иллюстрации и инструкцию. Файл":", styles, illustrations and instructions. The file","из него делает бесплатный компилятор Microsoft HTML Help Workshop одной командой":"is produced from it by the free Microsoft HTML Help Workshop compiler with a single command","— собрать бинарный .chm внутри браузера невозможно, это ограничение формата, а не редактора.":"— a binary .chm cannot be built inside a browser; that is a limitation of the format, not of the editor.","Имя проекта":"Project name","Что включать":"What to include","Язык справочника":"Help language","Алфавитный указатель (index.hhk)":"Alphabetical index (index.hhk)","Полнотекстовый поиск":"Full-text search","Титульная запись в оглавлении":"Title entry in the contents","Скачать ZIP-проект":"Download ZIP Project","Экспорт HTML-справочника":"Export HTML Help","Готовый офлайн-справочник:":"A ready offline help file:","с оглавлением и живым поиском, темы":"with a table of contents and live search, topics",", стили и иллюстрации книги. Распакуйте архив и откройте":", styles and book illustrations. Unpack the archive and open","— работает с диска, без сервера и интернета. Компиляция не требуется.":"— it works from disk, with no server and no internet. No compilation required.","Имя архива":"Archive name","Титульные данные книги":"Book title details","Скачать ZIP":"Download ZIP","Поиск по справочнику":"Search the help","Сформировано в":"Generated by","Пунктирная линия с подписью «⤵ разрыв страницы»":"The dashed line labelled “⤵ page break”","— не часть текста, а служебный знак: с этого места начнётся новая страница. В Book View и Zen она подписана, при наведении показывается подсказка, в предпросмотре и в PDF невидима (страницы уже разделены), а в EPUB работает как":"— is not part of the text but a service mark: a new page starts here. In Book View and Zen it is labelled, hovering shows a hint, in Preview and in PDF it is invisible (the pages are already separated), and in EPUB it works as",". Вставить —":". Insert it with —","или кнопка «Разрыв страницы»; убрать — выделить линию и нажать":"or the “Page Break” button; remove it by selecting the line and pressing",". Сплошная тонкая линия — это обычный":". A solid thin line is a regular",", горизонтальная линия из текста книги.":", a horizontal rule that belongs to the book text.","горизонтальная линия (содержимое книги)":"horizontal rule (part of the book content)","служебный разрыв страницы: невидим, но начинает новую страницу":"service page break: invisible, but starts a new page"};
+const DICT={" будет удалён.":" will be deleted."," добавлена (текст — в блоке «Примечания» в конце главы)":" added (the text is in the “Notes” block at the end of the chapter)"," из всех таблиц стилей книги?":" from all book stylesheets?"," применён → ":" applied → "," снят":" removed","# + пробел":"# + space","# Заголовок":"# Heading","(дерево книги, правый клик — действия),":"(book tree, right-click for actions),","(редактор CSS + список классов),":"(CSS editor + class list),","**текст**":"**text**","*текст* / `код` / ~~зачёрк~~":"*text* / `code` / ~~strike~~","+ пробел = заголовок,":"+ space = heading,","+ пробел = список,":"+ space = list,","+ пробел — заголовок первого уровня,":"+ space — level 1 heading,","+ пробел — маркированный список;":"+ space — bulleted list;","+ пробел — нумерованный список;":"+ space — numbered list;","+ пробел — цитата;":"+ space — blockquote;",", NCX и NAV.":", NCX and NAV.",", а термин предметного указателя — выделением слова и командой":", and an index term — by selecting a word and running the command",", абзац в":", paragraph in",", затем сгенерируйте указатель снова.":", then generate the index again.",", пустой spine и пропущенные метаданные. Проверка CSS отдельно следит за скобками и неиспользуемыми классами.":", empty spine and missing metadata. The CSS check separately watches brackets and unused classes.",", разделов оглавления:":", TOC entries:","- или * + пробел":"- or * + space",". Границу панели можно перетаскивать.":". The panel edge can be dragged.","1. + пробел":"1. + space","11 полей + обложка + версия формата":"11 fields + cover + format version","12 встроенных + свои из выделения":"12 built-in + your own from selection","2 пробела":"2 spaces","4 пробела":"4 spaces","7 форматов в мм, поля по четырём сторонам и пресеты, масштаб 75–200 % или «вписать», границы страниц":"7 formats in mm, margins per side plus presets, 75–200 % zoom or “fit”, page guides","= жирный,":"= bold,","= разделитель":"= divider","> + пробел":"> + space","? Файл":"? File","Book Navigator (оглавление)":"Book Navigator (table of contents)","Clips (клипы)":"Clips","EPUB 2.0.1 (только NCX)":"EPUB 2.0.1 (NCX only)","EPUB 2.0.1 (только ncx)":"EPUB 2.0.1 (ncx only)","EPUB записан на диск":"EPUB written to disk","EPUB сохранён:":"EPUB saved:","EPUB экспортирован:":"EPUB exported:","EPUB-редактор в одном HTML-файле · версия 2.0":"EPUB editor in a single HTML file · version 2.0","H1/H2, включая предисловие до первого заголовка":"H1/H2, including the foreword before the first heading","HTML (код)":"HTML (code)","Index (указатель)":"Index","Insert Table (диалог вставки)":"Insert Table (dialog)","Markdown импортирован: глав —":"Markdown imported: chapters —","Markdown-ярлыки в Zen":"Markdown shortcuts in Zen","OK":"OK","OPF, manifest, spine, NCX и NAV с уровнями, картинки и шрифты":"OPF, manifest, spine, NCX and NAV with levels, images and fonts","Preview (постранично)":"Preview (paginated)","Preview — постранично (Ctrl+5)":"Preview — paginated (Ctrl+5)","Reslex Desktop Publishing — EPUB-редактор":"Reslex Desktop Publishing — EPUB editor","Split View (код + книга)":"Split View (code + book)","Split View — код и книга рядом (Ctrl+3)":"Split View — code and book side by side (Ctrl+3)","Tab в списке":"Tab in a list","Table: границы, фон и цвет текста":"Table: borders, background and text colour","Table: свойства таблицы и ячейки":"Table: table and cell properties","Table: строки, столбцы и ячейки":"Table: rows, columns and cells","Zen — чистый лист + Markdown (Ctrl+4)":"Zen — clean sheet + Markdown (Ctrl+4)","Zen: исходный Markdown ⇄ WYSIWYG":"Zen: Markdown source ⇄ WYSIWYG","``` + пробел":"``` + space","`код`":"`code`","alt (описание)":"alt (description)","https://… или Text/Chapter2.xhtml#toc-1":"https://… or Text/Chapter2.xhtml#toc-1","mimetype без сжатия первым, container.xml, OPF, NCX + NAV":"mimetype first and uncompressed, container.xml, OPF, NCX + NAV","«":"“","»":"”","» к «":"” into “","»? Файл ":"”? File ","Абзац с красной строой":"Indented paragraph","Авто-оглавление":"Auto TOC","Авто-оглавление из заголовков":"Auto TOC from headings","Автооглавление из H1–H3":"Auto TOC from H1–H3","Автор":"Author","Автор · dc:creator":"Author · dc:creator","Автосохранение проекта":"Project autosave","Адрес (URL или файл книги)":"Address (URL or a book file)","Английский":"English","Без Node.js и сборки":"No Node.js, no build step","Без inline-стилей — оформление из CSS книги":"No inline styles — styling comes from the book CSS","Без границ":"No borders","Без линии":"No line","Без названия":"Untitled","Блок (div)":"Block (div)","Блок кода":"Code block","Боковая панель":"Sidebar","Браузер не дал доступ к буферу":"The browser denied clipboard access","Буквица":"Drop cap","В Markdown-файлах нет содержимого":"The Markdown files contain no content","В архив попадут:":"The archive will contain:","В пикселах:":"In pixels:","В порядке чтения (spine) могут быть только XHTML-файлы":"Only XHTML files can be in the reading order (spine)","В процентах":"In percent","В файле нет":"The file has no","Валюты":"Currency","Введите запрос":"Enter a query","Введите текст для поиска":"Enter text to search for","Вверх по порядку чтения":"Move up in reading order","Вернуть":"Restore","Версия EPUB":"EPUB version","Версия EPUB при экспорте":"EPUB version for export","Версия формата":"Format version","Вид":"View","Вид и режимы":"View and modes","Вкладки нескольких файлов":"Tabs for multiple files","Вложить элемент":"Wrap element","Внешний редактор":"External editor","Вниз по порядку чтения":"Move down in reading order","Возможности":"Features","Восстановлен проект":"Project restored","Восстановлен проект «":"Project restored: “","Вписать по ширине окна":"Fit to window width","Все главы":"All chapters","Все главы (Text)":"All chapters (Text)","Все действия с таблицей, включая свойства таблицы и ячейки":"Every table action, including table and cell properties","Все изображения и шрифты используются":"All images and fonts are used","Все уровни развёрнуты":"All levels expanded","Все уровни свёрнуты":"All levels collapsed","Вставить":"Insert","Вставить SVG":"Insert SVG","Вставить inline (иначе — отдельным файлом)":"Insert inline (otherwise as a separate file)","Вставить в книгу":"Insert into book","Вставить изображение":"Insert image","Вставить картинку":"Insert picture","Вставить ссылку":"Insert link","Вставить ссылку (Ctrl+K)":"Insert link (Ctrl+K)","Вставить столбец слева":"Insert column to the left","Вставить столбец справа":"Insert column to the right","Вставить строку выше":"Insert row above","Вставить строку ниже":"Insert row below","Вставить таблицу":"Insert table","Вставить только текст":"Paste as plain text","Вставка":"Insert","Вставлено с очисткой форматирования Word/Docs":"Pasted with Word/Docs formatting stripped","Вся книга":"Whole book","Всё в порядке":"All good","Выберите класс в списке или в тулбаре":"Select a class in the list or in the toolbar","Выберите файл, изображение из книги или укажите URL":"Choose a file, an image from the book, or enter a URL","Выделенный фрагмент":"Selected fragment","Выделите две или более ячеек, чтобы объединить их":"Select two or more cells to merge them","Выделите слово или фразу для указателя":"Select a word or phrase for the index","Выделите текст и кликните класс в списке":"Select text and click a class in the list","Выделите фрагмент в Book View или Zen":"Select a fragment in Book View or Zen","Выделить всё":"Select all","Выделить таблицу":"Select table","Выпуклая":"Ridge","Выравнивание":"Alignment","Высота листа, мм":"Sheet height, mm","Выше":"Up","Глава":"Chapter","Глава 1":"Chapter 1","Глава перемещена в начало":"Chapter moved to the start","Глава разбита":"Chapter split","Глава разбита на":"Chapter split into","Главы объединены в":"Chapters merged into","Горизонтальная линия":"Horizontal rule","Горячие клавиши":"Keyboard shortcuts","Готово":"Done","Готово к поиску":"Ready to search","Готовые поля:":"Margin presets:","Готовые:":"Presets:","Готовый пример со всеми возможностями редактора":"A ready-made sample showing every editor feature","Границы":"Borders","Границы записываются в style-атрибут таблицы и ячеек, поэтому попадают в EPUB.":"Borders are written into the style attribute of the table and of each cell, so they travel into the EPUB.","Границы обновлены":"Borders updated","Границы страниц":"Page boundaries","Границы страниц показаны":"Page boundaries shown","Границы страниц скрыты":"Page boundaries hidden","Границы таблицы":"Table borders","Границы таблицы…":"Table borders…","Границы…":"Borders…","Да":"Yes","Данные хранятся только в этом браузере":"Data is stored only in this browser","Дата":"Date","Дата · dc:date":"Date · dc:date","Двойная":"Double","Действие отменено":"Undone","Действие повторено":"Redone","Демо-книга":"Demo book","Демо-книга загружена:":"Demo book loaded:","Демонстрационная книга: показывает все возможности редактора — стили, классы, сноски, таблицы, указатель, разбиение страниц.":"Demo book: shows every editor feature — styles, classes, footnotes, tables, index, page splitting.","Добавить в клипы":"Add to clips","Добавить в порядок чтения":"Add to reading order","Добавить и удалить строку/столбец, объединить, разделить, фон, границы, выравнивание":"Insert and delete row/column, merge, split, background, borders, alignment","Добавить подпись":"Add a caption","Добавить подпись (caption)":"Add a caption","Добавить пустую главу (XHTML)":"Add a blank chapter (XHTML)","Добавить раздел":"Add section","Добавить существующие файлы (изображения, шрифты, SVG)":"Add existing files (images, fonts, SVG)","Добавить таблицу стилей":"Add a stylesheet","Добавить термин в указатель":"Add term to index","Добавить файлы в книгу…":"Add files to book…","Добавлена глава":"Chapter added","Добавлено файлов:":"Files added:","Дополнительно":"Extra","Доступно только для XHTML":"Available for XHTML only","Дублировать":"Duplicate","Желобок":"Groove","Живое применение CSS книги к редактору":"Live application of book CSS to the editor","Жирные":"Thick","Жирный":"Bold","Жирный (Ctrl+B)":"Bold (Ctrl+B)","Жирный (преобразуется сразу)":"Bold (converted instantly)","Жирный / курсив / подчёркнутый":"Bold / italic / underline","Заголовки H1–H6":"Headings H1–H6","Заголовок":"Heading","Заголовок (th)":"Header (th)","Заголовок 1":"Heading 1","Заголовок 2":"Heading 2","Заголовок 3":"Heading 3","Заголовок 4":"Heading 4","Заголовок 5":"Heading 5","Заголовок 6":"Heading 6","Заголовок H":"Heading H","Заголовок H1":"Heading H1","Заголовок H1 (## — H2, …)":"Heading H1 (## — H2, …)","Заголовок H2":"Heading H2","Заголовок H3":"Heading H3","Заголовок главы":"Chapter title","Закрыть":"Close","Закрыть (Esc)":"Close (Esc)","Закрыть вкладку":"Close tab","Закрыть все":"Close all","Закрыть другие":"Close others","Закрыть книгу":"Close book","Заменено":"Replaced","Заменить":"Replace","Заменить все":"Replace all","Заменить на…":"Replace with…","Заполнить демо-текстом":"Fill with demo text","Запрос сохранён в историю":"Query saved to history","Зачёркнутый":"Strikethrough","Значение ширины":"Width value","Идентификатор":"Identifier","Идентификатор · dc:identifier":"Identifier · dc:identifier","Издатель":"Publisher","Издатель · dc:publisher":"Publisher · dc:publisher","Изображение по центру":"Centered image","Изображение…":"Image…","Изображения":"Images","Или внешний URL":"Or an external URL","Или выбрать из книги":"Or pick from the book","Или выбрать файл книги":"Or pick a book file","Или код SVG":"Or SVG code","Импорт Markdown":"Markdown import","Импорт Markdown…":"Import Markdown…","Импорт существующей книги: OPF, spine, NCX/NAV, картинки":"Importing an existing book: OPF, spine, NCX/NAV, images","Имя автора":"Author name","Имя класса (без точки)":"Class name (without the dot)","Имя файла":"File name","Инструменты":"Tools","Инструменты таблицы":"Table tools","Инструменты → Сохранить контрольную точку":"Tools → Save checkpoint","Интерактивная проверка орфографии":"Interactive spell check","Интервал автосохранения, сек":"Autosave interval, sec","История запросов":"Query history","Исходник MD":"MD source","Исходный Markdown ⇄ WYSIWYG":"Markdown source ⇄ WYSIWYG","КБ":"KB","Каждый заголовок H1 станет отдельной главой":"Each H1 heading becomes a separate chapter","Класс":"Class","Класс .":"Class .","Класс переименован:":"Class renamed:","Класс снят":"Class removed","Класс таблицы":"Table class","Класс удалён":"Class deleted","Класс:":"Class:","Класс: center, cover-page, dropcap…":"Class: center, cover-page, dropcap…","Классы":"Classes","Класс…":"Class…","Клик — вставить клип в текст":"Click — insert the clip into the text","Кликните класс в списке, чтобы применить к выделению":"Click a class in the list to apply it to the selection","Клип из выделения":"Clip from selection","Клип сохранён:":"Clip saved:","Клипы":"Clips","Книга":"Book","Книга возвращена к состоянию от":"Book restored to the state of","Книга закрыта":"Book closed","Книга не открыта":"No book is open","Код":"Code","Код (pre)":"Code (pre)","Код отформатирован":"Code formatted","Команда доступна для XHTML-главы":"The command is available for an XHTML chapter","Контрольная точка сохранена":"Checkpoint saved","Контрольная точка — полный снимок книги в хранилище браузера. Возврат отменяет все изменения, сделанные после неё.":"A checkpoint is a full snapshot of the book in browser storage. Restoring it undoes every change made afterwards.","Контрольные точки":"Checkpoints","Контрольных точек нет.":"No checkpoints yet.","Копировать путь":"Copy path","Курсив":"Italic","Курсив (Ctrl+I)":"Italic (Ctrl+I)","Курсив / код / зачёркнутый":"Italic / code / strikethrough","Курсор в самом начале главы — разбивать нечего":"The cursor is at the very start of the chapter — nothing to split","Лист":"Sheet","Лист (страница книги)":"Sheet (book page)","Лист занимает всю доступную ширину окна — текст не выходит за его границы. Поля и масштаб применяются к области текста.":"The sheet takes the whole available window width, so text never runs past its edges. Margins and zoom apply to the text area.","Лист: по ширине окна":"Sheet: fit window width","Лист: фиксированный размер":"Sheet: fixed size","Лист: фиксированный ⇄ по ширине окна":"Sheet: fixed size ⇄ fit window width","Маркированный список":"Bulleted list","Масштаб":"Zoom","Масштаб листа":"Sheet zoom","Масштаб:":"Zoom:","Математика":"Math","Меню «Таблица»":"Table menu","Мета":"Meta","Метаданные Dublin Core":"Dublin Core metadata","Метаданные книги":"Book metadata","Метаданные книги…":"Book metadata…","Метаданные сохранены":"Metadata saved","Метки терминов":"Term marks","Моя книга":"My Book","На всю ширину (100%)":"Full width (100%)","На всю ширину листа (100%)":"Full sheet width (100%)","Надстрочный":"Superscript","Название":"Title","Название · dc:title":"Title · dc:title","Название книги":"Book title","Название раздела":"Section title","Назначить обложку…":"Set cover…","Найдено":"Found","Найти":"Find","Найти далее":"Find next","Найти и заменить":"Find and replace","Найти и заменить (Ctrl+F)":"Find and replace (Ctrl+F)","Найти и заменить…":"Find and replace…","Найти использования в книге":"Find usages in the book","Найти…":"Find…","Настройки":"Settings","Настройки сохранены":"Settings saved","Настройки…":"Settings…","Начать работу":"Get started","Не менять фон (только если задан)":"Keep backgrounds (change only if set)","Не менять цвета (только размеры и выравнивание)":"Keep colours (sizes and alignment only)","Не удалось обернуть выделение — попробуйте выделить текст целиком внутри одного блока":"Could not wrap the selection — try selecting text entirely inside one block","Не удалось открыть EPUB:":"Failed to open EPUB:","Не удалось разбить":"Split failed","Не удалось сохранить проект:":"Failed to save the project:","Не хватило места в хранилище для контрольной точки":"Not enough storage space for the checkpoint","Недопустимое имя класса":"Invalid class name","Неиспользуемые медиафайлы":"Unused media files","Неиспользуемые файлы":"Unused files","Неиспользуемые файлы…":"Unused files…","Неиспользуемые…":"Unused…","Нет":"No","Нет SVG-кода":"No SVG code","Нет клипов":"No clips","Нет открытого файла":"No file is open","Нет открытой главы":"No chapter is open","Нечего отменять":"Nothing to undo","Нечего повторять":"Nothing to redo","Ниже":"Down","Никаких зависимостей: ни Node.js, ни сборки, ни интернета. ZIP-архив EPUB собирается и разбирается внутри браузера (STORE + DEFLATE через DecompressionStream). Проекты хранятся в localStorage и не покидают ваш компьютер.":"No dependencies at all: no Node.js, no build step, no internet. The EPUB ZIP archive is packed and unpacked inside the browser (STORE + DEFLATE via DecompressionStream). Projects are kept in localStorage and never leave your computer.","Ничего не найдено":"Nothing found","Новая глава":"New chapter","Новая книга":"New book","Новая книга создана":"New book created","Новая таблица стилей":"New stylesheet","Новое имя":"New name","Новый CSS-класс":"New CSS class","Новый раздел оглавления":"New TOC section","Нужно минимум два заголовка":"At least two headings are required","Нужно минимум два заголовка H1,H2 в главе":"The chapter needs at least two H1/H2 headings","Нумерованный список":"Numbered list","О программе":"About","Обернуть в <span>…":"Wrap in <span>…","Область":"Scope","Область текста:":"Text area:","Обложка":"Cover","Обложка назначена:":"Cover set:","Обложкой может быть изображение или SVG":"The cover can be an image or an SVG","Объединение по вертикали (rowspan)":"Vertical span (rowspan)","Объединение по горизонтали (colspan)":"Horizontal span (colspan)","Объединено ячеек: ":"Merged cells: ","Объединить":"Merge","Объединить выделенные ячейки":"Merge selected cells","Объединить главы":"Merge chapters","Объединить со следующей":"Merge with next","Объединить со следующей главой":"Merge with the next chapter","Объединить со следующей главой (Ctrl+Alt+M)":"Merge with the next chapter (Ctrl+Alt+M)","Объединить ячейки":"Merge cells","Обычная (td)":"Normal (td)","Обычные":"Regular","Обычный абзац":"Normal paragraph","Обычный текст":"Plain text","Оглавление":"Table of contents","Оглавление пересобрано":"Table of contents rebuilt","Оглавление пересобрано из":"Table of contents rebuilt from","Описание":"Description","Описание · dc:description":"Description · dc:description","Оставить как есть":"Leave as is","Откройте главу":"Open a chapter","Откройте главу (XHTML)":"Open a chapter (XHTML)","Открыт EPUB:":"Opened EPUB:","Открыт проект":"Opened project","Открыт проект «":"Opened project: “","Открытие EPUB 2 и 3":"Opening EPUB 2 and 3","Открыть":"Open","Открыть EPUB":"Open EPUB","Открыть EPUB…":"Open EPUB…","Открыть в Code View":"Open in Code View","Отмена":"Cancel","Отмена / повтор":"Undo / redo","Отменено":"Cancelled","Отменить":"Undo","Отменить (Ctrl+Z)":"Undo (Ctrl+Z)","Отменить / повторить":"Undo / redo","Отступ в Code View":"Indent in Code View","Отступ в ячейках, px":"Cell padding, px","Отчёты (Reports)":"Reports","Оформление ячейки сброшено":"Cell formatting cleared","Очистить все сохранённые проекты":"Clear all saved projects","Очистить форматирование":"Clear formatting","Ошибка":"Error","Ошибка в регулярном выражении:":"Regular expression error:","Ошибка добавления:":"Add error:","Ошибка импорта Markdown:":"Markdown import error:","Ошибка инициализации:":"Initialization error:","Ошибка регулярного выражения":"Regular expression error","Ошибка экспорта:":"Export error:","Ошибка:":"Error:","Ошибки":"Errors","Ошибок нет":"No errors","Панель инструментов таблицы":"Table toolbar","Панель над таблицей":"Toolbar above the table","Панель слева:":"Left panel:","Параметры страницы":"Page setup","Параметры страницы (Page setup)":"Page setup","Параметры страницы применены":"Page setup applied","Параметры страницы — нажмите, чтобы изменить":"Page setup — click to change","Параметры страницы: формат листа, поля, масштаб":"Page setup: sheet format, margins, zoom","Параметры страницы…":"Page setup…","Переименование с обновлением ссылок":"Renaming with link updates","Переименовано:":"Renamed:","Переименовать":"Rename","Переименовать класс":"Rename class","Переименовать класс…":"Rename class…","Переименовать…":"Rename…","Перейти к странице":"Go to page","Переключить проверку орфографии":"Toggle spell check","Перенос строк в Code View":"Word wrap in Code View","Перенос строк в коде":"Word wrap in code","Перенос строк:":"Word wrap:","Перерисовать":"Repaint","Пересобрать из заголовков":"Rebuild from headings","Пересобрать из заголовков H1–H3":"Rebuild from H1–H3 headings","Пересобрать оглавление":"Rebuild table of contents","Пересобрать оглавление из заголовков":"Rebuild TOC from headings","Перетащите, чтобы изменить ширину панели":"Drag to resize the panel","Плагины Python":"Python plugins","По вертикали":"Vertical","По горизонтали":"Horizontal","По левому краю":"Align left","По правому краю":"Align right","По середине":"Middle","По содержимому (auto)":"Shrink to content (auto)","По умолчанию":"Default","По центру":"Center","По ширине":"Justify","По ширине окна":"Fit window width","По ширине окна — лист на всю доступную ширину":"Fit window width — the sheet spans the available width","Повторить":"Redo","Повторить (Ctrl+Y)":"Redo (Ctrl+Y)","Под переплёт":"Binding margin","Подзаголовок":"Subtitle","Подзаголовок H2":"Subtitle H2","Подпись":"Caption","Подпись добавлена — введите текст":"Caption added — type the text","Подпись обновлена":"Caption updated","Подпись таблицы":"Table caption","Подпись таблицы…":"Table caption…","Подпись удалена":"Caption removed","Подсветка синтаксиса CSS в панели стилей":"CSS syntax highlighting in the styles panel","Подсказка":"Hint","Подстрочный":"Subscript","Подчёркнутый":"Underline","Подчёркнутый (Ctrl+U)":"Underline (Ctrl+U)","Поиск":"Find","Показать исходный Markdown (Ctrl+/)":"Show Markdown source (Ctrl+/)","Показать/скрыть боковую панель (Ctrl+B)":"Show/hide the sidebar (Ctrl+B)","Поле сверху, мм":"Top margin, mm","Поле слева, мм":"Left margin, mm","Поле снизу, мм":"Bottom margin, mm","Поле справа, мм":"Right margin, mm","Полностью автономный редактор электронных книг: Book View, Code View, Split View, Zen, Preview, Book Browser, Book Navigator, метаданные, стили, клипы, указатель, поиск и замена, разбиение страниц, импорт Markdown, открытие и экспорт EPUB 2/3.":"A fully self-contained e-book editor: Book View, Code View, Split View, Zen, Preview, Book Browser, Book Navigator, metadata, styles, clips, index, find and replace, page splitting, Markdown import, opening and exporting EPUB 2/3.","Полностью офлайн":"Fully offline","Полный редактор метаданных":"Full metadata editor","Понятно":"Got it","Порядок чтения (spine)":"Reading order (spine)","После вставки курсор останется в таблице: появится панель инструментов, а правый клик откроет действия со строками, столбцами и ячейками.":"After insertion the caret stays inside the table: a toolbar appears, and a right click opens row, column and cell actions.","После курсора нет содержимого — разбивать нечего":"There is no content after the cursor — nothing to split","Поставьте курсор в текст":"Place the cursor in the text","Поставьте курсор в то место главы, где нужно разбить":"Place the cursor where the chapter should be split","Поставьте курсор внутрь таблицы":"Put the caret inside a table","Права":"Rights","Права · dc:rights":"Rights · dc:rights","Правка":"Edit","Правый клик в таблице":"Right click inside a table","Предисловие":"Foreword","Предметный указатель":"Index","Предупреждения":"Warnings","Предыдущая / следующая глава":"Previous / next chapter","Предыдущая страница":"Previous page","Применить":"Apply","Применить CSS-класс к выделению":"Apply a CSS class to the selection","Применить выбранный класс":"Apply the selected class","Применить выбранный класс к выделению":"Apply the selected class to the selection","Применить к":"Apply to","Применить к выделению":"Apply to selection","Применить класс…":"Apply class…","Примечания":"Notes","Примечания (блок)":"Notes (block)","Присоединить":"Merge","Присоединить «":"Merge “","Пробелы и переносы":"Spaces and breaks","Проверить CSS":"Check CSS","Проверить well-formedness текущего файла":"Check well-formedness of the current file","Проверка CSS":"CSS check","Проверка книги":"Book check","Проверка книги (F7)":"Book check (F7)","Проверка орфографии":"Spell check","Проверка орфографии:":"Spell check:","Проверка орфографии: включена":"Spell check: on","Проверка орфографии: выключена":"Spell check: off","Проверка файла":"File check","Продолжение":"Continued","Проект не найден":"Project not found","Проект сохранён в браузере":"The project is saved in the browser","Проект сохранён:":"Project saved:","Проект удалён из хранилища":"Project removed from storage","Просмотр":"Preview","Прочее":"Misc","Пунктир в ячейках":"Dotted inside cells","Пунктирная":"Dotted","Пустая глава…":"Blank chapter…","Пустой проект EPUB 3 с главой, стилями и обложкой":"An empty EPUB 3 project with a chapter, styles and a cover","Путь скопирован:":"Path copied:","Путь файла":"File path","Разбивка доступна только для XHTML-глав":"Splitting is available only for XHTML chapters","Разбивка недоступна в этом режиме":"Splitting is not available in this mode","Разбиение в позиции курсора":"Splitting at the cursor position","Разбиение по заголовкам":"Split by headings","Разбить главу в позиции курсора":"Split chapter at cursor","Разбить главу в позиции курсора (Ctrl+Alt+S)":"Split chapter at cursor (Ctrl+Alt+S)","Разбить главу здесь":"Split chapter here","Разбить по H1/H2":"Split by H1/H2","Разбить по всем заголовкам H1/H2":"Split by all H1/H2 headings","Разбить только по H1":"Split by H1 only","Раздел":"Section","Раздел добавлен":"Section added","Раздел удалён из оглавления":"Section removed from the TOC","Разделить ячейку":"Split cell","Размер текста книги":"Book text size","Размер текста книги, px":"Book text size, px","Размер текста книги:":"Book text size:","Размер шрифта, %":"Font size, %","Разрыв страницы":"Page break","Разрыв страницы (Ctrl+Enter)":"Page break (Ctrl+Enter)","Регистр":"Case","Редактирование":"Editing","Редактор EPUB в одном HTML-файле · WYSIWYG · Markdown · Zen · работает офлайн":"EPUB editor in a single HTML file · WYSIWYG · Markdown · Zen · works offline","Режим":"Mode","Режим Zen":"Zen mode","Режим Zen реализует поведение, популяризованное редактором Typora (Markdown-ярлыки «на лету»). Reslex Desktop Publishing не связан с Typora и не одобрен им. Typora — товарный знак Abner Lee. Названия сторонних продуктов принадлежат их правообладателям и упомянуты только для описания сходства поведения.":"Zen mode implements the behaviour popularised by the Typora editor (live Markdown shortcuts). Reslex Desktop Publishing is not affiliated with or endorsed by Typora. Typora is a trademark of Abner Lee. Names of third-party products belong to their respective owners and are mentioned only to describe behavioural similarity.","Режимы листа":"Sheet modes","Режимы работы":"Modes of operation","Результаты поиска":"Search results","Руководство по режимам":"Mode guide","Русский":"Russian","Сбросить оформление ячейки":"Clear cell formatting","Свернуть все уровни":"Collapse all levels","Свернуть/развернуть все":"Collapse/expand all","Сверху":"Top","Светлая":"Light","Светлая тема":"Light theme","Свой размер":"Custom size","Свой размер…":"Custom size…","Свойства таблицы":"Table properties","Свойства таблицы применены":"Table properties applied","Свойства таблицы…":"Table properties…","Свойства ячейки":"Cell properties","Свойства ячейки применены":"Cell properties applied","Свойства ячейки…":"Cell properties…","Сделать обложкой":"Set as cover","Сделать текущую главу первой":"Make the current chapter first","Семантика":"Semantics","Семантика (cover, title-page, toc, index…)":"Semantics (cover, title-page, toc, index…)","Семантика обновлена":"Semantics updated","Семантика текущего файла…":"Semantics of the current file…","Семантика файла":"File semantics","Семантика…":"Semantics…","Скачать EPUB":"Download EPUB","Скачать текущий файл":"Download the current file","Скачать файл":"Download file","Скопировано:":"Copied:","Слева":"Left","Следующая / предыдущая ячейка; в последней ячейке Tab добавляет строку":"Next / previous cell; in the last cell Tab adds a row","Следующая страница":"Next page","Слияние глав":"Chapter merging","Слово":"Word","Слово целиком":"Whole word","Служебные":"Service","Сначала выполните поиск":"Run a search first","Сначала назначьте обложку (правый клик по изображению → «Сделать обложкой»)":"Set a cover first (right-click an image → “Set as cover”)","Сначала создайте или откройте книгу":"Create or open a book first","Снизу":"Bottom","Сноска":"Footnote","Снять класс с блока":"Remove class from block","Соавтор / переводчик":"Contributor / translator","Соавтор / переводчик · dc:contributor":"Contributor / translator · dc:contributor","Содержание":"Contents","Создайте их перед рискованными правками:":"Create them before risky edits:","Создайте их перед рискованными правками: ":"Create them before risky edits: ","Создан":"Created","Создана копия:":"Copy created:","Создать":"Create","Создать точку":"Create checkpoint","Создать указатель":"Create index","Состояние сохранения":"Save state","Сохранить":"Save","Сохранить EPUB как…":"Save EPUB as…","Сохранить выделение как клип":"Save selection as a clip","Сохранить запрос":"Save query","Сохранить как EPUB…":"Save as EPUB…","Сохранить как…":"Save as…","Сохранить клип из выделения":"Save clip from selection","Сохранить метаданные":"Save metadata","Сохранить настройки":"Save settings","Сохранить проект":"Save project","Сохранить проект (Ctrl+S)":"Save project (Ctrl+S)","Сохранить проект в браузере":"Save the project in the browser","Сохранённые проекты":"Saved projects","Специальные символы":"Special characters","Специальные символы…":"Special characters…","Список":"List","Сплошная":"Solid","Справа":"Right","Справка":"Help","Ссылка вставлена":"Link inserted","Ссылка…":"Link…","Статистика книги":"Book statistics","Стили":"Styles","Стиль":"Style","Стиль границ":"Border style","Стихи":"Verse","Столбец":"Column","Столбец вставлен слева":"Column inserted to the left","Столбец вставлен справа":"Column inserted to the right","Столбец удалён":"Column deleted","Столбцов":"Columns","Страница":"Page","Страница обложки":"Cover page","Страница обложки / титульный лист":"Cover page / title page","Страница обложки добавлена первой в порядок чтения":"Cover page added first in the reading order","Страница оглавления":"Table of contents page","Страница оглавления добавлена в книгу":"TOC page added to the book","Страницы":"Pages","Стрелки и прочее":"Arrows and other","Строк":"Rows","Строка вставлена выше":"Row inserted above","Строка вставлена ниже":"Row inserted below","Строка вторая":"Second line","Строка заголовков (th)":"Header row (th)","Строка заголовков убрана":"Header row removed","Строка первая":"First line","Строка сделана заголовками (th)":"Row converted to headers (th)","Строка удалена":"Row deleted","Строки, столбцы, ячейки, границы, свойства таблицы":"Rows, columns, cells, borders, table properties","Структура книги":"Book structure","Таблица":"Table","Таблица ":"Table ","Таблица %s×%s":"Table","Таблица стилей книги — Reslex Desktop Publishing":"Book stylesheet — Reslex Desktop Publishing","Таблица стилей…":"Stylesheet…","Таблица удалена (":"Table deleted (","Таблица удалена: в ней осталась одна строка":"Table deleted: it had only one row left","Таблица удалена: в ней остался один столбец":"Table deleted: it had only one column left","Таблица…":"Table…","Таблице и ячейкам":"Table and cells","Таблицы":"Tables","Таблицы и страница":"Tables and page","Текст":"Text","Текст абзаца.":"Paragraph text.","Текст главы в Markdown…":"Chapter text in Markdown…","Текст подписи":"Caption text","Текст примечания":"Note text","Текст с буквицей.":"Text with a drop cap.","Текст ссылки":"Link text","Текст цитаты.":"Quote text.","Текст эпиграфа":"Epigraph text","Текст, который увидит читатель":"The text the reader will see","Текущий файл":"Current file","Текущий файл не в порядке чтения (spine)":"The current file is not in the reading order (spine)","Тема":"Theme","Тема / жанр":"Subject / genre","Тема / жанр · dc:subject":"Subject / genre · dc:subject","Тень листа":"Sheet shadow","Термин":"Term","Термин «":"Term “","Термин указателя":"Index term","Тип блока":"Block type","Тип ячейки":"Cell type","Типографика":"Typography","Титульный лист":"Title page","Титульный лист добавлен":"Title page added","Толщина границ, px":"Border width, px","Толщина, px":"Width, px","Только CSS":"CSS only","Только внешней рамке":"Outer frame only","Только выбранным ячейкам":"Selected cells only","Только текущий файл":"Current file only","Тонкие":"Thin","Точная, px":"Exact, px","Тёмная":"Dark","Тёмная / светлая тема":"Dark / light theme","Тёмная и светлая темы":"Dark and light themes","Убрать из spine":"Remove from spine","Убрать из оглавления":"Remove from TOC","Убрать из порядка чтения":"Remove from reading order","Убрать цвет и выравнивание ячеек":"Clear cell colour and alignment","Увеличить отступ":"Increase indent","Увеличить размер текста книги":"Increase book text size","Увеличить текст книги":"Increase book text","Удалено меток:":"Marks removed:","Удалено файлов:":"Files deleted:","Удалить":"Delete","Удалить из хранилища":"Delete from storage","Удалить класс":"Delete class","Удалить метки терминов":"Remove term marks","Удалить отмеченные":"Delete selected","Удалить правило":"Delete rule","Удалить правило .":"Delete rule .","Удалить столбец":"Delete column","Удалить строку":"Delete row","Удалить таблицу":"Delete table","Узкие":"Narrow","Укажите адрес ссылки":"Enter the link address","Указатель":"Index","Указатель создан: терминов —":"Index created: terms —","Уменьшить отступ":"Decrease indent","Уменьшить размер текста книги":"Decrease book text size","Уменьшить текст книги":"Decrease book text","Файл":"File","Файл .svg":".svg file","Файл обновлён":"File updated","Файл с компьютера":"File from your computer","Файл с таким именем уже есть":"A file with that name already exists","Файл удалён":"File deleted","Файл формируется по правилам EPUB:":"The file is built according to the EPUB rules:","Файлы":"Files","Фиксированный размер":"Fixed size","Фиксированный размер — лист как страница книги":"Fixed size — the sheet is a book page","Фон заголовков":"Header background","Фон таблицы":"Table background","Фон ячеек изменён":"Cell background changed","Фон ячеек убран":"Cell background removed","Фон ячеек…":"Cell background…","Фон ячейки":"Cell background","Формат":"Format","Формат листа":"Sheet format","Форматирование":"Formatting","Форматирование доступно в Book View, Split или Zen — переключитесь (Ctrl+1)":"Formatting is available in Book View, Split or Zen — switch mode (Ctrl+1)","Форматировать HTML":"Format HTML","Хранилище очищено":"Storage cleared","Цвет":"Colour","Цвет границ":"Border colour","Цвет текста":"Text colour","Цвет текста изменён":"Text colour changed","Цвет текста сброшен":"Text colour reset","Цитата":"Quote","Чередовать фон строк":"Alternate row backgrounds","Что на изображении":"What is in the image","Ширина":"Width","Ширина листа, мм":"Sheet width, mm","Ширина таблицы":"Table width","Широкие":"Wide","Широкий лист":"Wide sheet","Шрифты":"Fonts","Штриховая":"Dashed","Экран книги":"Book screen","Экспорт EPUB":"EPUB export","Экспорт EPUB 2.0.1 / 3.0":"EPUB 2.0.1 / 3.0 export","Экспорт в EPUB":"Export to EPUB","Экспорт в EPUB (Ctrl+E)":"Export to EPUB (Ctrl+E)","Экспорт в EPUB (диалог)":"Export to EPUB (dialog)","Экспорт в EPUB…":"Export to EPUB…","Экспорт валидного EPUB 2 / 3":"Exporting valid EPUB 2 / 3","Эпиграф":"Epigraph","Эта справка":"This guide","Это не SVG":"This is not an SVG","Это не похоже на SVG":"This does not look like an SVG","Это последняя глава — объединять не с чем":"This is the last chapter — nothing to merge with","Язык":"Language","Язык · dc:language":"Language · dc:language","Язык интерфейса":"Interface language","Язык интерфейса:":"Interface language:","Язык интерфейса: Русский":"Interface language: Russian","Язык интерфейса: русский ⇄ английский":"Interface language: Russian ⇄ English","Язык оригинала":"Source language","Язык оригинала · dc:source":"Source language · dc:source","Якорь #":"Anchor #","Якорь (id)":"Anchor (id)","Ячейка не объединена — делить нечего":"The cell is not merged — nothing to split","Ячейка разделена на ":"Cell split into ","абзацев":"paragraphs","без пробелов":"without spaces","битая ссылка":"broken link","битые ссылки":"broken links","браузер не может запускать программы":"the browser cannot launch programs","будет удалён.":"will be deleted.","в spine":"in spine","в коде — точно по символу, в книге — по границе блока":"in code — exactly at the character, in the book — at a block boundary","вкл/выкл, перемещение вверх-вниз":"on/off, moving up and down","во всех файлах книги":"in all book files","вписать":"fit","вписать по ширине":"fit to width","вставка и удаление, объединение по прямоугольнику, разбиение, th-строка, подпись, «выделить таблицу»":"insert and delete, rectangular merge, split, th header row, caption, “select table”","вставлена":"inserted","встречается":"occurs","вхождение":"occurrence","вхождений":"occurrences","вхождения":"occurrences","глав":"chapters","глав в spine":"chapters in spine","глава":"chapter","главы":"chapters","группы и папки сворачиваются":"groups and folders collapse","двусторонняя живая синхронизация":"two-way live synchronization","дерево с уровнями, правка, перенос, переход по якорям":"tree with levels, editing, drag and drop, jumping to anchors","до 4 снимков книги":"up to 4 book snapshots","добавляет строку.":"adds a row.","дубли id":"duplicate ids","есть несохранённые изменения":"unsaved changes","и ещё":"and","из":"of","изображений":"images","используется встроенный механизм браузера (spellcheck), без словарей hunspell":"uses the browser's built-in mechanism (spellcheck), without hunspell dictionaries","история запросов в localStorage":"query history in localStorage","книга не открыта":"no book is open","медиа":"media","метка термина + генерация алфавитного указателя":"term mark + generation of an alphabetical index","мин":"min","мм":"mm","напр. 80%":"e.g. 80%","настоящая постраничная разбивка по высоте страницы":"real pagination by actual page height","настраиваемые уровни, проставляет id":"configurable levels, assigns ids","нативный стек браузера + контрольные точки":"native browser stack + checkpoints","не well-formed":"not well-formed","невозможно без серверной части":"impossible without a server side","несколько файлов, front matter, H1 → главы":"multiple files, front matter, H1 → chapters","нет":"no","нет заголовка":"no title","нет проекта":"no project","область, регистр, слово, regex, режим «текст / HTML»":"scope, case, whole word, regex, “text / HTML” mode","обложка":"cover","объём текста":"text volume","ошибка":"error","ошибок":"errors","первым и без сжатия,":"first and uncompressed,","подсветка синтаксиса, вертикальные номера строк, автоотступы, Tab":"syntax highlighting, vertical line numbers, auto indent, Tab","показывает исходную разметку, вставка Markdown-текста автоматически преобразуется.":"shows the source markup, pasted Markdown text is converted automatically.","полноценный contenteditable с CSS книги":"full contenteditable with book CSS","поля":"margins","попадает в OPF properties и landmarks":"goes into OPF properties and landmarks","появляется над листом при курсоре в ячейке, показывает размер таблицы":"appears above the sheet when the caret is in a cell, shows the table size","предупреждений":"warnings","предупреждения":"warnings","проверок":"checks","пустой spine":"empty spine","раз":"times","раза":"times","разделов оглавления":"TOC entries","реализовано":"implemented","с индикатором изменений и контекстным меню":"with a change indicator and a context menu","свой валидатор (well-formed XML, битые ссылки, id, spine). EPUBCheck/FlightCrew требуют Java — недоступны в браузере":"own validator (well-formed XML, broken links, ids, spine). EPUBCheck/FlightCrew require Java — unavailable in the browser","символов":"characters","символов без пробелов":"characters without spaces","слов":"words","слово":"word","сохранено":"saved","статистика, неиспользуемые файлы, проверка CSS — нет сводных отчётов по всем классам и символам":"statistics, unused files, CSS check — no aggregate reports for all classes and characters","стили изолированы и не ломают интерфейс":"styles are isolated and do not break the interface","столбцов":"columns","страниц":"pages","страница":"page","строк":"rows","строки, столбцы, ширина, границы, цвет, отступы, фон заголовков, класс, подпись, чередование строк, живой предпросмотр":"rows, columns, width, borders, colour, padding, header background, class, caption, striped rows, live preview","структура":"structure","таблиц стилей":"stylesheets","табуляция":"tab","текст":"text","терминов":"terms","типографика, пробелы, математика, валюты, стрелки":"typography, spaces, math, currency, arrows","толщина, 7 стилей, цвет, область применения; фон ячеек палитрой на панели":"width, 7 styles, colour, scope; cell background from the palette on the toolbar","только H1":"H1 only","файл":"file","файла":"files","файлов":"files","файлов, spine:":"files, spine:","фиксированный размер ⇄ по ширине окна; применяется к Book, Split, Zen и Preview":"fixed size ⇄ fit window width; applies to Book, Split, Zen and Preview","частично":"partial","чистый лист, Markdown-ярлыки на лету, исходник MD по Ctrl+/ — поведение в духе Typora":"clean sheet, live Markdown shortcuts, MD source via Ctrl+/ — behaviour in the spirit of Typora","чтения":"reading","ширина, выравнивание, отступы, класс, colspan/rowspan, сброс оформления":"width, alignment, padding, class, colspan/rowspan, clear formatting","шрифтов":"fonts","— XHTML целиком: подсветка тегов, атрибутов, строк и комментариев, вертикальные номера строк, Tab для отступов, Enter сохраняет отступ.":"— the whole XHTML: highlighting of tags, attributes, strings and comments, vertical line numbers, Tab for indents, Enter keeps the indent.","— книга целиком, разбитая на страницы реальной высоты, как на читалке.":"— the whole book paginated to real page height, like on an e-reader.","— код и страница рядом. Правка в любой половине мгновенно обновляет вторую.":"— code and page side by side. Editing either half instantly updates the other.","— не выбирать —":"— do not select —","— не задана —":"— not set —","— нет книги —":"— no book —","— пишете как в Markdown, а видите готовую вёрстку. Ярлыки срабатывают при вводе,":"— you write as in Markdown but see the finished layout. Shortcuts fire as you type,","— поставьте курсор в ячейку: над таблицей появится панель с добавлением и удалением строк и столбцов, объединением и разбиением ячеек, границами, фоном, цветом текста и выравниванием. То же есть в меню «Таблица» и по правому клику.":"— put the caret in a cell and a toolbar appears above the table with insert/delete row and column, merge and split cells, borders, background, text colour and alignment. The same commands are in the Table menu and on right click.","— пусто —":"— empty —","— размер страницы, поля и масштаб настраиваются в «Вид → Параметры страницы…», кнопкой с листом в шапке или кликом по формату в строке состояния. Форматы A4, A5, A6, Letter, экран книги, широкий лист и свой размер в мм; масштаб «вписать по ширине окна» не даёт тексту выйти за край.":"— page size, margins and zoom are set in View → Page setup…, with the sheet button in the header, or by clicking the format in the status bar. Formats: A4, A5, A6, Letter, book screen, wide sheet and a custom size in mm; the “fit to window width” zoom keeps text from running past the edge.","— следующая ячейка, в последней":"— next cell; in the last cell","— страница книги. Правьте текст мышью, применяйте стили из тулбара и панели «Стили». CSS книги применяется к листу изолированно.":"— the book page. Edit text with the mouse, apply styles from the toolbar and the “Styles” panel. Book CSS is applied to the sheet in isolation.","Сохранить проект (в браузере)":"Save Project (in Browser)","Сохранить проект в файл…":"Save Project to File…","Открыть проект из файла…":"Open Project from File…","Экспорт в EPUB… (настройки)":"Export EPUB… (Settings)","Сохранить в PDF…":"Save as PDF…","Сохранить в CHM…":"Save as CHM…","Экспорт HTML-справочника…":"Export HTML Help…","Печать → PDF…":"Print → PDF…","Проект сохранён в хранилище этого браузера:":"Project saved in this browser's storage:","· файл на компьютер — «Сохранить проект в файл…» (Ctrl+Shift+D)":"· for a file on your computer use “Save Project to File…” (Ctrl+Shift+D)","Файл проекта сохранён:":"Project file saved:","Проект открыт из файла:":"Project opened from file:","Не удалось открыть файл проекта:":"Could not open the project file:","это не файл проекта Reslex":"this is not a Reslex project file","в файле нет ни одной главы":"the file contains no chapters","проект не загрузился":"the project did not load","Не удалось прочитать файл":"Could not read the file","Проект не найден в хранилище браузера":"Project not found in browser storage","EPUB скачан:":"EPUB downloaded:","· с текущими настройками (без диалога)":"· with the current settings (no dialog)","Разрыв страницы вставлен: новая страница начнётся от пунктирной линии":"Page break inserted: the new page starts at the dashed line","Открыто окно печати — выберите «Сохранить как PDF»":"The print dialog is open — choose “Save as PDF”","Печать недоступна":"Printing is unavailable","В этом окружении нет диалога печати — откройте index.html в браузере":"There is no print dialog in this environment — open index.html in a browser","Не удалось открыть окно печати:":"Could not open the print dialog:","Проект CHM сохранён:":"CHM project saved:","HTML-справочник сохранён:":"HTML help saved:","Нет глав для экспорта":"No chapters to export","Не удалось собрать проект CHM:":"Could not build the CHM project:","Не удалось собрать справочник:":"Could not build the help archive:","Браузер не позволяет сохранить файл в этом окружении":"This browser cannot save a file in this environment","· в конец главы":"· at the end of the chapter","В меню «Файл» два EPUB-пункта — они отличаются только тем, спрашивают ли настройки:":"The File menu has two EPUB items — they differ only in whether you are asked about settings:","— мгновенно: имя файла берётся из названия книги, версия формата и оглавление — из текущих настроек. Никаких вопросов.":"— instant: the file name comes from the book title, the format version and the TOC from the current settings. No questions asked.","— этот диалог: можно поменять имя файла, версию формата (3.0 или 2.0.1) и способ сборки оглавления. Выбранные настройки запоминаются, поэтому следующий «Скачать EPUB» отработает уже по ним.":"— this dialog: you can change the file name, the format version (3.0 or 2.0.1) and how the TOC is built. Your choices are remembered, so the next “Download EPUB” already uses them.","Экспортировать с этими настройками":"Export with these settings","Экспорт в PDF":"Export to PDF","PDF создаёт сам браузер: в окне печати выберите принтер":"The browser itself creates the PDF: in the print dialog choose the printer","«Сохранить как PDF»":"“Save as PDF”",". Так кириллица, шрифты книги и иллюстрации сохраняются без внешних библиотек. Формат листа и поля берутся из настроек страницы.":". This way Cyrillic text, book fonts and illustrations survive without external libraries. Sheet size and margins are taken from the page settings.","Что печатать":"What to print","Всю книгу":"The whole book","Только текущую главу":"Only the current chapter","Титульная страница":"Title page","Размер текста, pt":"Text size, pt","Поля, мм: верх / право / низ / лево":"Margins, mm: top / right / bottom / left","В печать попадут:":"Will be printed:","глав spine":"spine chapters","записей оглавления":"TOC entries","Печать → PDF":"Print → PDF","Экспорт проекта CHM":"Export CHM Project","Архив содержит":"The archive contains","готовый к компиляции проект":"a ready-to-compile project","справочника:":"of the help file:",", темы":", topics",", стили, иллюстрации и инструкцию. Файл":", styles, illustrations and instructions. The file","из него делает бесплатный компилятор Microsoft HTML Help Workshop одной командой":"is produced from it by the free Microsoft HTML Help Workshop compiler with a single command","— собрать бинарный .chm внутри браузера невозможно, это ограничение формата, а не редактора.":"— a binary .chm cannot be built inside a browser; that is a limitation of the format, not of the editor.","Имя проекта":"Project name","Что включать":"What to include","Язык справочника":"Help language","Алфавитный указатель (index.hhk)":"Alphabetical index (index.hhk)","Полнотекстовый поиск":"Full-text search","Титульная запись в оглавлении":"Title entry in the contents","Скачать ZIP-проект":"Download ZIP Project","Экспорт HTML-справочника":"Export HTML Help","Готовый офлайн-справочник:":"A ready offline help file:","с оглавлением и живым поиском, темы":"with a table of contents and live search, topics",", стили и иллюстрации книги. Распакуйте архив и откройте":", styles and book illustrations. Unpack the archive and open","— работает с диска, без сервера и интернета. Компиляция не требуется.":"— it works from disk, with no server and no internet. No compilation required.","Имя архива":"Archive name","Титульные данные книги":"Book title details","Скачать ZIP":"Download ZIP","Поиск по справочнику":"Search the help","Сформировано в":"Generated by","Пунктирная линия с подписью «⤵ разрыв страницы»":"The dashed line labelled “⤵ page break”","— не часть текста, а служебный знак: с этого места начнётся новая страница. В Book View и Zen она подписана, при наведении показывается подсказка, в предпросмотре и в PDF невидима (страницы уже разделены), а в EPUB работает как":"— is not part of the text but a service mark: a new page starts here. In Book View and Zen it is labelled, hovering shows a hint, in Preview and in PDF it is invisible (the pages are already separated), and in EPUB it works as",". Вставить —":". Insert it with —","или кнопка «Разрыв страницы»; убрать — выделить линию и нажать":"or the “Page Break” button; remove it by selecting the line and pressing",". Сплошная тонкая линия — это обычный":". A solid thin line is a regular",", горизонтальная линия из текста книги.":", a horizontal rule that belongs to the book text.","горизонтальная линия (содержимое книги)":"horizontal rule (part of the book content)","служебный разрыв страницы: невидим, но начинает новую страницу":"service page break: invisible, but starts a new page","Все вкладки закрыты":"All tabs are closed","Откройте файл двойным кликом в панели «Файлы» слева, создайте новую главу":"Open a file with a double click in the “Files” panel on the left, create a chapter","или выберите книгу на стартовом экране.":"or pick a book on the start screen.","Создайте новую книгу":"Create a book","откройте EPUB":"open an EPUB","или загрузите демо-книгу.":"or load the demo book.","Форматирование применено":"Formatting applied","Форматирование снято":"Formatting removed","Форматирование очищено":"Formatting cleared","Список вставлен":"List inserted","Список развернут":"List unwrapped","Класс применён":"Class applied","файл не текстовый":"the file is not text","в конец главы":"at the end of the chapter","В печать попадут":"Will be printed","исходный Markdown — правьте разметку: что не меняли, вернётся в вёрстку без потерь, а место в тексте сохранится":"Markdown source — edit the markup: whatever you did not change returns to the layout intact, and your place in the text is kept","показывает исходную разметку. Половины синхронизированы в обе стороны: что вы не правили, возвращается в вёрстку без потерь (":"shows the source markup. The two halves are synchronised both ways: whatever you did not edit returns to the layout intact (",", таблицы), а место в тексте и курсор переносятся. Вставка Markdown-текста автоматически преобразуется.":", tables), and your place in the text and the caret travel with you. Pasted Markdown text is converted automatically.","чистый лист, Markdown-ярлыки на лету, исходник MD по Ctrl+/ с переносом места в тексте — поведение в духе Typora":"clean sheet, live Markdown shortcuts, MD source via Ctrl+/ that keeps your place in the text — behaviour in the spirit of Typora"};
 const I18N_SKIP="#pageHost,#zenHost,#zenSrc,#codeHost,#cssHost,#previewPane,#tocTree,"+
   "#searchResults,#bookStyle,#bookStyle2,#sprite,script,style,.noi18n,.cta";
 const I18N_ATTRS=["title","placeholder","aria-label"];
