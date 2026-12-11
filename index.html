@@ -5892,10 +5892,13 @@ function showShortcuts(){
       list.map(([k,d])=>`<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(d)}</td></tr>`).join("")).join("")}</table>`,
     [{label:"Закрыть"}],true);
 }
-/* Сайт Reslex: подставляется в «О программе», на экран приветствия, в
-   <meta name="GENERATOR"> экспортируемых CHM/HTML-архивов и в издателя демо-книги.
-   Пока значения пустые, ссылки нигде не показываются — приложение остаётся автономным. */
-const SITE_NAME="";
+/* Бренд и сайт Reslex.
+   SITE_NAME — имя бренда: становится издателем демо-книги и подписью ссылки на сайт.
+   SITE_URL  — адрес сайта: пока пустой, поэтому ссылки нигде не показываются и
+               приложение остаётся полностью автономным. Как только адрес будет вписан,
+               ссылка появится на экране приветствия и в «О программе», а адрес попадёт
+               в <meta name="GENERATOR"> экспортируемых CHM и HTML-справочника. */
+const SITE_NAME="Reslex";
 const SITE_URL="";
 const siteLine=cls=>SITE_URL
   ? '<div class="'+cls+'"><a href="'+esc(SITE_URL)+'" target="_blank" rel="noopener noreferrer">'+esc(SITE_NAME||SITE_URL)+"</a></div>"
