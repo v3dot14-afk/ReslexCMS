@@ -15,7 +15,7 @@
 (function () {
     'use strict';
 
-    var VERSION = '0.4.1';
+    var VERSION = '0.4.2';
     var Cap = window.Capacitor;
     var native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
     var Plugins = (Cap && Cap.Plugins) || {};
@@ -426,38 +426,60 @@
         window.open(url, '_blank');
     }
 
-    function sheet(title, content, isForm) {
+    function sheet(title, content, isForm, onClose) {
         var box = h((isForm ? 'form' : 'div') + '.sheet', {role: 'dialog', 'aria-label': title || null});
-        var backdrop = h('div.sheet-backdrop', {onclick: function (e) {
+        var backdrop;
+        var close = function () {
+            if (!backdrop.isConnected) {
+                return;
+            }
+
+            backdrop.remove();
+
+            if (onClose) {
+                onClose();
+            }
+        };
+
+        backdrop = h('div.sheet-backdrop', {onclick: function (e) {
             if (e.target === backdrop) {
-                backdrop.remove();
+                close();
             }
         }}, box);
+        backdrop.rxClose = close;
 
         if (title) {
-            box.appendChild(h('div.sheet-head', h('strong', title), h('button.icon-btn', {type: 'button', 'aria-label': t('close'), onclick: function () {
-                backdrop.remove();
-            }}, icon('close'))));
+            box.appendChild(h('div.sheet-head', h('strong', title), h('button.icon-btn', {type: 'button', 'aria-label': t('close'), onclick: close}, icon('close'))));
         }
 
         append(box, [content]);
         document.body.appendChild(backdrop);
 
-        return {box: box, close: function () {
-            backdrop.remove();
-        }};
+        return {box: box, close: close};
     }
 
     /* ---------------------------------------------------------------
      * Layout
      * ------------------------------------------------------------ */
 
+    // Links, categories and media management need ReslexCMS 0.4.0+ on the
+    // site; an older site sends no such capabilities at all.
+    function siteTooOld() {
+        return state.me && state.me.caps && state.me.caps.links === undefined;
+    }
+
+    function oldSiteNote() {
+        var site = state.me.site || {};
+
+        return h('div.note.note-warning', t('site_too_old', {version: site.version || '?'}));
+    }
+
     function tabs() {
         var caps = state.me.caps,
             list = [['home', 'tab_home', '#/home']];
 
         caps.articles && list.push(['articles', 'tab_articles', '#/articles']);
-        (caps.images || caps.panoramas || caps.files || caps.links) && list.push(['media', 'tab_media', '#/media']);
+        (caps.images || caps.panoramas || caps.files || caps.links || siteTooOld()) && list.push(['media', 'tab_media', '#/media']);
         caps.chat && list.push(['chat', 'tab_chat', '#/chats']);
         caps.tickets && list.push(['tickets', 'tab_tickets', '#/tickets']);
         caps.members && !caps.tickets && list.push(['members', 'tab_members', '#/members']);
@@ -571,7 +593,7 @@
         var need = {articles: 'articles', article: 'articles', chats: 'chat', chat: 'chat', tickets: 'tickets', ticket: 'tickets', members: 'members', links: 'links', categories: 'categories'}[hash.split('/')[1]];
 
         // Screens the user has no rights for.
-        if (need && !state.me.caps[need]) {
+        if (need && !state.me.caps[need] && !(siteTooOld() && (need === 'links' || need === 'categories'))) {
             return go('#/home');
         }
 
@@ -920,7 +942,7 @@
         );
 
         var manage = h('div.actions',
-            caps.categories ? action('tag', t('categories'), '#/categories') : null
+            caps.categories || siteTooOld() ? action('tag', t('categories'), '#/categories') : null
         );
 
         var recent = h('ul.list');
@@ -943,6 +965,7 @@
             actions: [h('a.icon-btn', {href: '#/settings', 'aria-label': t('settings')}, icon('settings'))],
             content: [
                 h('p.hello', t('hello', {name: state.me.user.realname})),
+                siteTooOld() ? oldSiteNote() : null,
                 caps.chat ? presenceSwitch(false) : null,
                 cards.children.length ? cards : null,
                 actions.children.length ? h('h2.section-title', t('quick')) : null,
@@ -1408,7 +1431,7 @@
         return h('div.segmented',
             caps.images ? h('a' + (active === 'images' ? '.is-active' : ''), {href: '#/media/images'}, t('media_images')) : null,
             caps.panoramas ? h('a' + (active === 'panoramas' ? '.is-active' : ''), {href: '#/media/panoramas'}, t('media_panoramas')) : null,
-            caps.links ? h('a' + (active === 'links' ? '.is-active' : ''), {href: '#/media/links'}, t('media_links')) : null,
+            caps.links || siteTooOld() ? h('a' + (active === 'links' ? '.is-active' : ''), {href: '#/media/links'}, t('media_links')) : null,
             caps.files ? h('a' + (active === 'files' ? '.is-active' : ''), {href: '#/media/files'}, t('media_files')) : null
         );
     }
@@ -1642,7 +1665,9 @@
         }).catch(fail);
     }
 
-    function openMediaEditor(kind, item, opt, onChanged) {
+    function openMediaEditor(kind, item, opt, onChanged, extra) {
+        extra = extra || {};
+
         var caps = state.me.caps,
             ro = !item.editable,
             cats = (opt.categories || {})[kind] || [],
@@ -1725,12 +1750,15 @@
         dialog = sheet(item.title || item.name || item.filename, [
             preview,
             ro ? h('p.note', t('read_only')) : null,
+            extra.fresh ? h('p.note', t(item.geo ? 'geo_fresh_exif' : 'geo_fresh_none')) : null,
+            // New uploads: the place first, it is what the user checks now.
+            extra.fresh && geo ? geo.node : null,
             fields,
-            geo ? geo.node : null,
+            !extra.fresh && geo ? geo.node : null,
             h('h3.sheet-sub', t('use_on_site')),
             copyRows([[t('link'), item.url], [t('tag'), item.tag], ['ID', String(item.id)]]),
             h('div.sheet-actions', del, h('span.spacer'), save)
-        ], true);
+        ], true, extra.onClose);
 
         dialog.box.addEventListener('submit', function (e) {
             e.preventDefault();
@@ -1760,40 +1788,42 @@
         });
     }
 
-    // Upload option: attach the device position to photos and panoramas
-    // without one in EXIF (the server keeps the EXIF position).
-    function geoAttach() {
-        return window.localStorage.getItem('rx_geo_attach') === '1';
-    }
+    // A freshly uploaded photo or panorama opens in the editor with the map:
+    // the position comes from EXIF and can be corrected by hand. Several
+    // uploads open one after another.
+    function placeQueue(kind, onChanged) {
+        var queue = [],
+            busy = false;
 
-    function uploadGeoFields() {
-        if (!geoAttach()) {
-            return Promise.resolve({});
-        }
+        var next = function () {
+            var item = queue.shift();
 
-        return devicePosition().then(function (p) {
-            return {latitude: String(p.lat), longitude: String(p.lon), altitude: p.alt === null ? '' : String(p.alt)};
-        }).catch(function (e) {
-            fail(e);
+            if (!item) {
+                busy = false;
 
-            return {};
-        });
-    }
-
-    function geoAttachSwitch() {
-        var input = h('input', {type: 'checkbox', role: 'switch', checked: geoAttach(), onchange: function () {
-            window.localStorage.setItem('rx_geo_attach', input.checked ? '1' : '0');
-
-            if (input.checked) {
-                devicePosition().catch(function (e) {
-                    fail(e);
-                    input.checked = false;
-                    window.localStorage.setItem('rx_geo_attach', '0');
-                });
+                return;
             }
-        }});
 
-        return h('label.switch.switch-row', input, h('span.switch-ui'), h('span', t('geo_attach')));
+            busy = true;
+            mediaOptions().then(function (opt) {
+                openMediaEditor(kind, item, opt, onChanged, {fresh: true, onClose: next});
+            }).catch(function (e) {
+                fail(e);
+                next();
+            });
+        };
+
+        return function (item) {
+            if (!item) {
+                return;
+            }
+
+            queue.push(item);
+
+            if (!busy) {
+                next();
+            }
+        };
     }
 
     function statusChip(item) {
@@ -1868,8 +1898,11 @@
                         return;
                     }
 
-                    uploadGeoFields().then(function (fields) {
-                        uploadFiles('image_upload', files, fields, limits.image, reload);
+                    var placeNew = placeQueue('image', reload);
+
+                    uploadFiles('image_upload', files, {}, limits.image, function (r) {
+                        reload();
+                        placeNew(r.image);
                     });
                 });
             } else {
@@ -1891,15 +1924,11 @@
         screen({
             title: t('tab_media'),
             tab: 'media',
-            actions: [
-                kind !== 'files' ? h('a.icon-btn', {href: '#/media/map', 'aria-label': t('media_map'), title: t('media_map')}, icon('map')) : null,
-                h('button.icon-btn', {type: 'button', 'aria-label': t('refresh'), onclick: reload}, icon('refresh'))
-            ],
+            actions: [h('button.icon-btn', {type: 'button', 'aria-label': t('refresh'), onclick: reload}, icon('refresh'))],
             content: [
                 mediaTabs(kind),
                 buttons,
                 kind === 'images' ? h('p.muted.upload-note', t('upload_original', {size: fmtSize(limits.image || 0)})) : null,
-                kind !== 'files' ? geoAttachSwitch() : null,
                 pl.nodes
             ]
         });
@@ -1910,90 +1939,9 @@
         }
     });
 
-    // All photos and panoramas with a position on one map.
     route(/^#\/media\/map$/, function () {
-        var caps = state.me.caps;
-
-        if (!caps.images && !caps.panoramas) {
-            return go('#/home');
-        }
-
-        var box = h('div.map-full'),
-            info = h('p.muted.map-info', t('loading')),
-            map = null,
-            layer = null,
-            me = null;
-
-        var load = function () {
-            info.textContent = t('loading');
-
-            Promise.all([
-                caps.images ? api('images', {geo: 1, limit: 100}) : Promise.resolve({items: []}),
-                caps.panoramas ? api('panoramas', {geo: 1, limit: 100}) : Promise.resolve({items: []})
-            ]).then(function (res) {
-                var L = window.L,
-                    bounds = [];
-
-                layer.clearLayers();
-
-                [['image', res[0].items], ['panorama', res[1].items]].forEach(function (set) {
-                    set[1].forEach(function (item) {
-                        var pos = [item.geo.lat, item.geo.lon];
-                        var m = L.marker(pos, {icon: L.divIcon({className: 'map-pin map-pin-' + set[0], html: '<span></span>', iconSize: [26, 26], iconAnchor: [13, 26]})});
-                        var pop = h('div.map-pop',
-                            item.thumb ? h('img', {src: item.thumb, alt: ''}) : null,
-                            h('strong', item.title || item.name),
-                            h('button.btn.btn-small', {type: 'button', onclick: function () {
-                                mediaEditor(set[0], item, load);
-                            }}, t('edit'))
-                        );
-
-                        m.bindPopup(pop, {minWidth: 160});
-                        m.addTo(layer);
-                        bounds.push(pos);
-                    });
-                });
-
-                info.textContent = t('map_count', {images: res[0].items.length, panoramas: res[1].items.length});
-
-                if (bounds.length) {
-                    map.fitBounds(bounds, {padding: [32, 32], maxZoom: 15});
-                }
-            }).catch(function (e) {
-                info.textContent = e.message;
-            });
-        };
-
-        var locate = h('button.icon-btn', {type: 'button', 'aria-label': t('geo_here'), onclick: function () {
-            devicePosition().then(function (p) {
-                if (me) {
-                    me.remove();
-                }
-
-                me = window.L.circleMarker([p.lat, p.lon], {radius: 8, weight: 3, color: '#fff', fillColor: '#0057B8', fillOpacity: 1}).addTo(map);
-                map.setView([p.lat, p.lon], Math.max(map.getZoom(), 14));
-            }).catch(fail);
-        }}, icon('locate'));
-
-        screen({
-            title: t('media_map'),
-            tab: 'media',
-            back: true,
-            cls: 'content-map',
-            actions: [locate, h('button.icon-btn', {type: 'button', 'aria-label': t('refresh'), onclick: load}, icon('refresh'))],
-            content: [info, hasMap() ? box : h('p.empty', t('map_unavailable'))]
-        });
-
-        if (!hasMap()) {
-            return;
-        }
-
-        setTimeout(function () {
-            map = newMap(box);
-            map.setView([55.75, 37.62], 3);
-            layer = window.L.layerGroup().addTo(map);
-            load();
-        }, 30);
+        window.history.replaceState(null, '', '#/media');
+        render();
     });
 
     // Panorama and file uploads ask for a title first.
@@ -2041,8 +1989,14 @@
             var fields = pano ? {title: titleInput.value, caption: captionInput.value, publish: publish && publish.checked ? 1 : ''} :
                 {title: titleInput.value, description: captionInput.value};
 
-            (pano ? uploadGeoFields() : Promise.resolve({})).then(function (geo) {
-                uploadFiles(pano ? 'panorama_upload' : 'file_upload', chosen, Object.assign(fields, geo), pano ? limits.panorama : limits.file, onDone);
+            var placeNew = pano ? placeQueue('panorama', onDone) : null;
+
+            uploadFiles(pano ? 'panorama_upload' : 'file_upload', chosen, fields, pano ? limits.panorama : limits.file, function (r) {
+                onDone(r);
+
+                if (placeNew) {
+                    placeNew(r.panorama);
+                }
             });
         });
 
@@ -2059,6 +2013,10 @@
     });
 
     route(/^#\/media\/links$/, function () {
+        if (siteTooOld()) {
+            return screen({title: t('tab_media'), tab: 'media', content: [mediaTabs('links'), oldSiteNote()]});
+        }
+
         if (!state.me.caps.links) {
             return go('#/home');
         }
@@ -2154,6 +2112,10 @@
 
     route(/^#\/categories(?:\/(\w+))?$/, function (type) {
         type = CATEGORY_TYPES.indexOf(type) > -1 ? type : 'article';
+
+        if (siteTooOld()) {
+            return screen({title: t('categories'), back: true, content: [oldSiteNote()]});
+        }
 
         var list = h('ul.list.cat-list', h('li', spinner())),
             items = [];
@@ -2843,7 +2805,7 @@
                 open = document.querySelector('.sheet-backdrop');
 
             if (open) {
-                open.remove();
+                open.rxClose ? open.rxClose() : open.remove();
             } else if (!state.key || hash === '#/home' || hash === '' || hash === '#/') {
                 Plugins.App.exitApp();
             } else {

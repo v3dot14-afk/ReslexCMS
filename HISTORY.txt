@@ -1,5 +1,22 @@
 ReslexCMS Release Notes
 
+ReslexCMS 0.4.2 (2026-12-12), pre-release
+
+Android app only; the site part is unchanged (version bump). Links and
+categories in the app need a site on 0.4.0 or later.
+
+* Changed: Android app: the map appears only when a photo or panorama is
+  added or edited. Right after an upload the new item opens with the map:
+  the position comes from the photo's EXIF and can be corrected by tapping
+  the map, dragging the marker, typing coordinates or "My location"; when
+  the photo has none it is set by hand (or left empty). Several uploaded
+  photos open one after another. The separate map screen and the option
+  "add my location to new photos" are gone.
+* New: Android app: with a site older than 0.4.0 the app no longer hides
+  Links and Categories silently - the home screen, the Links tab and the
+  Categories screen say which version the site runs and that it has to be
+  updated.
+
 ReslexCMS 0.4.1 (2026-12-12), pre-release
 
 Android app only; the site part is unchanged (version bump). Upgrade: replace

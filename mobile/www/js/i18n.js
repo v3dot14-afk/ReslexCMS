@@ -191,7 +191,10 @@ var I18N = {
         geo_attach: 'Добавлять моё местоположение к новым фото и панорамам (если его нет в EXIF)',
         upload_original: 'Фото загружаются в исходном качестве, без сжатия (до {size} на файл).',
         map_count: 'На карте: фото — {images}, панорам — {panoramas}.',
-        map_unavailable: 'Карта недоступна.'
+        map_unavailable: 'Карта недоступна.',
+        geo_fresh_exif: 'Файл загружен. Место съёмки взято из фото — проверьте метку на карте и при необходимости поправьте, затем сохраните.',
+        geo_fresh_none: 'Файл загружен. В фото нет координат — укажите место съёмки на карте (или оставьте пустым) и сохраните.',
+        site_too_old: 'Сайт работает на версии {version}. Ссылки, категории и управление медиа появятся, когда сайт будет обновлён до ReslexCMS 0.4.0 или новее: замените файлы сайта из архива релиза и один раз зайдите в админку.'
     },
     en: {
         app_name: 'ReslexCMS',
@@ -379,6 +382,9 @@ var I18N = {
         geo_attach: 'Add my location to new photos and panoramas (when EXIF has none)',
         upload_original: 'Photos are uploaded in original quality, without compression (up to {size} per file).',
         map_count: 'On the map: {images} photos, {panoramas} panoramas.',
-        map_unavailable: 'The map is not available.'
+        map_unavailable: 'The map is not available.',
+        geo_fresh_exif: 'Uploaded. The position was taken from the photo - check the marker on the map, correct it if needed and save.',
+        geo_fresh_none: 'Uploaded. The photo has no coordinates - set the place on the map (or leave it empty) and save.',
+        site_too_old: 'The site runs version {version}. Links, categories and media management appear once the site is updated to ReslexCMS 0.4.0 or later: replace the site files from the release archive and open the admin side once.'
     }
 };
