@@ -1226,8 +1226,19 @@ html[data-skin="desk"] #zenModeSeg button.on{color:var(--amber-2);box-shadow:ins
 #pageHost p,#zenHost p,.pg p{
   text-indent:var(--apppara,0);text-align:var(--appjust,left);
 }
+/* Переносы переключаются в обе стороны. !important здесь не украшение:
+   таблица стилей книги — авторская, и hyphens в ней может стоять на любом
+   уровне вложенности, а свойство наследуется. Без !important «включено»
+   проигрывало бы авторскому body{hyphens:none}, а «выключено» — body{hyphens:auto}. */
 html[data-hyphens="on"] #pageHost p,html[data-hyphens="on"] #zenHost p,
-html[data-hyphens="on"] .pg p{hyphens:auto;-webkit-hyphens:auto}
+html[data-hyphens="on"] .pg p{hyphens:auto!important;-webkit-hyphens:auto!important}
+/* Выключено — значит manual на самом листе и у всех его потомков: defaultCss()
+   задаёт body{hyphens:auto}, которое scopeCss() переносит на #pageHost, и одного
+   правила на <p> не хватило бы для списков, ячеек таблиц и цитат. */
+html[data-hyphens="off"] #pageHost,html[data-hyphens="off"] #pageHost *,
+html[data-hyphens="off"] #zenHost,html[data-hyphens="off"] #zenHost *,
+html[data-hyphens="off"] .pg,html[data-hyphens="off"] .pg *{
+  hyphens:manual!important;-webkit-hyphens:manual!important}
 /* первый абзац после заголовка и первый в блоке — без отступа (правило макета) */
 #pageHost h1+p,#pageHost h2+p,#pageHost h3+p,#pageHost h4+p,#pageHost p:first-child,
 #zenHost h1+p,#zenHost h2+p,#zenHost h3+p,#zenHost h4+p,#zenHost p:first-child,
@@ -2149,7 +2160,9 @@ function applyPrefs(){
   /* гарнитура и выключка полосы набора; переносы — атрибутом на <html> */
   rs.setProperty("--appff",BOOK_FAM[prefs.family]||BOOK_FAM.serif);
   rs.setProperty("--appjust",prefs.justify===false?"left":"justify");
-  if(prefs.hyphens===false)delete root.dataset.hyphens;else root.dataset.hyphens="on";
+  /* Атрибут выставлен всегда: значение "off" нужно правилу, которое перебивает
+     hyphens:auto из таблицы стилей книги. Снятие атрибута переносы не выключало. */
+  root.dataset.hyphens=prefs.hyphens===false?"off":"on";
   ["#pageHost","#zenHost"].forEach(sel=>{
     const el=$(sel);if(!el)return;
     el.style.lineHeight=String(lhI);
@@ -2747,6 +2760,43 @@ const spineFiles=()=>book?book.files.filter(f=>f.spine):[];
 const xhtmlFiles=()=>book?book.files.filter(f=>f.type==="xhtml"):[];
 const cssFiles=()=>book?book.files.filter(f=>f.type==="css"):[];
 const imageFiles=()=>book?book.files.filter(f=>f.type==="image"||f.type==="svg"):[];
+/* Страница обложки: настоящая, если её создали командой «Страница обложки»,
+   иначе собранная на лету из назначенной картинки. Файл в книгу НЕ добавляется —
+   обложка просто перестаёт теряться в Просмотре, в печати и в порядке чтения EPUB. */
+function coverPageFile(){
+  if(!book)return null;
+  const real=book.files.find(f=>f.sem==="cover-page"&&f.type==="xhtml");
+  if(real)return real;
+  if(!book.coverId)return null;
+  const cov=fileById(book.coverId);
+  if(!cov||(cov.type!=="image"&&cov.type!=="svg"))return null;
+  const href="Text/cover.xhtml";
+  if(book.files.some(f=>f.href===href))return null;   // имя занято главой — не трогаем
+  const css=cssFiles()[0];
+  const inner='<div class="cover-page"><img src="'+esc(relPath(href,cov.href))+
+    '" alt="'+esc(t("Обложка"))+'" /></div>';
+  return {id:"rlexcover",href:href,type:"xhtml",spine:true,sem:"cover-page",virtual:true,
+    content:xhtmlDoc(t("Обложка"),inner,css?relPath(href,css.href):null)};
+}
+/* Порядок чтения с обложкой первой — для Просмотра, печати и экспорта. */
+function readingSpine(){
+  const list=spineFiles();
+  const cv=coverPageFile();
+  /* Вперёд выносится только страница, собранная на лету: её нет в book.files, и
+     buildEpub() добавляет её тем же первым элементом. Настоящая страница обложки
+     остаётся там, где её поставил автор, — иначе «Просмотр» разошёлся бы с экспортом. */
+  if(!cv||!cv.virtual||list.some(f=>f.id===cv.id))return list;
+  return [cv].concat(list);
+}
+/* Куда ведёт «Обложка» в landmark-оглавлении EPUB 3: на страницу, а не на голый
+   файл картинки — картинка вне порядка чтения читалке недоступна. */
+function navCoverHref(){
+  if(!book||!book.coverId)return "";
+  const p=coverPageFile();
+  if(p)return p.href;
+  const c=fileById(book.coverId);
+  return c?c.href:"";
+}
 const fontFiles=()=>book?book.files.filter(f=>f.type==="font"):[];
 const filesOfType=t=>book?book.files.filter(f=>f.type===t):[];
 const langOf=f=>f.type==="css"?"css":(f.type==="xhtml"||f.type==="svg"||f.type==="ncx"||f.type==="nav"||f.type==="misc")?"html":"text";
@@ -3114,6 +3164,24 @@ async function importEpub(file){
     if(m.props.includes("cover-image")||id===coverMetaId){book.coverId=f.id;f.sem="cover"}
     if(type==="nav")f.sem="nav";
   }
+  /* Страница обложки: guide reference type="cover" (его пишем мы и другие
+     редакторы EPUB) или
+     epub:type="cover" в самом документе. Без этого обложка, вернувшись из EPUB,
+     становилась обычной главой: coverPageFile() её не находил, а guide и landmark
+     повторного экспорта снова смотрели на голый файл картинки. */
+  let coverRef="";
+  for(const el of d.getElementsByTagName("reference")){
+    if((el.getAttribute("type")||"").toLowerCase()!=="cover")continue;
+    const hr=el.getAttribute("href")||"";
+    if(hr)coverRef=toRoot(normPath(opfDir+decodeURI(hr)));
+    break;
+  }
+  book.files.forEach(f=>{
+    if(f.type!=="xhtml"||f.sem==="cover-page")return;
+    const byRef=!!(coverRef&&f.href===coverRef);
+    const byType=/epub:type\s*=\s*["']cover["']/i.test(f.content||"");
+    if(byRef||byType)f.sem="cover-page";
+  });
   // оглавление: NAV (EPUB3), иначе NCX
   const navFile=book.files.find(f=>f.type==="nav");
   if(navFile){
@@ -3224,15 +3292,30 @@ function hostToStorage(host,curFile){
     if(e.hasAttribute("contenteditable"))e.removeAttribute("contenteditable");
     if(e.hasAttribute("spellcheck"))e.removeAttribute("spellcheck");
   });
-  clone.querySelectorAll("img,source,image").forEach(el=>{
+  unresolveMedia(clone,curFile);
+  return stripRootWrapper(nodeToXhtml(clone));
+}
+/* Обратное resolveMediaIn: data:-адрес файла книги → относительный путь.
+   В файл главы должен попасть путь, а не base64-слиток картинки. */
+function unresolveMedia(root,curFile){
+  if(!root||!book||!curFile)return 0;
+  let n=0;
+  root.querySelectorAll("img,source,image").forEach(el=>{
     const attr=el.tagName.toLowerCase()==="image"?"href":"src";
     const v=el.getAttribute(attr)||el.getAttribute("xlink:href")||"";
     if(v.startsWith("data:")){
       const f=book.files.find(x=>(x.type==="image"||x.type==="svg"||x.type==="font")&&fileToDataUrl(x)===v);
-      if(f){el.setAttribute(attr,relPath(curFile.href,f.href));el.removeAttribute("xlink:href")}
+      if(f){el.setAttribute(attr,relPath(curFile.href,f.href));el.removeAttribute("xlink:href");n++}
     }
   });
-  return stripRootWrapper(nodeToXhtml(clone));
+  return n;
+}
+/* То же для строки разметки — нужно Zen, где вёрстка живого листа превращается
+   в Markdown и становится источником правды для файла. */
+function mediaToStorage(html,curFile){
+  const div=document.createElement("div");div.innerHTML=html||"";
+  unresolveMedia(div,curFile);
+  return div.innerHTML;
 }
 function setBodyHtml(src,inner){
   const r=bodyRange(src);
@@ -3269,6 +3352,23 @@ function isScriptUrl(v){
   return RX_SCRIPT_SCHEME.test(clean)||RX_SCRIPT_DATA.test(clean);
 }
 const RX_NET_ATTR=["src","href","xlink:href","data","action","formaction","poster","background"];
+/* data:image/svg+xml исполняется только там, где браузер открывает адрес
+   документом: <a href>, <iframe src>, <object data>, <embed src>, <form action>.
+   В атрибуте src элемента img (и в href элемента image) рисунок грузится как
+   картинка — скрипты и обработчики внутри SVG в этом режиме отключены
+   спецификацией. Без этого исключения в Просмотре и в печати терялась любая
+   обложка SVG: редактор её показывал, а режим чтения глушил адрес до «#». */
+const RX_SVG_DATA=/^data:image\/svg\+xml/i;
+function svgPicture(el,nm){
+  if(!el||!nm)return false;
+  let v="";
+  try{v=el.getAttribute(nm)||""}catch(e){return false}
+  if(!RX_SVG_DATA.test(v.replace(RX_CTL,"")))return false;
+  const tg=(el.tagName||"").toLowerCase();
+  if(tg==="img")return nm==="src";
+  if(tg==="image")return nm==="href"||nm==="xlink:href";
+  return false;
+}
 const RX_URL_SCHEME=/^(https?|ftp|mailto|tel|data|blob|javascript|vbscript|livescript):/i;
 /* Содержимое книги — это чужой HTML, особенно после импорта EPUB или Markdown.
    В редакторе он не имеет права выполнять скрипты, дёргать обработчики событий
@@ -3283,7 +3383,8 @@ function sanitizeForPreview(root,removed){
     for(const at of [...el.attributes]){
       const nm=(at.name||"").toLowerCase();
       if(isEventAttr(nm)){el.removeAttribute(at.name);note("on…")}
-      else if(RX_NET_ATTR.indexOf(nm)>=0&&isScriptUrl(at.value)){el.setAttribute(at.name,"#");note("исполняемый адрес")}
+      else if(RX_NET_ATTR.indexOf(nm)>=0&&isScriptUrl(at.value)&&!svgPicture(el,nm)){
+        el.setAttribute(at.name,"#");note("исполняемый адрес")}
     }
     const tg=(el.tagName||"").toLowerCase();
     if(tg==="iframe"||tg==="object"||tg==="embed"||tg==="frame"||tg==="portal"){
@@ -3338,19 +3439,29 @@ function sanitizeFilesInbound(files){
   }
   return hits;
 }
-function resolveDisplay(html,f,safe){
-  const d=document.implementation.createHTMLDocument("x");
-  const div=d.createElement("div");div.innerHTML=html||"";
+/* Относительный адрес книги → data:-адрес файла. Нужно и при открытии главы
+   (resolveDisplay), и сразу после вставки картинки в живой лист: иначе браузер
+   ищет ../Images/x.png рядом с index.html и изображение «появляется» только
+   после выхода со страницы и возврата на неё. Возвращает число подстановок. */
+function resolveMediaIn(root,f){
+  if(!root||!book)return 0;
+  let n=0;
   const fix=el=>{
     for(const attr of ["src","href","xlink:href","poster","data"]){
       const v=el.getAttribute(attr);
       if(!v||/^(data:|https?:|blob:|#|mailto:)/i.test(v))continue;
       const target=absPath(f?f.href:"",v.split("#")[0]);
       const tf=book.files.find(x=>x.href===target);
-      if(tf&&(tf.type==="image"||tf.type==="svg"))el.setAttribute(attr,fileToDataUrl(tf));
+      if(tf&&(tf.type==="image"||tf.type==="svg")){el.setAttribute(attr,fileToDataUrl(tf));n++}
     }
   };
-  div.querySelectorAll("img,source,video,audio,image,iframe,embed,object,use").forEach(fix);
+  root.querySelectorAll("img,source,video,audio,image,iframe,embed,object,use").forEach(fix);
+  return n;
+}
+function resolveDisplay(html,f,safe){
+  const d=document.implementation.createHTMLDocument("x");
+  const div=d.createElement("div");div.innerHTML=html||"";
+  resolveMediaIn(div,f);
   /* safe=true — содержимое показывается «на чтение» (Просмотр, печать) и обратно
      в файл не попадает. В редактируемых областях (Book View, половина Zen) разметка
      не правится: иначе первая же запись стерла бы авторские <script> и обработчики
@@ -3408,7 +3519,7 @@ function buildNav(v3){
   const inner=book.toc.length?walk(tocTree()):`      <ol>\n        <li><a href="${esc((spineFiles()[0]||{}).href||"")}">${esc(book.meta.title||"Книга")}</a></li>\n      </ol>`;
   const lm=`<nav xmlns:epub="http://www.idpf.org/2007/ops" epub:type="landmarks" hidden="hidden">
       <ol>
-        <li><a epub:type="toc" href="nav.xhtml">Оглавление</a></li>${book.coverId?`\n        <li><a epub:type="cover" href="${esc(fileById(book.coverId).href)}">Обложка</a></li>`:""}
+        <li><a epub:type="toc" href="nav.xhtml">Оглавление</a></li>${navCoverHref()?`\n        <li><a epub:type="cover" href="${esc(navCoverHref())}">Обложка</a></li>`:""}
       </ol>
     </nav>`;
   return `<?xml version="1.0" encoding="utf-8"?>
@@ -3437,6 +3548,14 @@ function buildEpub(opts={}){
   const manifest=[],spine=[];
   const coverFile=book.coverId?fileById(book.coverId):null;
   const exported=[];
+  /* Обложка — первая в порядке чтения. Если страницы обложки в книге нет,
+     собираем её здесь: иначе читалка откроет книгу сразу с первой главы. */
+  const vcv=coverPageFile();
+  if(vcv&&vcv.virtual){
+    manifest.push(`    <item id="${idOf(vcv)}" href="${esc(vcv.href)}" media-type="application/xhtml+xml" />`);
+    spine.push(`    <itemref idref="${idOf(vcv)}" />`);
+    exported.push(vcv);
+  }
   for(const f of book.files){
     if(f.type==="ncx"||f.type==="nav")continue;      // генерируем заново
     if(!f.href)continue;
@@ -3452,7 +3571,9 @@ function buildEpub(opts={}){
     const pstr=props.length?` properties="${props.join(" ")}"`:"";
     manifest.push(`    <item id="${idOf(f)}" href="${esc(f.href)}" media-type="${mt}"${pstr} />`);
     exported.push(f);
-    if(f.spine&&f.type==="xhtml")spine.push(`    <itemref idref="${idOf(f)}"${f.sem==="cover-page"?' linear="no"':""} />`);
+    /* linear="no" у страницы обложки означал «вне порядка чтения» — именно так
+       обложка и терялась в читалках. Обложка теперь обычная первая страница. */
+    if(f.spine&&f.type==="xhtml")spine.push(`    <itemref idref="${idOf(f)}" />`);
   }
   manifest.push(`    <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml" />`);
   if(v3)manifest.push(`    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav" />`);
@@ -3475,7 +3596,9 @@ function buildEpub(opts={}){
     !v3&&coverFile?`    <meta name="cover" content="${idOf(coverFile)}" />`:""
   ].filter(Boolean).join("\n");
   const guide=[];
-  if(coverFile)guide.push(`    <reference type="cover" title="${esc(t("Обложка"))}" href="${esc(coverFile.href)}" />`);
+  const cvPage=coverPageFile();
+  if(cvPage)guide.push(`    <reference type="cover" title="${esc(t("Обложка"))}" href="${esc(cvPage.href)}" />`);
+  else if(coverFile)guide.push(`    <reference type="cover" title="${esc(t("Обложка"))}" href="${esc(coverFile.href)}" />`);
   const tp=book.files.find(f=>f.sem==="title-page");
   if(tp)guide.push(`    <reference type="title-page" title="${esc(t("Титульный лист"))}" href="${esc(tp.href)}" />`);
   if(v3)guide.push(`    <reference type="toc" title="${esc(t("Оглавление"))}" href="nav.xhtml" />`);
@@ -3603,7 +3726,7 @@ function pdfTocHtml(){
 function buildPrintDoc(o){
   const chapters=o.scope==="current"
     ? xhtmlFiles().filter(f=>f.id===currentId)
-    : spineFiles().filter(f=>f.type==="xhtml");
+    : readingSpine().filter(f=>f.type==="xhtml");
   const list=chapters.length?chapters:xhtmlFiles();
   const out=[];
   if(o.title){
@@ -3629,6 +3752,7 @@ function setPrintDoc(o){
   const W=f.id==="custom"?cust[0]:f.w, H=f.id==="custom"?cust[1]:f.h;
   const m=o.margins||[15,15,15,15];
   host.innerHTML=buildPrintDoc(o);
+  applyBookLang();   // печатная вёрстка наследует язык книги, а не интерфейса
   st.textContent="@page{size:"+W+"mm "+H+"mm;margin:"+m[0]+"mm "+m[1]+"mm "+m[2]+"mm "+m[3]+"mm}\n"+
     "#printHost{font-size:"+(o.fontSize||12)+"pt}\n"+
     cssFiles().map(x=>x.content).join("\n");
@@ -4716,8 +4840,27 @@ function placeholderFor(f){
   if(f.type==="font")return `<div style="padding:24px;font:500 13px var(--ui);color:var(--muted);text-align:center">Шрифт ${esc(baseName(f.href))}<br>Встраивается в EPUB при экспорте.</div>`;
   return `<div style="padding:24px;font:500 13px var(--ui);color:var(--muted)">Файл ${esc(f.href)} — редактируйте в Code View.</div>`;
 }
+/* Язык книги на листе. hyphens:auto и spellcheck выбирают словарь по lang
+   ближайшего предка, а lang у html — это язык интерфейса: без этого переносы
+   были включены, но работали по словарю интерфейса (русская книга в английском
+   интерфейсе не переносилась вовсе). Тег проверяем: в метаданных Dublin Core
+   бывает и пустота, и произвольная строка. */
+const RX_LANGTAG=/^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$/;
+function bookLang(){
+  const l=String((book&&book.meta&&book.meta.language)||"").trim();
+  if(RX_LANGTAG.test(l))return l;
+  return (typeof prefs==="object"&&prefs&&prefs.lang==="en")?"en":"ru";
+}
+function applyBookLang(){
+  const l=bookLang();
+  ["#pageHost","#zenHost","#previewScroll","#printHost"].forEach(sel=>{
+    const el=$(sel);
+    if(el&&el.getAttribute("lang")!==l)el.setAttribute("lang",l);
+  });
+}
 function renderFileToPanes(f){
   if(!f)return;
+  applyBookLang();
   const keepBM=(currentId===f.id&&selFits(ui.selBM,null))?ui.selBM:null;
   const isX=f.type==="xhtml";
   /* тело главы и его экранное представление нужны обоим хостам (Book и Zen) —
@@ -5430,7 +5573,9 @@ function zenContentFromMd(){
     const html=zenMdToHtml(ta.value);
     if(html!==host.innerHTML){
       const sc=$("#zenScroll"),top=sc?sc.scrollTop:0;
-      host.innerHTML=html;zenInvalidate();
+      host.innerHTML=html;
+      resolveMediaIn(host,currentFile());   // картинка из Markdown видна сразу
+      zenInvalidate();
       if(sc)sc.scrollTop=top;
     }
     commit();updateStatus();
@@ -5450,8 +5595,11 @@ function zenContentFromHtml(){
     const r=zenBlockAt(ta.value,zenLineOf(ta.value,caret));
     const key=r.block?mdPlain(r.block.text).slice(0,60):"";
     const rel=r.block?caret-r.block.offset:0;
-    const md=htmlToMd(host.innerHTML);
-    zenRemember(host.innerHTML);          /* вёрстка стала источником правды */
+    /* Живой лист показывает картинки data:-адресами, а в Markdown и в файл
+       должны попасть относительные пути книги: иначе base64-слиток уезжал в XHTML. */
+    const back=mediaToStorage(host.innerHTML,f);
+    const md=htmlToMd(back);
+    zenRemember(back);                    /* вёрстка стала источником правды */
     ui.lastEdited="zen";
     if(md!==ta.value){
       ta.value=md;zenInvalidate();
@@ -5745,10 +5893,8 @@ function insertAtCursor(ta,text){
   ta.dispatchEvent(new Event("input"));
 }
 function onPasteRich(e){
-  const host=e.currentTarget;
   const dt=e.clipboardData;if(!dt)return;
   const html=dt.getData("text/html");
-  const text=dt.getData("text/plain");
   if(!html)return; // пусть браузер вставит текст сам
   e.preventDefault();
   // очистка служебных атрибутов Word/Google Docs
@@ -5765,15 +5911,10 @@ function onPasteRich(e){
     if(n.hasAttribute("class")&&!n.getAttribute("class"))n.removeAttribute("class");
   });
   sanitizeForPreview(div);   // javascript:-ссылки и уцелевшие обработчики из буфера
-  const clean=div.innerHTML;
-  keepSelFocus(host);
-  try{tryExec("insertHTML",clean)}catch(err){
-    const sel=window.getSelection();if(sel.rangeCount){sel.getRangeAt(0).deleteContents();
-      const tmp=d.createElement("div");tmp.innerHTML=clean;
-      const frag=d.createDocumentFragment();while(tmp.firstChild)frag.appendChild(tmp.firstChild);
-      sel.getRangeAt(0).insertNode(frag)}}
-  debouncedCommit();
-  toast("Вставлено с очисткой форматирования Word/Docs","ok");
+  /* Вставка общим путём: курсор, разрешение адресов книги (картинка видна сразу),
+     синхронизация половин Zen, шаг истории и «Отменить». Прежний запасной insertHTML
+     лежал в catch и молча терял содержимое там, где execCommand возвращал false. */
+  insertHtmlAtCursor(div.innerHTML,{toast:"Вставлено с очисткой форматирования Word/Docs"});
 }
 
 /* ============================================================
@@ -6374,6 +6515,9 @@ function insertHtmlAtCursor(html,opts={}){
       const bm=saveSel(host);if(bm)ui.selBM=bm;
     }catch(e){}
   }
+  /* Адреса книги разрешаем до фиксации: картинка видна сразу, а в файл
+     (через hostToStorage) всё равно вернётся относительный путь. */
+  resolveMediaIn(host,currentFile());
   afterEdit();
   if(last&&host.contains(last))scrollIntoLeaf(last.nodeType===1?last:last.parentNode);
   if(opts.toast)toast(opts.toast+(atCursor?"":" · "+t("в конец главы")),atCursor?"ok":"warn");
@@ -7243,7 +7387,8 @@ function pgContentH(){const m=pageMetrics();return m.fluid?740:Math.max(160,m.h-
 function renderPreview(){
   const pv=$("#previewScroll");
   if(!book){pv.innerHTML=`<div class="tree-empty" style="color:var(--muted)">Книга не открыта</div>`;return}
-  const files=spineFiles().filter(f=>f.type==="xhtml");
+  applyBookLang();   // переносы и орфография в «Просмотре» — по языку книги
+  const files=readingSpine().filter(f=>f.type==="xhtml");
   if(!files.length){pv.innerHTML=`<div class="tree-empty" style="color:var(--muted)">В порядке чтения (spine) нет глав.<br>Отметьте файлы в Book Browser → кнопка «+» у файла.</div>`;return}
   commit();
   const meas=document.createElement("div");
