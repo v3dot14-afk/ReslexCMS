@@ -29,7 +29,7 @@
  * ReslexCMS version.
  */
 
-$thisversion = '0.4.0';
+$thisversion = '0.4.1';
 
 /**
  * Textpattern CMS version ReslexCMS is based on.

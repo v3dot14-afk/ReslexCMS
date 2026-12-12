@@ -15,7 +15,7 @@
 (function () {
     'use strict';
 
-    var VERSION = '0.4.0';
+    var VERSION = '0.4.1';
     var Cap = window.Capacitor;
     var native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
     var Plugins = (Cap && Cap.Plugins) || {};
@@ -457,7 +457,7 @@
             list = [['home', 'tab_home', '#/home']];
 
         caps.articles && list.push(['articles', 'tab_articles', '#/articles']);
-        (caps.images || caps.panoramas || caps.files) && list.push(['media', 'tab_media', '#/media']);
+        (caps.images || caps.panoramas || caps.files || caps.links) && list.push(['media', 'tab_media', '#/media']);
         caps.chat && list.push(['chat', 'tab_chat', '#/chats']);
         caps.tickets && list.push(['tickets', 'tab_tickets', '#/tickets']);
         caps.members && !caps.tickets && list.push(['members', 'tab_members', '#/members']);
@@ -920,9 +920,7 @@
         );
 
         var manage = h('div.actions',
-            caps.links ? action('link', t('links'), '#/links') : null,
-            caps.categories ? action('tag', t('categories'), '#/categories') : null,
-            caps.images || caps.panoramas ? action('map', t('media_map'), '#/media/map') : null
+            caps.categories ? action('tag', t('categories'), '#/categories') : null
         );
 
         var recent = h('ul.list');
@@ -1410,15 +1408,15 @@
         return h('div.segmented',
             caps.images ? h('a' + (active === 'images' ? '.is-active' : ''), {href: '#/media/images'}, t('media_images')) : null,
             caps.panoramas ? h('a' + (active === 'panoramas' ? '.is-active' : ''), {href: '#/media/panoramas'}, t('media_panoramas')) : null,
-            caps.files ? h('a' + (active === 'files' ? '.is-active' : ''), {href: '#/media/files'}, t('media_files')) : null,
-            caps.images || caps.panoramas ? h('a' + (active === 'map' ? '.is-active' : ''), {href: '#/media/map'}, t('media_map')) : null
+            caps.links ? h('a' + (active === 'links' ? '.is-active' : ''), {href: '#/media/links'}, t('media_links')) : null,
+            caps.files ? h('a' + (active === 'files' ? '.is-active' : ''), {href: '#/media/files'}, t('media_files')) : null
         );
     }
 
     route(/^#\/media$/, function () {
         var caps = state.me.caps;
 
-        window.history.replaceState(null, '', caps.images ? '#/media/images' : caps.panoramas ? '#/media/panoramas' : '#/media/files');
+        window.history.replaceState(null, '', caps.images ? '#/media/images' : caps.panoramas ? '#/media/panoramas' : caps.links ? '#/media/links' : '#/media/files');
         render();
     });
 
@@ -1893,7 +1891,10 @@
         screen({
             title: t('tab_media'),
             tab: 'media',
-            actions: [h('button.icon-btn', {type: 'button', 'aria-label': t('refresh'), onclick: reload}, icon('refresh'))],
+            actions: [
+                kind !== 'files' ? h('a.icon-btn', {href: '#/media/map', 'aria-label': t('media_map'), title: t('media_map')}, icon('map')) : null,
+                h('button.icon-btn', {type: 'button', 'aria-label': t('refresh'), onclick: reload}, icon('refresh'))
+            ],
             content: [
                 mediaTabs(kind),
                 buttons,
@@ -1975,11 +1976,12 @@
         }}, icon('locate'));
 
         screen({
-            title: t('tab_media'),
+            title: t('media_map'),
             tab: 'media',
+            back: true,
             cls: 'content-map',
             actions: [locate, h('button.icon-btn', {type: 'button', 'aria-label': t('refresh'), onclick: load}, icon('refresh'))],
-            content: [mediaTabs('map'), info, hasMap() ? box : h('p.empty', t('map_unavailable'))]
+            content: [info, hasMap() ? box : h('p.empty', t('map_unavailable'))]
         });
 
         if (!hasMap()) {
@@ -2052,6 +2054,15 @@
      * ------------------------------------------------------------ */
 
     route(/^#\/links$/, function () {
+        window.history.replaceState(null, '', '#/media/links');
+        render();
+    });
+
+    route(/^#\/media\/links$/, function () {
+        if (!state.me.caps.links) {
+            return go('#/home');
+        }
+
         var pl = pagedList({
             loader: function (page, q) {
                 return api('links', {page: page, q: q});
@@ -2068,12 +2079,12 @@
         });
 
         screen({
-            title: t('links'),
-            back: true,
+            title: t('tab_media'),
+            tab: 'media',
             actions: [h('button.icon-btn', {type: 'button', 'aria-label': t('refresh'), onclick: pl.reload}, icon('refresh'))],
-            content: [pl.nodes, h('button.fab', {type: 'button', 'aria-label': t('link_new'), onclick: function () {
+            content: [mediaTabs('links'), h('div.upload-row', h('button.btn.btn-primary', {type: 'button', onclick: function () {
                 linkEditor(null, pl.reload);
-            }}, icon('plus'))]
+            }}, icon('plus'), t('link_new'))), pl.nodes]
         });
     });
 

@@ -1894,10 +1894,29 @@ textarea:disabled {
 
 /* Fixes for narrow phones ---------------------------------------- */
 
-.stat-label {
-    letter-spacing: 0.5px;
-    overflow-wrap: anywhere;
-    hyphens: auto;
+/* Phones: the counters become rows "number — label", like an index. */
+@media (max-width: 480px) {
+    .stats {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .stat {
+        flex-direction: row;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 14px;
+    }
+
+    .stat-n {
+        min-width: 1.6em;
+        font-size: 30px;
+    }
+
+    .stat-label {
+        font-size: 10px;
+        letter-spacing: 1px;
+    }
 }
 
 .segmented-scroll a {

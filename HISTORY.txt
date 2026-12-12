@@ -1,5 +1,19 @@
 ReslexCMS Release Notes
 
+ReslexCMS 0.4.1 (2026-12-12), pre-release
+
+Android app only; the site part is unchanged (version bump). Upgrade: replace
+the files as for 0.4.0 and install the new APK.
+
+* Changed: Android app: the Media section has the tabs Photos, Panoramas,
+  Links and Files. Links moved here from the home screen; "Map" is no
+  longer a tab - it opens with the map button in the header of the Photos
+  and Panoramas screens.
+* Changed: Android app: the Manage block on the home screen holds only
+  Categories.
+* Fixed: Android app: on narrow phones the home counters ("Tickets waiting
+  for a reply"...) broke words in the middle; they are now full-width rows.
+
 ReslexCMS 0.4.0 (2026-12-12), pre-release
 
 Upgrade from 0.3.x: replace the files (keep textpattern/config.php, files/,
