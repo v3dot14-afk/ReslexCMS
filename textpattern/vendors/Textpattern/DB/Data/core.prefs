@@ -27,6 +27,13 @@
         "html": "text_input",
         "position": "60"
     },
+    "image_max_upload_size": {
+        "val": "52428800",
+        "type": "0",
+        "event": "admin",
+        "html": "text_input",
+        "position": "61"
+    },
     "panorama_max_upload_size": {
         "val": "104857600",
         "type": "0",

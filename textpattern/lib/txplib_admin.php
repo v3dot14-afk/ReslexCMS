@@ -322,6 +322,24 @@ function check_gd($image_type)
 }
 
 /**
+ * Gets the upload size limit for images in bytes.
+ *
+ * Photos from phones are larger than the general file limit, so images have
+ * their own (Preferences > Admin), 50 MB by default. The original file is
+ * stored as uploaded, without recompression.
+ *
+ * @return int
+ * @since  ReslexCMS 0.4.0
+ */
+
+function image_max_upload_size()
+{
+    $size = (int) get_pref('image_max_upload_size', 0);
+
+    return $size > 0 ? $size : (int) get_pref('file_max_upload_size', 2000000);
+}
+
+/**
  * Uploads an image.
  *
  * Can be used to upload a new image or replace an existing one.
@@ -370,7 +388,7 @@ function image_data($file, $meta = array(), $id = 0, $uploaded = true)
         return upload_get_errormsg(UPLOAD_ERR_NO_FILE);
     }
 
-    if (get_pref('file_max_upload_size') < filesize($file)) {
+    if (image_max_upload_size() < filesize($file)) {
         unlink($file);
 
         return upload_get_errormsg(UPLOAD_ERR_FORM_SIZE);

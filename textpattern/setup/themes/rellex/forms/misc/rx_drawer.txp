@@ -4,7 +4,7 @@
   <div class="drawer-kicker"><txp:variable name="rx_issue" /> · полосы</div>
   <ul class="dw-list">
     <li><a class="dw-link" data-spy="support" href="<txp:variable name="rx_home" />#support">Передовица<span class="folio">Стр. 1</span></a></li>
-    <li><a class="dw-link" data-spy="session" href="<txp:variable name="rx_home" />#session">Сеанс RustDesk<span class="folio">Стр. 2</span></a></li>
+    <li><a class="dw-link" data-spy="session" href="<txp:variable name="rx_home" />#session">Удалённый сеанс<span class="folio">Стр. 2</span></a></li>
     <li><a class="dw-link" data-spy="ticket" href="<txp:variable name="rx_home" />#ticket">Заявка и журнал<span class="folio">Стр. 3</span></a></li>
     <li><a class="dw-link" data-spy="studio" href="<txp:variable name="rx_home" />#studio">Мастерская<span class="folio">Стр. 4–10</span></a></li>
     <li><a class="dw-link" data-spy="contact" href="<txp:variable name="rx_home" />#contact">Связь<span class="folio">Колофон</span></a></li>
@@ -27,7 +27,7 @@
   <div class="drawer-kicker">Печать</div>
   <div class="drawer-bw"><button class="bw-btn" id="bwToggleDrawer" type="button" data-bwbtn aria-pressed="false"><span class="bw-ic" aria-hidden="true">◐</span><span class="bw-label">Ч/Б</span></button></div>
   <div class="drawer-acts">
-    <a class="btn" href="<txp:variable name="rx_home" />#session">Сеанс RustDesk</a>
+    <a class="btn" href="<txp:variable name="rx_home" />#session">Удалённый сеанс</a>
     <a class="btn ghost" href="https://t.me/<txp:variable name="rx_telegram" />" target="_blank" rel="noopener">Telegram @<txp:variable name="rx_telegram" /></a>
   </div>
   <p class="drawer-note">В режиме ч/б все иллюстрации и галереи печатаются газетным растром — точками, а не серым.</p>

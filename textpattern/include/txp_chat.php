@@ -79,7 +79,7 @@ if ($event == 'chat') {
 
 function chat_is_away()
 {
-    return (bool) get_pref('support_chat_away', 0);
+    return Chat::isAway();
 }
 
 /**
@@ -157,9 +157,7 @@ function chat_list($message = '', $id = null)
     $id = $id === null ? (int) gps('id') : (int) $id;
     $chat = $id ? Chat::get($id) : null;
 
-    if (!chat_is_away()) {
-        Chat::touchStaff();
-    }
+    Chat::touchStaff();
 
     if ($chat) {
         chat_mark_seen($id);
@@ -192,7 +190,7 @@ function chat_list($message = '', $id = null)
             graf(
                 span(gTxt($away ? 'chat_you_away' : 'chat_you_online'), array('class' => 'support-presence '.($away ? 'is-away' : 'is-online'))).' '.
                 fInput('submit', '', gTxt($away ? 'chat_go_online' : 'chat_go_away')),
-                array('class' => 'support-presence-row')
+                array('class' => 'support-presence-row', 'data-away' => $away ? '1' : '0')
             ).
             eInput('chat').sInput('chat_away').hInput('away', $away ? 0 : 1).hInput('id', $id),
             '', '', 'post', '', '', 'chat_away_form'
@@ -281,9 +279,7 @@ function chat_message_html($msg)
 
 function chat_poll()
 {
-    if (!chat_is_away()) {
-        Chat::touchStaff();
-    }
+    Chat::touchStaff();
 
     $id = (int) gps('id');
     $since = max(0, (int) gps('since'));
@@ -291,6 +287,7 @@ function chat_poll()
         'ok'   => true,
         'list' => chat_export_list(chat_rows()),
         'away' => chat_is_away(),
+        'online' => Chat::online(),
     );
 
     if ($id && ($chat = Chat::get($id))) {
@@ -374,13 +371,7 @@ function chat_ticket()
 function chat_away()
 {
     $away = (int) ps('away') ? 1 : 0;
-    set_pref('support_chat_away', $away, 'support', PREF_HIDDEN, 'text_input', 0, PREF_PRIVATE);
-
-    if ($away) {
-        Chat::staffAway();
-    } else {
-        Chat::touchStaff();
-    }
+    Chat::setAway($away);
 
     chat_list(gTxt($away ? 'chat_you_away' : 'chat_you_online'), (int) ps('id'));
 }

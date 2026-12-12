@@ -1,5 +1,53 @@
 ReslexCMS Release Notes
 
+ReslexCMS 0.4.0 (2026-12-12), pre-release
+
+Upgrade from 0.3.x: replace the files (keep textpattern/config.php, files/,
+images/ and themes/), do not run setup. On the first admin (or app) request
+the new preferences get their defaults and the installed languages are
+refreshed from their files. Rellex theme: the header now shows the real
+online status; copy the forms rx_navigation and rx_drawer
+(textpattern/setup/themes/rellex/forms/misc/) and styles/default.css to
+/themes/rellex/ and import them in Presentation > Themes, or paste them
+into Presentation > Forms and Styles. The Android app needs a site on 0.4.0
+for the new management screens.
+
+* Fixed: Android app: an article could only be published while comments
+  were switched on site-wide. With comments, excerpts or form override
+  switched off the API now blanks those fields (as the Write panel does) so
+  the article validator accepts the article; old articles with comments on
+  can be published again.
+* Fixed: online status of the chat: switching to "away" did not work and
+  the site could show "online" while nobody was there. Whether a staff
+  member is away and when they were last seen are now stored per user in
+  the database and read the same way by the admin side, the app API and
+  the public site: online = at least one staff member with the chat right
+  who is not away and was active in the last 90 seconds.
+* Changed: Rellex theme: the header shows "в сети" / "не в сети" (the real
+  status of the chat staff, refreshed every minute) instead of the fixed
+  "RustDesk онлайн"; a click opens the chat. RustDesk is no longer named in
+  the header navigation and the drawer.
+* New: admin side: the online switch in the notification panel (bell),
+  with a dot on the bell; synced between open tabs.
+* New: API: management of images, files and panoramas (image, image_save,
+  image_delete, image_geo_exif, file, file_save, file_delete, panorama,
+  panorama_save, panorama_delete, media_options), links (links, link,
+  link_save, link_delete) and categories (categories, category_save,
+  category_delete); location (geo) of images and panoramas in lists, geo=1
+  filter, coordinates on upload; presence and map settings in me and
+  activity; new caps file_publish, links, categories. See API.md.
+* New: Android app: edit, delete and change the status of photos, files
+  and panoramas; location on a map (Leaflet), from the phone GPS or EXIF;
+  a map of all geotagged photos and panoramas; links and categories
+  screens; the online switch on the home screen; Gazette design (serif
+  headlines, small capitals, square corners, double rules, red accents).
+* Changed: Android app: the photo button of the article editor shows only
+  an icon.
+* New: preference "Maximum image upload size" (image_max_upload_size,
+  default 50 MB), separate from the file limit, so photos from the app are
+  uploaded in original quality. The app never resized or recompressed
+  photos; large photos used to be refused by the file size limit.
+
 ReslexCMS 0.3.1 (2026-12-09), pre-release
 
 Upgrade from 0.3.0: replace the files (keep textpattern/config.php, files/,

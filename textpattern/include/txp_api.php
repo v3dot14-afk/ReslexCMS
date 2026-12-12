@@ -46,6 +46,7 @@ if (!defined('txpinterface')) {
 }
 
 include_once txpath.'/lib/txplib_api.php';
+include_once txpath.'/include/txp_api_manage.php';
 
 if ($event == 'api') {
     global $txp_user, $language, $language_ui;
@@ -54,7 +55,7 @@ if ($event == 'api') {
         api_error('unauthorized', '', '401 Unauthorized');
     }
 
-    load_lang(empty($language_ui) ? $language : $language_ui, array('support', 'public', 'article', 'image', 'file', 'panorama'));
+    load_lang(empty($language_ui) ? $language : $language_ui, array('support', 'public', 'article', 'image', 'file', 'panorama', 'link', 'category'));
 
     $ops = array(
         'me'              => 'api_op_me',
@@ -82,7 +83,7 @@ if ($event == 'api') {
         'ticket_file'     => 'api_op_ticket_file',
         'members'         => 'api_op_members',
         'member_status'   => 'api_op_member_status',
-    );
+    ) + api_manage_ops();
 
     $op = (string) gps('op');
 
@@ -118,14 +119,20 @@ function api_op_me()
     global $api_key;
 
     $activity = Activity::since(array());
+    $presence = api_presence(true);
 
     api_out(array('ok' => true) + api_me() + array(
-        'counts' => $activity['counts'],
-        'device' => $api_key['device'],
-        'away'   => has_privs('chat') ? (bool) get_pref('support_chat_away', 0) : false,
-        'upload' => array(
+        'counts'   => $activity['counts'],
+        'device'   => $api_key['device'],
+        'away'     => $presence['away'],
+        'presence' => $presence,
+        'map'      => array(
+            'tiles'       => get_pref('map_tile_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+            'attribution' => get_pref('map_attribution', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'),
+        ),
+        'upload'   => array(
             'chunk'    => api_chunk_size(),
-            'image'    => (int) get_pref('file_max_upload_size'),
+            'image'    => image_max_upload_size(),
             'file'     => (int) get_pref('file_max_upload_size'),
             'panorama' => (int) get_pref('panorama_max_upload_size', 0) ?: (int) get_pref('file_max_upload_size'),
         ),
@@ -160,7 +167,29 @@ function api_op_activity()
         }
     }
 
-    api_out(array('ok' => true) + Activity::since($cursor));
+    // fg=1: the app is in the foreground, which counts as being online;
+    // the background worker polls without it.
+    api_out(array('ok' => true) + Activity::since($cursor) + array('presence' => api_presence((bool) gps('fg'))));
+}
+
+/**
+ * Presence of the user (chat operators) and of the site.
+ *
+ * @param  bool $touch Record the user as active
+ * @return array {away, online, chat}
+ */
+
+function api_presence($touch = false)
+{
+    if (!has_privs('chat') || !Schema::ready()) {
+        return array('away' => false, 'online' => Schema::ready() && Chat::online(), 'chat' => false);
+    }
+
+    if ($touch) {
+        Chat::touchStaff();
+    }
+
+    return Chat::presence() + array('chat' => true);
 }
 
 /* -------------------------------------------------------------------------
@@ -355,7 +384,7 @@ function api_op_article_save()
     api_require_post();
     api_require('article');
 
-    include_once txpath.'/include/txp_article.php';
+    api_load('article');
 
     $statuses = status_list();
     $step = 'save';
@@ -417,6 +446,23 @@ function api_op_article_save()
     }
 
     $in['ID'] = $id;
+
+    // Fields switched off in Preferences are not on the Write panel, and the
+    // article validator wants them blank: an old article with comments on (or
+    // a comment invitation) could not be saved once comments were switched
+    // off site-wide.
+    if (empty($prefs['use_comments'])) {
+        $in['Annotate'] = 0;
+        $in['AnnotateInvite'] = '';
+    }
+
+    if (empty($prefs['articles_use_excerpts'])) {
+        $in['Excerpt'] = '';
+    }
+
+    if (empty($prefs['allow_form_override'])) {
+        $in['override_form'] = '';
+    }
 
     if (!has_privs('article.set_markup')) {
         $in['textile_body'] = $old['textile_body'];
@@ -552,8 +598,14 @@ function api_op_images()
     list($limit, $offset, $page) = api_paging(40);
 
     $where = api_search(array('name', 'caption', 'alt'));
+
+    // geo=1: only items with a position (the map of the app).
+    if (gps('geo')) {
+        $where .= ' AND latitude IS NOT NULL AND longitude IS NOT NULL';
+    }
+
     $rows = safe_rows(
-        "id, name, ext, w, h, category, caption, alt, author, thumbnail, UNIX_TIMESTAMP(date) AS uDate",
+        api_image_columns(),
         'txp_image',
         "$where ORDER BY id DESC LIMIT $offset, $limit"
     );
@@ -608,6 +660,9 @@ function api_image_export($row)
         'url'      => imagesrcurl($row['id'], $row['ext']),
         'thumb'    => $thumb,
         'tag'      => '<txp:image id="'.(int) $row['id'].'" />',
+        'geo'      => api_geo_export($row),
+        'editable' => api_may('image', 'edit', $row['author']),
+        'deletable' => api_may('image', 'delete', $row['author']),
     );
 }
 
@@ -635,11 +690,8 @@ function api_op_image_upload()
     }
 
     list(, $id) = $result;
-    $row = safe_row(
-        "id, name, ext, w, h, category, caption, alt, author, thumbnail, UNIX_TIMESTAMP(date) AS uDate",
-        'txp_image',
-        "id = ".intval($id)
-    );
+    api_geo_from_upload('txp_image', $id);
+    $row = api_image_row($id);
 
     api_out(array('ok' => true, 'message' => api_txt('image_uploaded', array('{name}' => $row['name'])), 'image' => api_image_export($row)));
 }
@@ -655,7 +707,7 @@ function api_op_files()
 
     $where = api_search(array('filename', 'title', 'description'));
     $rows = safe_rows(
-        "id, filename, title, category, description, downloads, status, size, author, UNIX_TIMESTAMP(created) AS uCreated",
+        api_file_columns(),
         'txp_file',
         "$where ORDER BY id DESC LIMIT $offset, $limit"
     );
@@ -677,6 +729,8 @@ function api_op_files()
 
 function api_file_export($row)
 {
+    $statuses = status_list();
+
     return array(
         'id'          => (int) $row['id'],
         'filename'    => $row['filename'],
@@ -685,6 +739,9 @@ function api_file_export($row)
         'description' => $row['description'],
         'downloads'   => (int) $row['downloads'],
         'status'      => (int) $row['status'],
+        'label'       => isset($statuses[$row['status']]) ? $statuses[$row['status']] : '',
+        'editable'    => api_may('file', 'edit', $row['author']),
+        'deletable'   => api_may('file', 'delete', $row['author']),
         'size'        => (int) $row['size'],
         'author'      => $row['author'],
         'date'        => api_time($row['uCreated']),
@@ -703,7 +760,7 @@ function api_op_file_upload()
 
     api_require_post();
     api_require('file.edit.own');
-    include_once txpath.'/include/txp_file.php';
+    api_load('file');
 
     list($file, $chunked) = api_upload('file');
 
@@ -752,11 +809,7 @@ function api_op_file_upload()
     update_lastmod('file_uploaded', compact('ids', 'title', 'category', 'description'));
     now('created', true);
 
-    $row = safe_row(
-        "id, filename, title, category, description, downloads, status, size, author, UNIX_TIMESTAMP(created) AS uCreated",
-        'txp_file',
-        "id = $id"
-    );
+    $row = api_file_row($id);
 
     api_out(array('ok' => true, 'message' => api_txt('file_uploaded', array('{name}' => $name)), 'file' => api_file_export($row)));
 }
@@ -768,7 +821,7 @@ function api_op_file_upload()
 function api_op_panoramas()
 {
     api_require('panorama');
-    include_once txpath.'/include/txp_panorama.php';
+    api_load('panorama');
 
     if (!panorama_table_ready()) {
         api_error('schema', api_txt('panorama_table_missing'), '503 Service Unavailable');
@@ -776,8 +829,14 @@ function api_op_panoramas()
 
     list($limit, $offset, $page) = api_paging(40);
     $where = api_search(array('name', 'title', 'caption'));
+
+    // geo=1: only items with a position (the map of the app).
+    if (gps('geo')) {
+        $where .= ' AND latitude IS NOT NULL AND longitude IS NOT NULL';
+    }
+
     $rows = safe_rows(
-        "id, name, title, caption, category, ext, w, h, size, thumbnail, status, author, UNIX_TIMESTAMP(date) AS uDate",
+        api_panorama_columns(),
         'txp_panorama',
         "$where ORDER BY id DESC LIMIT $offset, $limit"
     );
@@ -817,6 +876,9 @@ function api_panorama_export($row)
         'url'      => panorama_url($row['id'], $row['ext']),
         'thumb'    => $row['thumbnail'] ? panorama_url($row['id'], $row['ext'], true) : '',
         'tag'      => '<txp:panorama id="'.(int) $row['id'].'" />',
+        'geo'      => api_geo_export($row),
+        'editable' => panorama_can_edit($row['author']),
+        'deletable' => panorama_can_delete($row['author']),
     );
 }
 
@@ -828,7 +890,7 @@ function api_op_panorama_upload()
 {
     api_require_post();
     api_require('panorama.edit.own');
-    include_once txpath.'/include/txp_panorama.php';
+    api_load('panorama');
 
     if (!panorama_table_ready()) {
         api_error('schema', api_txt('panorama_table_missing'), '503 Service Unavailable');
@@ -856,11 +918,8 @@ function api_op_panorama_upload()
         update_lastmod('panorama_saved', array('id' => $id));
     }
 
-    $row = safe_row(
-        "id, name, title, caption, category, ext, w, h, size, thumbnail, status, author, UNIX_TIMESTAMP(date) AS uDate",
-        'txp_panorama',
-        "id = $id"
-    );
+    api_geo_from_upload('txp_panorama', $id);
+    $row = api_panorama_row($id);
 
     api_out(array('ok' => true, 'message' => api_txt('panorama_uploaded', array('{name}' => $row['name'])), 'panorama' => api_panorama_export($row)));
 }
@@ -902,11 +961,9 @@ function api_messages_export($rows)
 function api_op_chats()
 {
     api_support('chat');
-    include_once txpath.'/include/txp_chat.php';
+    api_load('chat');
 
-    if (!chat_is_away()) {
-        Chat::touchStaff();
-    }
+    Chat::touchStaff();
 
     $items = array();
     $statuses = Chat::statuses();
@@ -925,7 +982,7 @@ function api_op_chats()
         );
     }
 
-    api_out(array('ok' => true, 'away' => chat_is_away(), 'items' => $items));
+    api_out(array('ok' => true, 'away' => chat_is_away(), 'presence' => Chat::presence(), 'items' => $items));
 }
 
 /**
@@ -935,7 +992,7 @@ function api_op_chats()
 function api_op_chat()
 {
     api_support('chat');
-    include_once txpath.'/include/txp_chat.php';
+    api_load('chat');
 
     $id = (int) gps('id');
     $chat = Chat::get($id);
@@ -944,10 +1001,7 @@ function api_op_chat()
         api_error('not_found', api_txt('chat_not_found'), '404 Not Found');
     }
 
-    if (!chat_is_away()) {
-        Chat::touchStaff();
-    }
-
+    Chat::touchStaff();
     chat_mark_seen($id);
     $statuses = Chat::statuses();
 
@@ -1033,11 +1087,10 @@ function api_op_chat_away()
     api_require_post();
     api_support('chat');
 
-    $away = (int) ps('away') ? 1 : 0;
-    set_pref('support_chat_away', $away, 'support', PREF_HIDDEN, 'text_input', 0, PREF_PRIVATE);
-    $away ? Chat::staffAway() : Chat::touchStaff();
+    Chat::setAway((int) ps('away') ? 1 : 0);
+    $presence = Chat::presence();
 
-    api_out(array('ok' => true, 'away' => (bool) $away));
+    api_out(array('ok' => true, 'away' => $presence['away'], 'presence' => $presence + array('chat' => true)));
 }
 
 /* -------------------------------------------------------------------------

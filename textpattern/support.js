@@ -228,6 +228,7 @@
 
         this.error.hidden = true;
         this.cfg.online = !!state.online;
+        presence(this.cfg.online);
         this.cfg.allowed = !!state.allowed;
         this.cfg.member = state.member || '';
         this.cfg.offline = this.cfg.offline && !!state.offline;
@@ -482,10 +483,98 @@
         }
     };
 
+    // Elements with data-support-presence show whether the staff is online
+    // (for example the indicator in the header of the Rellex theme):
+    // classes is-online / is-offline, text from data-online / data-offline.
+    function presence(online) {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-support-presence]'), function (node) {
+            var text = node.getAttribute(online ? 'data-online' : 'data-offline'),
+                label = node.querySelector('[data-presence-label]');
+
+            node.classList.toggle('is-online', !!online);
+            node.classList.toggle('is-offline', !online);
+
+            if (text) {
+                node.setAttribute('title', text);
+
+                if (node.hasAttribute('aria-label')) {
+                    node.setAttribute('aria-label', node.getAttribute('aria-label').replace(/(в сети|не в сети|online|offline)/, text));
+                }
+
+                if (label) {
+                    label.textContent = text;
+                }
+            }
+        });
+    }
+
+    // Keeps the presence indicators current while the page is open.
+    var presenceTimer = null;
+
+    function watchPresence() {
+        var nodes = document.querySelectorAll('[data-support-presence]'),
+            widget = document.querySelector('[data-support-chat]'),
+            endpoint = '';
+
+        if (!nodes.length || presenceTimer) {
+            return;
+        }
+
+        try {
+            endpoint = JSON.parse(widget.getAttribute('data-support-chat')).endpoint || '';
+        } catch (e) {}
+
+        endpoint = endpoint || nodes[0].getAttribute('data-endpoint') || '';
+
+        if (!endpoint) {
+            return;
+        }
+
+        var check = function () {
+            if (document.hidden) {
+                return;
+            }
+
+            fetch(endpoint + '&op=state', {credentials: 'same-origin', headers: {'Accept': 'application/json'}}).then(function (res) {
+                return res.json();
+            }).then(function (state) {
+                if (state && state.ok) {
+                    presence(!!state.online);
+                }
+            }).catch(function () {});
+        };
+
+        presenceTimer = window.setInterval(check, 60000);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) {
+                check();
+            }
+        });
+    }
+
+    // data-open-chat: opens the floating chat instead of following the link.
+    document.addEventListener('click', function (e) {
+        var trigger = e.target.closest && e.target.closest('[data-open-chat]');
+
+        if (!trigger) {
+            return;
+        }
+
+        var root = document.querySelector('[data-support-chat]');
+        var widget = root && root.supportChat;
+
+        if (widget && widget.floating) {
+            e.preventDefault();
+            widget.toggle(true);
+        }
+    });
+
     function init(scope) {
         if (!window.fetch || !window.URLSearchParams) {
             return;
         }
+
+        watchPresence();
 
         Array.prototype.forEach.call((scope || document).querySelectorAll('[data-support-chat]'), function (root) {
             if (!root.supportChat) {

@@ -33,6 +33,7 @@
  */
 
 use Textpattern\Support\Activity;
+use Textpattern\Support\Chat;
 
 if (!defined('txpinterface')) {
     die('txpinterface is undefined.');
@@ -41,7 +42,7 @@ if (!defined('txpinterface')) {
 if ($event == 'notify') {
     require_privs('notify');
 
-    if ($step && bouncer($step, array('notify_poll' => false))) {
+    if ($step && bouncer($step, array('notify_poll' => false, 'notify_away' => true))) {
         $step();
     }
 
@@ -62,7 +63,34 @@ function notify_poll()
         }
     }
 
+    $out = array('ok' => true) + Activity::since($cursor);
+
+    // Any open admin page of a chat operator counts as being online, unless
+    // they switched to "away" (bell panel, Chat panel or the app).
+    if (has_privs('chat')) {
+        Chat::touchStaff();
+        $out['presence'] = Chat::presence();
+    }
+
     header('Cache-Control: no-store');
-    send_json_response(array('ok' => true) + Activity::since($cursor));
+    send_json_response($out);
+    exit;
+}
+
+/**
+ * Switches the current user between online and away. POST away=0|1.
+ */
+
+function notify_away()
+{
+    if (!has_privs('chat')) {
+        send_json_response(array('ok' => false));
+        exit;
+    }
+
+    Chat::setAway((int) ps('away') ? 1 : 0);
+
+    header('Cache-Control: no-store');
+    send_json_response(array('ok' => true, 'presence' => Chat::presence()));
     exit;
 }

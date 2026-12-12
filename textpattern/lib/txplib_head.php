@@ -136,7 +136,12 @@ function pagetop($pagetitle = '', $message = '')
             'notify_desktop_denied',
             'notify_more',
             'notify_open',
+            'notify_presence',
+            'notify_site_offline',
+            'notify_site_online',
             'notify_sound',
+            'notify_you_away',
+            'notify_you_online',
             'notify_title',
             'tab_chat',
             'tab_member',
@@ -237,6 +242,7 @@ if ($notify) {
         'url'      => 'index.php?event=notify&step=notify_poll',
         'interval' => max(10, (int) get_pref('support_notify_interval', 20)),
         'key'      => substr(md5(ahu.'|'.$txp_user), 0, 12),
+        'chat'     => (bool) has_privs('chat'),
     ), TEXTPATTERN_JSON).';').
         Txp::get('\Textpattern\UI\Style')->setSource(asset_url('notify.css')).
         Txp::get('\Textpattern\UI\Script')->setSource(asset_url('notify.js')).n;

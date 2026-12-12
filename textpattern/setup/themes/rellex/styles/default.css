@@ -60,6 +60,8 @@ html.bw .mast-logo svg{filter:none}
 .status span{display:none}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(29,138,78,.4)}55%{box-shadow:0 0 0 6px rgba(29,138,78,0)}}
 html.bw .status i{animation:none}
+.status.is-offline{color:var(--ink2)}
+.status.is-offline i{background:transparent;border:1.5px solid currentColor;animation:none;box-sizing:border-box}
 .nav-right .btn{display:none}
 .bw-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:var(--white);min-height:40px;padding:0 10px;font:700 10.5px var(--sans);letter-spacing:1px;text-transform:uppercase;color:var(--ink)}
 .bw-btn .bw-ic{font-size:14px;line-height:1}

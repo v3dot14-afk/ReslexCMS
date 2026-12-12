@@ -3,39 +3,30 @@
  */
 
 :root {
-    --accent: #d0021b;
+    /* Gazette palette: the look of the "Rellex Gazette" site and the
+       Gazette admin theme — white paper, black ink, red accents. */
+    --accent: #E20612;
+    --accent2: #A50409;
     --accent-ink: #fff;
-    --bg: #f4f5f7;
+    --bg: #fff;
     --surface: #fff;
-    --ink: #1c1d21;
-    --muted: #6b6f7a;
-    --line: #e2e4e9;
-    --ok: #1a7f37;
-    --warn: #9a6700;
-    --danger: #c62828;
-    --info: #0b62c4;
-    --radius: 12px;
+    --paper2: #f5f5f5;
+    --ink: #111;
+    --muted: #4c4c4c;
+    --line: #e6e6e6;
+    --line2: #c9c9c9;
+    --ok: #1a7a45;
+    --warn: #8a5400;
+    --danger: #A50409;
+    --info: #0057B8;
+    --radius: 0;
+    --serif: "Times New Roman", Times, "Liberation Serif", "Noto Serif", Georgia, serif;
+    --sans: Tahoma, "Segoe UI", Verdana, "DejaVu Sans", Roboto, sans-serif;
     --top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
     --bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
     --bar: 56px;
     --tabs: 60px;
-    color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --accent: #ff4d5e;
-        --accent-ink: #1a0004;
-        --bg: #111214;
-        --surface: #1c1d21;
-        --ink: #eceef2;
-        --muted: #9aa0ab;
-        --line: #2e3036;
-        --ok: #4ac26b;
-        --warn: #d4a72c;
-        --danger: #ff6b6b;
-        --info: #6cb6ff;
-    }
+    color-scheme: light;
 }
 
 * {
@@ -48,7 +39,7 @@ body {
     height: 100%;
     background: var(--bg);
     color: var(--ink);
-    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 16px/1.45 var(--sans);
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
 }
@@ -235,7 +226,7 @@ textarea {
     min-height: 44px;
     padding: 0 18px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 0;
     background: var(--surface);
     color: var(--ink);
     font-weight: 600;
@@ -290,7 +281,7 @@ textarea {
     min-width: 18px;
     height: 18px;
     padding: 0 5px;
-    border-radius: 9px;
+    border-radius: 0;
     background: var(--accent);
     color: var(--accent-ink);
     font-size: 11px;
@@ -307,7 +298,7 @@ textarea {
 .chip {
     display: inline-block;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: 0;
     background: var(--bg);
     border: 1px solid var(--line);
     color: var(--muted);
@@ -370,7 +361,7 @@ textarea {
     min-height: 36px;
     padding: 0 14px;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 0;
     background: var(--surface);
     color: var(--ink);
     font-size: 14px;
@@ -387,7 +378,7 @@ textarea {
     gap: 0;
     margin: 0 0 12px;
     padding: 3px;
-    border-radius: 10px;
+    border-radius: 0;
     background: var(--line);
 }
 
@@ -398,7 +389,7 @@ textarea {
     align-items: center;
     justify-content: center;
     padding: 0 8px;
-    border-radius: 8px;
+    border-radius: 0;
     color: var(--ink);
     font-size: 14px;
     text-decoration: none;
@@ -438,7 +429,7 @@ textarea {
     min-height: 46px;
     padding: 10px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 0;
     background: var(--surface);
     outline: none;
 }
@@ -447,7 +438,7 @@ input:focus,
 select:focus,
 textarea:focus {
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+    box-shadow: 0 0 0 2px rgba(226, 6, 18, 0.18);
 }
 
 textarea {
@@ -506,7 +497,7 @@ textarea.editor {
     height: 40px;
     padding: 0 10px;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: 0;
     background: var(--surface);
     font-weight: 600;
 }
@@ -547,7 +538,7 @@ textarea.editor {
 .note {
     margin: -6px 0 14px;
     padding: 10px 12px;
-    border-radius: 10px;
+    border-radius: 0;
     font-size: 14px;
 }
 
@@ -579,7 +570,7 @@ textarea.editor {
     flex: none;
     width: 40px;
     height: 24px;
-    border-radius: 12px;
+    border-radius: 0;
     background: var(--line);
     transition: background 0.2s;
 }
@@ -654,7 +645,7 @@ textarea.editor {
     justify-content: center;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: 0;
     background: var(--accent);
     color: var(--accent-ink);
     font-size: 24px;
@@ -824,7 +815,7 @@ textarea.editor {
     justify-content: center;
     width: 40px;
     height: 40px;
-    border-radius: 10px;
+    border-radius: 0;
     background: var(--bg);
     color: var(--muted);
 }
@@ -845,7 +836,7 @@ textarea.editor {
     flex: none;
     width: 64px;
     height: 40px;
-    border-radius: 6px;
+    border-radius: 0;
     object-fit: cover;
     background: var(--bg);
 }
@@ -898,7 +889,7 @@ textarea.editor {
     width: 100%;
     padding: 0;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 0;
     background: var(--surface);
     overflow: hidden;
     cursor: pointer;
@@ -934,7 +925,7 @@ textarea.editor {
     justify-content: center;
     width: 56px;
     height: 56px;
-    border-radius: 16px;
+    border-radius: 0;
     background: var(--accent);
     color: var(--accent-ink);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
@@ -1012,7 +1003,7 @@ textarea.editor {
 .msg {
     max-width: 82%;
     padding: 8px 12px;
-    border-radius: 16px 16px 16px 4px;
+    border-radius: 0;
     background: var(--surface);
     border: 1px solid var(--line);
     align-self: flex-start;
@@ -1021,7 +1012,7 @@ textarea.editor {
 .msg-staff {
     align-self: flex-end;
     border-color: transparent;
-    border-radius: 16px 16px 4px;
+    border-radius: 0;
     background: var(--accent);
     color: var(--accent-ink);
 }
@@ -1064,7 +1055,7 @@ textarea.editor {
     flex: 1;
     min-height: 44px;
     max-height: 140px;
-    border-radius: 22px;
+    border-radius: 0;
     resize: none;
 }
 
@@ -1168,7 +1159,7 @@ textarea.editor {
     width: 100%;
     max-height: 320px;
     object-fit: contain;
-    border-radius: 8px;
+    border-radius: 0;
     background: var(--bg);
 }
 
@@ -1197,7 +1188,7 @@ textarea.editor {
     max-width: 560px;
     max-height: 88vh;
     padding: 16px 16px calc(16px + var(--bottom));
-    border-radius: 18px 18px 0 0;
+    border-radius: 0;
     background: var(--surface);
     overflow-y: auto;
     animation: rise 0.2s ease-out;
@@ -1221,7 +1212,7 @@ textarea.editor {
     width: 100%;
     max-height: 40vh;
     object-fit: contain;
-    border-radius: 10px;
+    border-radius: 0;
     background: var(--bg);
 }
 
@@ -1285,7 +1276,7 @@ textarea.editor {
     width: 100%;
     max-width: 480px;
     padding: 12px 14px;
-    border-radius: 12px;
+    border-radius: 0;
     background: #2b2d33;
     color: #fff;
     font-size: 14px;
@@ -1325,7 +1316,7 @@ textarea.editor {
 
 .progress {
     height: 4px;
-    border-radius: 2px;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.25);
     overflow: hidden;
 }
@@ -1382,4 +1373,545 @@ textarea.editor {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+/* ===================================================================
+ * Gazette: newspaper look shared with the site theme and the Gazette
+ * admin theme — serif headlines, small letter-spaced capitals, square
+ * corners, double rules, red only for accents.
+ * ================================================================ */
+
+::selection {
+    background: var(--accent);
+    color: #fff;
+}
+
+a {
+    color: var(--accent2);
+    text-underline-offset: 3px;
+}
+
+.bar {
+    border-top: 3px solid var(--accent);
+    border-bottom: 3px double var(--ink);
+    padding-top: var(--top);
+}
+
+.bar-title {
+    font: 700 21px/1.1 var(--serif);
+    letter-spacing: -0.2px;
+}
+
+.content {
+    background: var(--bg);
+}
+
+.tabs {
+    border-top: 3px double var(--ink);
+}
+
+.tab {
+    color: var(--muted);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+}
+
+.tab.is-active {
+    color: var(--accent);
+    box-shadow: inset 0 3px 0 var(--accent);
+}
+
+.icon-btn {
+    border-radius: 0;
+}
+
+.btn {
+    border-color: var(--line2);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+}
+
+.btn-small {
+    font-size: 11px;
+}
+
+.btn-primary {
+    border-color: var(--accent2);
+    background: var(--accent);
+    color: #fff;
+}
+
+.btn-primary:active {
+    background: var(--accent2);
+}
+
+.btn-danger {
+    border-color: var(--accent2);
+    background: #fff;
+    color: var(--accent2);
+}
+
+.btn-ghost {
+    border-color: transparent;
+}
+
+.badge {
+    border-radius: 0;
+    background: var(--accent);
+    color: #fff;
+}
+
+.chip {
+    background: #fff;
+    border-color: var(--line2);
+    color: var(--muted);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    line-height: 1.8;
+}
+
+.segmented {
+    padding: 0;
+    background: #fff;
+    border: 1px solid var(--ink);
+}
+
+.segmented a {
+    border-radius: 0;
+    color: var(--ink);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.segmented a + a {
+    border-left: 1px solid var(--line2);
+}
+
+.segmented a.is-active {
+    background: var(--ink);
+    color: #fff;
+    box-shadow: none;
+}
+
+.segmented-scroll {
+    overflow-x: auto;
+}
+
+.segmented-scroll a {
+    flex: 1 0 auto;
+    padding: 0 12px;
+}
+
+.field > span:first-child,
+.field > label:first-child {
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+
+input[type="text"],
+input[type="url"],
+input[type="password"],
+input[type="search"],
+select,
+textarea {
+    border-color: var(--line2);
+    border-radius: 0;
+    background: #fff;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+    background: var(--paper2);
+    color: var(--muted);
+}
+
+.hello {
+    font: italic 400 19px/1.3 var(--serif);
+    color: var(--muted);
+}
+
+.section-title {
+    margin: 26px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 3px double var(--ink);
+    color: var(--accent2);
+    font-size: 10.5px;
+    letter-spacing: 2px;
+}
+
+.card,
+.action,
+.list {
+    border-color: var(--line2);
+}
+
+.stat {
+    border-top: 3px solid var(--ink);
+}
+
+.stat-n {
+    font: 700 34px/1 var(--serif);
+}
+
+.stat-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+
+.stat.is-hot {
+    border-color: var(--line2);
+    border-top-color: var(--accent);
+}
+
+.action {
+    font-size: 13px;
+    letter-spacing: 0.3px;
+}
+
+.row-main strong {
+    font-family: var(--serif);
+    font-size: 17px;
+}
+
+.row-icon,
+.avatar {
+    background: var(--paper2);
+    color: var(--accent2);
+}
+
+.fab {
+    border-radius: 0;
+    background: var(--accent);
+    border: 1px solid var(--accent2);
+    box-shadow: 4px 4px 0 var(--ink);
+}
+
+.sheet {
+    border-top: 3px solid var(--accent);
+    border-radius: 0;
+}
+
+.sheet-head {
+    border-bottom: 3px double var(--ink);
+}
+
+.sheet-head strong {
+    font: 700 20px/1.15 var(--serif);
+}
+
+.sheet-sub {
+    margin: 18px 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--ink);
+    color: var(--accent2);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+}
+
+.sheet-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 3px double var(--ink);
+}
+
+.sheet-actions .spacer {
+    flex: 1;
+}
+
+.toast {
+    border-radius: 0;
+    border-left: 4px solid var(--ink);
+}
+
+.toast-success {
+    border-left-color: var(--ok);
+}
+
+.toast-error {
+    border-left-color: var(--accent);
+}
+
+.toast-info {
+    border-left-color: var(--info);
+}
+
+.switch-ui {
+    background: var(--line2);
+}
+
+.switch-ui::after {
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.switch input:checked + .switch-ui {
+    background: var(--ok);
+}
+
+.note {
+    border-radius: 0;
+    border-left: 3px solid var(--warn);
+}
+
+.msg,
+.post,
+.chat-input,
+.sheet-img,
+.tile-btn,
+.row-thumb,
+.attachment {
+    border-radius: 0;
+}
+
+.msg-staff {
+    background: var(--ink);
+    color: #fff;
+}
+
+.msg-staff a {
+    color: #fff;
+}
+
+.login h1 {
+    font: 700 28px/1.15 var(--serif);
+    padding-bottom: 0.4em;
+    border-bottom: 3px double var(--ink);
+}
+
+.logo-mark {
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+/* Online switch (home, chats) -------------------------------------- */
+
+.presence.switch-row {
+    gap: 12px;
+    padding: 12px 14px;
+    margin: 0 0 14px;
+    border-left: 4px solid var(--line2);
+}
+
+.presence.switch-row.is-online {
+    border-left-color: var(--ok);
+}
+
+.presence-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.presence-text strong {
+    font: 700 17px/1.2 var(--serif);
+}
+
+.presence.is-online .presence-text strong {
+    color: var(--ok);
+}
+
+.bar .presence {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+}
+
+.bar .presence .presence-text strong {
+    font: inherit;
+}
+
+/* Location editor and maps ---------------------------------------- */
+
+.geo {
+    margin: 4px 0 14px;
+    padding: 10px 12px 12px;
+    border: 1px solid var(--line2);
+    border-top: 3px double var(--ink);
+    min-width: 0;
+}
+
+.geo legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 6px;
+    color: var(--accent2);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+}
+
+.geo legend .icon {
+    width: 16px;
+    height: 16px;
+}
+
+.geo-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.geo-row .field {
+    margin-bottom: 8px;
+}
+
+.map-box {
+    height: 220px;
+    margin: 4px 0 6px;
+    border: 1px solid var(--line2);
+    background: var(--paper2);
+}
+
+.geo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 6px;
+}
+
+.geo-note {
+    display: block;
+}
+
+.content-map {
+    display: flex;
+    flex-direction: column;
+}
+
+.map-full {
+    flex: 1;
+    min-height: 320px;
+    border: 1px solid var(--ink);
+    background: var(--paper2);
+}
+
+.map-info {
+    margin: 0 0 8px;
+}
+
+.map-pin span {
+    display: block;
+    width: 22px;
+    height: 22px;
+    margin: 0 auto;
+    border: 3px solid #fff;
+    border-radius: 50% 50% 50% 0;
+    background: var(--accent);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    transform: rotate(-45deg);
+}
+
+.map-pin-panorama span {
+    background: var(--info);
+}
+
+.map-pop {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-family: var(--sans);
+}
+
+.map-pop img {
+    width: 100%;
+    max-height: 110px;
+    object-fit: cover;
+}
+
+.map-pop strong {
+    font: 700 15px/1.2 var(--serif);
+}
+
+.leaflet-container {
+    font-family: var(--sans);
+}
+
+.leaflet-bar a,
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+    border-radius: 0 !important;
+}
+
+/* Tiles, upload notes, category tree ----------------------------- */
+
+.tile-btn {
+    position: relative;
+}
+
+.tile-pin {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+    padding: 3px;
+    background: #fff;
+    color: var(--accent);
+    border: 1px solid var(--line2);
+}
+
+.tile-pin .icon {
+    width: 14px;
+    height: 14px;
+}
+
+.upload-note {
+    margin: -4px 0 6px;
+    font-size: 13px;
+}
+
+.cat-row {
+    padding-left: calc(14px + var(--level, 0) * 18px);
+}
+
+/* Fixes for narrow phones ---------------------------------------- */
+
+.stat-label {
+    letter-spacing: 0.5px;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+.segmented-scroll a {
+    padding: 0 10px;
+    letter-spacing: 0.6px;
+}
+
+.content > .switch-row:not(.presence) {
+    margin: 4px 0 12px;
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+/* Toasts stay above the floating button. */
+.layout:has(.fab) .toasts {
+    bottom: calc(var(--tabs) + var(--bottom) + 88px);
 }

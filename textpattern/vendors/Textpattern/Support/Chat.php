@@ -54,10 +54,23 @@ class Chat
     const MAX_BODY = 2000;
 
     /**
-     * Seconds after the last staff poll during which the staff counts as online.
+     * Seconds after the last sign of life (admin page, chat panel, app in the
+     * foreground) during which a staff member counts as online.
      */
 
-    const ONLINE_WINDOW = 75;
+    const ONLINE_WINDOW = 90;
+
+    /**
+     * Private preference: when the staff member was last seen (UNIX time).
+     */
+
+    const PREF_SEEN = 'support_staff_seen';
+
+    /**
+     * Private preference: the staff member switched to "away" (1) or not.
+     */
+
+    const PREF_AWAY = 'support_chat_away';
 
     /**
      * Columns of a chat row.
@@ -67,6 +80,14 @@ class Chat
 
     public static $columns = 'id, member_id, name, email, status, assigned_to, staff_seen, visitor_seen, ticket_id, page_url,
         created, updated, UNIX_TIMESTAMP(created) AS uCreated, UNIX_TIMESTAMP(updated) AS uUpdated';
+
+    /**
+     * Cached result of online() for this request.
+     *
+     * @var bool|null
+     */
+
+    protected static $online = null;
 
     /**
      * Gets the chat statuses: status => string name.
@@ -95,34 +116,159 @@ class Chat
     }
 
     /**
-     * Whether a staff member watches the chat panel right now.
+     * Whether the site shows the staff as online: the chat is on and at least
+     * one staff member who did not switch to "away" was seen within the
+     * online window. The admin side, the API (app) and the public site all
+     * read this from the database, so the three always agree.
      *
      * @return bool
      */
 
     public static function online()
     {
-        return self::enabled() && time() - (int) get_pref('support_chat_seen', 0) < self::ONLINE_WINDOW;
+        if (!self::enabled()) {
+            return false;
+        }
+
+        if (self::$online === null) {
+            $prefs = safe_pfx('txp_prefs');
+            $users = safe_pfx('txp_users');
+            $since = time() - self::ONLINE_WINDOW;
+
+            self::$online = (bool) getThing(
+                "SELECT COUNT(*) FROM $prefs AS s
+                JOIN $users AS u ON u.name = s.user_name AND u.privs > 0
+                LEFT JOIN $prefs AS a ON a.name = '".self::PREF_AWAY."' AND a.user_name = s.user_name
+                WHERE s.name = '".self::PREF_SEEN."' AND s.user_name <> ''
+                AND CAST(s.val AS UNSIGNED) > $since
+                AND (a.val IS NULL OR a.val <> '1')"
+            );
+        }
+
+        return self::$online;
     }
 
     /**
-     * Records that a staff member is online.
+     * Reads a private preference of a user straight from the database (the
+     * API and the public side do not load private preferences).
+     *
+     * @param  string $name
+     * @param  string $user
+     * @return string|bool FALSE when not set
      */
 
-    public static function touchStaff()
+    protected static function userPref($name, $user)
     {
-        if (time() - (int) get_pref('support_chat_seen', 0) > 10) {
-            set_pref('support_chat_seen', (string) time(), 'support', PREF_HIDDEN, 'text_input', 0);
+        return safe_field('val', 'txp_prefs', "name = '".doSlash($name)."' AND user_name = '".doSlash($user)."'");
+    }
+
+    /**
+     * Writes a private preference of a user.
+     *
+     * @param string $name
+     * @param string $user
+     * @param string $val
+     */
+
+    protected static function setUserPref($name, $user, $val)
+    {
+        safe_upsert(
+            'txp_prefs',
+            "val = '".doSlash($val)."', type = ".PREF_HIDDEN.", event = 'support', html = 'text_input', position = 0",
+            array('name' => $name, 'user_name' => $user)
+        );
+    }
+
+    /**
+     * Whether a staff member switched to "away".
+     *
+     * @param  string|null $user Default: the current user
+     * @return bool
+     */
+
+    public static function isAway($user = null)
+    {
+        global $txp_user;
+
+        $user = (string) ($user === null ? $txp_user : $user);
+
+        return $user !== '' && (string) self::userPref(self::PREF_AWAY, $user) === '1';
+    }
+
+    /**
+     * Switches a staff member between online and away.
+     *
+     * @param bool        $away
+     * @param string|null $user Default: the current user
+     */
+
+    public static function setAway($away, $user = null)
+    {
+        global $txp_user, $prefs;
+
+        $user = (string) ($user === null ? $txp_user : $user);
+
+        if ($user === '') {
+            return;
+        }
+
+        self::setUserPref(self::PREF_AWAY, $user, $away ? '1' : '0');
+        self::$online = null;
+
+        if ($user === (string) $txp_user) {
+            $prefs[self::PREF_AWAY] = $away ? '1' : '0';
+        }
+
+        if (!$away) {
+            self::touchStaff($user, true);
         }
     }
 
     /**
-     * Marks the staff as away.
+     * Records that a staff member is active (admin page, chat panel, app in
+     * the foreground). Whether they count as online also depends on "away".
+     *
+     * @param string|null $user  Default: the current user
+     * @param bool        $force Write even if written a few seconds ago
+     */
+
+    public static function touchStaff($user = null, $force = false)
+    {
+        global $txp_user;
+
+        $user = (string) ($user === null ? $txp_user : $user);
+
+        if ($user === '') {
+            return;
+        }
+
+        $seen = (int) self::userPref(self::PREF_SEEN, $user);
+
+        if ($force || time() - $seen > 10) {
+            self::setUserPref(self::PREF_SEEN, $user, (string) time());
+            self::$online = null;
+        }
+    }
+
+    /**
+     * Marks the current staff member as away.
      */
 
     public static function staffAway()
     {
-        set_pref('support_chat_seen', '0', 'support', PREF_HIDDEN, 'text_input', 0);
+        self::setAway(true);
+    }
+
+    /**
+     * Presence of the current staff member and of the site, for the admin
+     * side and the app.
+     *
+     * @return array {away: bool, online: bool}
+     */
+
+    public static function presence()
+    {
+        return array('away' => self::isAway(), 'online' => self::online());
     }
 
     /**

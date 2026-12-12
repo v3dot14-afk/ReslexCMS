@@ -15,7 +15,7 @@
 (function () {
     'use strict';
 
-    var VERSION = '0.3.1';
+    var VERSION = '0.4.0';
     var Cap = window.Capacitor;
     var native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
     var Plugins = (Cap && Cap.Plugins) || {};
@@ -34,6 +34,7 @@
         pollTimer: null,
         viewTimer: null,
         active: true,
+        presence: null,
         onActivity: null
     };
 
@@ -185,7 +186,13 @@
         more: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
         external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/>',
         paperclip: '<path d="m21.4 11-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',
-        close: '<path d="M18 6 6 18M6 6l12 12"/>'
+        close: '<path d="M18 6 6 18M6 6l12 12"/>',
+        link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+        tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+        map: '<path d="m1 6 7-3 8 3 7-3v15l-7 3-8-3-7 3z"/><path d="M8 3v15M16 6v15"/>',
+        pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+        locate: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',
+        trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>'
     };
 
     function icon(name) {
@@ -561,7 +568,7 @@
         }
 
         var hash = window.location.hash || '#/home';
-        var need = {articles: 'articles', article: 'articles', chats: 'chat', chat: 'chat', tickets: 'tickets', ticket: 'tickets', members: 'members'}[hash.split('/')[1]];
+        var need = {articles: 'articles', article: 'articles', chats: 'chat', chat: 'chat', tickets: 'tickets', ticket: 'tickets', members: 'members', links: 'links', categories: 'categories'}[hash.split('/')[1]];
 
         // Screens the user has no rights for.
         if (need && !state.me.caps[need]) {
@@ -775,6 +782,63 @@
         return '#/ticket/' + item.ref;
     }
 
+    // Online / away of the user as the chat operator: the same value as
+    // in the admin panel and on the site (online = not away and seen in the
+    // last 90 seconds in the app or the admin panel).
+    function setPresence(p) {
+        state.presence = p;
+
+        Array.prototype.forEach.call(document.querySelectorAll('[data-presence]'), function (node) {
+            var input = node.querySelector('input'),
+                label = node.querySelector('[data-presence-label]'),
+                sub = node.querySelector('[data-presence-sub]');
+
+            if (input) {
+                input.checked = !p.away;
+            }
+
+            if (label) {
+                label.textContent = t(p.away ? 'presence_away' : 'presence_online');
+            }
+
+            if (sub) {
+                sub.textContent = t(p.online ? 'presence_site_online' : 'presence_site_offline');
+            }
+
+            node.classList.toggle('is-online', !p.away);
+            node.classList.toggle('is-away', !!p.away);
+        });
+    }
+
+    function changePresence(online) {
+        return api('chat_away', null, {away: online ? 0 : 1}).then(function (r) {
+            setPresence(r.presence || {away: !!r.away, online: online, chat: true});
+        }).catch(function (e) {
+            fail(e);
+
+            if (state.presence) {
+                setPresence(state.presence);
+            }
+        });
+    }
+
+    // The online switch of the home and chat screens.
+    function presenceSwitch(compact) {
+        var input = h('input', {type: 'checkbox', role: 'switch', 'aria-label': t('presence_online'), onchange: function () {
+            changePresence(input.checked);
+        }});
+        var node = h('label.switch.presence' + (compact ? '' : '.switch-row.card'), {'data-presence': ''},
+            input, h('span.switch-ui'),
+            h('span.presence-text', h('strong', {'data-presence-label': ''}), compact ? null : h('small.muted', {'data-presence-sub': ''}))
+        );
+
+        setTimeout(function () {
+            setPresence(state.presence || {away: false, online: false});
+        }, 0);
+
+        return node;
+    }
+
     function poll() {
         clearTimeout(state.pollTimer);
 
@@ -784,7 +848,16 @@
 
         var c = state.cursor || {};
 
-        api('activity', state.cursor ? {t: c.t, c: c.c, m: c.m} : {}).then(function (r) {
+        // fg=1: the app is open, the user counts as online for the chat.
+        var params = state.cursor ? {t: c.t, c: c.c, m: c.m} : {};
+
+        params.fg = document.visibilityState === 'hidden' ? '' : 1;
+
+        api('activity', params).then(function (r) {
+            if (r.presence) {
+                setPresence(r.presence);
+            }
+
             state.cursor = r.cursor;
             state.counts = r.counts || {};
             store.set('rx_cursor', JSON.stringify(r.cursor));
@@ -846,6 +919,12 @@
             caps.files ? action('file', t('upload_file'), '#/media/files/upload') : null
         );
 
+        var manage = h('div.actions',
+            caps.links ? action('link', t('links'), '#/links') : null,
+            caps.categories ? action('tag', t('categories'), '#/categories') : null,
+            caps.images || caps.panoramas ? action('map', t('media_map'), '#/media/map') : null
+        );
+
         var recent = h('ul.list');
 
         if (!state.recent.length) {
@@ -866,9 +945,12 @@
             actions: [h('a.icon-btn', {href: '#/settings', 'aria-label': t('settings')}, icon('settings'))],
             content: [
                 h('p.hello', t('hello', {name: state.me.user.realname})),
+                caps.chat ? presenceSwitch(false) : null,
                 cards.children.length ? cards : null,
                 actions.children.length ? h('h2.section-title', t('quick')) : null,
                 actions.children.length ? actions : null,
+                manage.children.length ? h('h2.section-title', t('manage')) : null,
+                manage.children.length ? manage : null,
                 h('h2.section-title', t('recent')),
                 recent
             ]
@@ -1165,7 +1247,7 @@
                     body.dispatchEvent(new Event('input', {bubbles: true}));
                 }
             }),
-            state.me.caps.images ? h('button.tool.tool-wide', {type: 'button', onclick: function () {
+            state.me.caps.images ? h('button.tool', {type: 'button', title: t('insert_photo'), 'aria-label': t('insert_photo'), onclick: function () {
                 filePicker('image/*', false).then(function (files) {
                     if (!files.length) {
                         return;
@@ -1187,7 +1269,7 @@
                         fail(e);
                     });
                 });
-            }}, icon('image'), t('insert_photo')) : null
+            }}, icon('image')) : null
         );
 
         autosize(body);
@@ -1328,7 +1410,8 @@
         return h('div.segmented',
             caps.images ? h('a' + (active === 'images' ? '.is-active' : ''), {href: '#/media/images'}, t('media_images')) : null,
             caps.panoramas ? h('a' + (active === 'panoramas' ? '.is-active' : ''), {href: '#/media/panoramas'}, t('media_panoramas')) : null,
-            caps.files ? h('a' + (active === 'files' ? '.is-active' : ''), {href: '#/media/files'}, t('media_files')) : null
+            caps.files ? h('a' + (active === 'files' ? '.is-active' : ''), {href: '#/media/files'}, t('media_files')) : null,
+            caps.images || caps.panoramas ? h('a' + (active === 'map' ? '.is-active' : ''), {href: '#/media/map'}, t('media_map')) : null
         );
     }
 
@@ -1339,15 +1422,384 @@
         render();
     });
 
-    function detailSheet(titleText, rows, preview) {
-        sheet(titleText, [
-            preview || null,
-            rows.map(function (r) {
-                return h('div.copy-row', h('span.muted', r[0]), h('code', r[1]), h('button.btn.btn-small', {type: 'button', onclick: function () {
-                    copy(r[1]);
-                }}, t('copy')));
-            })
-        ]);
+    /* ---------------------------------------------------------------
+     * Media options, positions, maps
+     * ------------------------------------------------------------ */
+
+    var mediaCache = null;
+
+    // Categories of images, files, panoramas, links and the statuses.
+    function mediaOptions(fresh) {
+        if (mediaCache && !fresh) {
+            return Promise.resolve(mediaCache);
+        }
+
+        return api('media_options').then(function (r) {
+            mediaCache = r;
+
+            return r;
+        });
+    }
+
+    function statusOptions(list, current, mayPublish) {
+        return (list || []).filter(function (s) {
+            return mayPublish || s.value < 4 || s.value === current;
+        }).map(function (s) {
+            return {value: s.value, label: s.label};
+        });
+    }
+
+    function copyRows(rows) {
+        return rows.map(function (r) {
+            return h('div.copy-row', h('span.muted', r[0]), h('code', r[1]), h('button.btn.btn-small', {type: 'button', onclick: function () {
+                copy(r[1]);
+            }}, t('copy')));
+        });
+    }
+
+    // Position of the device (GPS or network), asks for the permission.
+    function devicePosition() {
+        return new Promise(function (resolve, reject) {
+            if (!navigator.geolocation) {
+                return reject(new ApiError('geo', t('geo_unavailable')));
+            }
+
+            navigator.geolocation.getCurrentPosition(function (p) {
+                resolve({lat: p.coords.latitude, lon: p.coords.longitude, alt: p.coords.altitude, acc: p.coords.accuracy});
+            }, function (e) {
+                reject(new ApiError('geo', t(e && e.code === 1 ? 'geo_denied' : 'geo_unavailable')));
+            }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 60000});
+        });
+    }
+
+    function hasMap() {
+        return !!window.L;
+    }
+
+    function newMap(box) {
+        var L = window.L,
+            m = state.me.map || {};
+
+        L.Icon.Default.imagePath = 'vendor/leaflet/images/';
+
+        var map = L.map(box, {zoomControl: true, attributionControl: true, worldCopyJump: true});
+
+        L.tileLayer(m.tiles || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: m.attribution || '&copy; OpenStreetMap'
+        }).addTo(map);
+        map.attributionControl.setPrefix(false);
+
+        return map;
+    }
+
+    function coord(v) {
+        return v === null || v === undefined || v === '' ? '' : String(Math.round(v * 1e6) / 1e6);
+    }
+
+    // Latitude, longitude and a map with a draggable marker. Only a changed
+    // position is sent, so a position read from EXIF keeps its source.
+    function geoEditor(geo, disabled, extra) {
+        var lat = h('input', {type: 'text', inputmode: 'decimal', id: 'g-lat', value: geo ? coord(geo.lat) : '', placeholder: '59.938630', disabled: disabled}),
+            lon = h('input', {type: 'text', inputmode: 'decimal', id: 'g-lon', value: geo ? coord(geo.lon) : '', placeholder: '30.314130', disabled: disabled}),
+            box = h('div.map-box', {hidden: !hasMap()}),
+            note = h('small.muted.geo-note'),
+            alt = geo ? geo.alt : null,
+            changed = false,
+            map = null,
+            marker = null;
+
+        var showSource = function (g) {
+            note.textContent = g ? t(g.source === 'exif' ? 'geo_source_exif' : 'geo_source_manual') : t('geo_none');
+        };
+
+        var read = function () {
+            var a = parseFloat(lat.value.replace(',', '.')),
+                b = parseFloat(lon.value.replace(',', '.'));
+
+            return isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 ? [a, b] : null;
+        };
+
+        var place = function (pos, pan) {
+            if (!map) {
+                return;
+            }
+
+            if (!pos) {
+                if (marker) {
+                    marker.remove();
+                    marker = null;
+                }
+
+                return;
+            }
+
+            if (!marker) {
+                marker = window.L.marker(pos, {draggable: !disabled, keyboard: false}).addTo(map);
+                marker.on('dragend', function () {
+                    var p = marker.getLatLng();
+
+                    set(p.lat, p.lng, null, false);
+                });
+            } else {
+                marker.setLatLng(pos);
+            }
+
+            if (pan) {
+                map.setView(pos, Math.max(map.getZoom(), 15));
+            }
+        };
+
+        var set = function (a, b, altitude, pan) {
+            lat.value = coord(a);
+            lon.value = coord(b);
+            alt = altitude === undefined ? null : altitude;
+            changed = true;
+            note.textContent = t('geo_changed');
+            place([a, b], pan);
+        };
+
+        [lat, lon].forEach(function (input) {
+            input.addEventListener('change', function () {
+                changed = true;
+                alt = null;
+                note.textContent = t('geo_changed');
+                place(read(), true);
+            });
+        });
+
+        var locate = h('button.btn.btn-small', {type: 'button', disabled: disabled, onclick: function () {
+            locate.disabled = true;
+            devicePosition().then(function (p) {
+                set(p.lat, p.lon, p.alt, true);
+            }).catch(fail).then(function () {
+                locate.disabled = false;
+            });
+        }}, icon('locate'), t('geo_here'));
+
+        var clear = h('button.btn.btn-small.btn-ghost', {type: 'button', disabled: disabled, onclick: function () {
+            lat.value = '';
+            lon.value = '';
+            alt = null;
+            changed = true;
+            note.textContent = t('geo_changed');
+            place(null);
+        }}, t('geo_clear'));
+
+        showSource(geo);
+
+        // The map needs its box in the document to measure it.
+        setTimeout(function () {
+            if (!hasMap() || !box.isConnected) {
+                return;
+            }
+
+            var p = read();
+
+            map = newMap(box);
+            map.setView(p || [55.75, 37.62], p ? 15 : 3);
+            place(p, false);
+
+            if (!disabled) {
+                map.on('click', function (e) {
+                    set(e.latlng.lat, e.latlng.lng, null, false);
+                });
+            }
+        }, 80);
+
+        return {
+            node: h('fieldset.geo', h('legend', icon('pin'), t('geo_title')),
+                h('div.geo-row', field(t('latitude'), lat), field(t('longitude'), lon)),
+                box,
+                hasMap() && !disabled ? h('small.muted', t('geo_map_hint')) : null,
+                h('div.geo-actions', locate, clear, extra || null),
+                note
+            ),
+            // Fields for the save request: none when the position is the same.
+            fields: function () {
+                if (!changed) {
+                    return {};
+                }
+
+                return {latitude: lat.value.trim().replace(',', '.'), longitude: lon.value.trim().replace(',', '.'), altitude: alt === null ? '' : String(alt)};
+            },
+            reset: function (g) {
+                lat.value = g ? coord(g.lat) : '';
+                lon.value = g ? coord(g.lon) : '';
+                alt = g ? g.alt : null;
+                changed = false;
+                showSource(g);
+                place(g ? [g.lat, g.lon] : null, true);
+            }
+        };
+    }
+
+    /* ---------------------------------------------------------------
+     * Media editors: images, panoramas, files
+     * ------------------------------------------------------------ */
+
+    function mediaEditor(kind, item, onChanged) {
+        mediaOptions().then(function (opt) {
+            openMediaEditor(kind, item, opt, onChanged);
+        }).catch(fail);
+    }
+
+    function openMediaEditor(kind, item, opt, onChanged) {
+        var caps = state.me.caps,
+            ro = !item.editable,
+            cats = (opt.categories || {})[kind] || [],
+            inputs = {},
+            geo = null,
+            status = null,
+            dialog;
+
+        var text = function (name, value, max) {
+            inputs[name] = h('input', {type: 'text', id: 'm-' + name, value: value || '', maxlength: max || 255, disabled: ro});
+
+            return inputs[name];
+        };
+
+        var area = function (name, value) {
+            inputs[name] = h('textarea', {id: 'm-' + name, rows: 3, disabled: ro}, value || '');
+
+            return inputs[name];
+        };
+
+        var preview = null;
+
+        if (kind === 'image') {
+            preview = h('img.sheet-img', {src: item.url, alt: item.alt || ''});
+        } else if (kind === 'panorama' && item.thumb) {
+            preview = h('img.sheet-img', {src: item.thumb, alt: ''});
+        }
+
+        var fields = [];
+
+        if (kind === 'image') {
+            fields.push(field(t('file_name'), text('name', item.name)), field(t('alt_text'), text('alt', item.alt)), field(t('caption'), area('caption', item.caption)));
+        } else if (kind === 'panorama') {
+            fields.push(field(t('title'), text('title', item.title)), field(t('caption'), area('caption', item.caption)));
+        } else {
+            fields.push(field(t('title'), text('title', item.title)), field(t('description'), area('description', item.description)));
+        }
+
+        inputs.category = select('category', categoryOptions(cats), item.category, {disabled: ro});
+        fields.push(field(t('category'), inputs.category));
+
+        if (kind !== 'image') {
+            var mayPublish = kind === 'file' ? caps.file_publish : caps.panorama_publish;
+
+            status = select('status', statusOptions(opt.statuses, item.status, mayPublish), item.status, {disabled: ro || (kind === 'panorama' && !mayPublish)});
+            fields.push(field(t('status'), status, mayPublish ? null : t('status_need_publisher')));
+        }
+
+        if (kind !== 'file') {
+            var exif = kind === 'image' && /\.(jpe?g|png|webp)$/i.test(item.url || '') && !ro ? h('button.btn.btn-small.btn-ghost', {type: 'button', onclick: function () {
+                exif.disabled = true;
+                api('image_geo_exif', null, {id: item.id}).then(function (r) {
+                    geo.reset(r.image.geo);
+                    toast(r.message || t('saved'), 'success');
+                    onChanged && onChanged(r.image);
+                }).catch(fail).then(function () {
+                    exif.disabled = false;
+                });
+            }}, t('geo_from_exif')) : null;
+
+            geo = geoEditor(item.geo, ro, exif);
+        }
+
+        var del = item.deletable ? h('button.btn.btn-danger', {type: 'button', onclick: function () {
+            ask(t('delete_confirm', {name: item.title || item.name || item.filename})).then(function (yes) {
+                if (!yes) {
+                    return;
+                }
+
+                api(kind + '_delete', null, {id: item.id}).then(function (r) {
+                    toast(r.message || t('deleted'), 'success');
+                    dialog.close();
+                    onChanged && onChanged(null);
+                }).catch(fail);
+            });
+        }}, icon('trash'), t('delete')) : null;
+
+        var save = ro ? null : h('button.btn.btn-primary', {type: 'submit'}, t('save'));
+
+        dialog = sheet(item.title || item.name || item.filename, [
+            preview,
+            ro ? h('p.note', t('read_only')) : null,
+            fields,
+            geo ? geo.node : null,
+            h('h3.sheet-sub', t('use_on_site')),
+            copyRows([[t('link'), item.url], [t('tag'), item.tag], ['ID', String(item.id)]]),
+            h('div.sheet-actions', del, h('span.spacer'), save)
+        ], true);
+
+        dialog.box.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            var data = {id: item.id};
+
+            Object.keys(inputs).forEach(function (k) {
+                data[k] = inputs[k].value;
+            });
+
+            if (status && !status.disabled) {
+                data.status = status.value;
+            }
+
+            if (geo) {
+                Object.assign(data, geo.fields());
+            }
+
+            save.disabled = true;
+            api(kind + '_save', null, data).then(function (r) {
+                toast(r.message || t('saved'), 'success');
+                dialog.close();
+                onChanged && onChanged(r[kind] || null);
+            }).catch(fail).then(function () {
+                save.disabled = false;
+            });
+        });
+    }
+
+    // Upload option: attach the device position to photos and panoramas
+    // without one in EXIF (the server keeps the EXIF position).
+    function geoAttach() {
+        return window.localStorage.getItem('rx_geo_attach') === '1';
+    }
+
+    function uploadGeoFields() {
+        if (!geoAttach()) {
+            return Promise.resolve({});
+        }
+
+        return devicePosition().then(function (p) {
+            return {latitude: String(p.lat), longitude: String(p.lon), altitude: p.alt === null ? '' : String(p.alt)};
+        }).catch(function (e) {
+            fail(e);
+
+            return {};
+        });
+    }
+
+    function geoAttachSwitch() {
+        var input = h('input', {type: 'checkbox', role: 'switch', checked: geoAttach(), onchange: function () {
+            window.localStorage.setItem('rx_geo_attach', input.checked ? '1' : '0');
+
+            if (input.checked) {
+                devicePosition().catch(function (e) {
+                    fail(e);
+                    input.checked = false;
+                    window.localStorage.setItem('rx_geo_attach', '0');
+                });
+            }
+        }});
+
+        return h('label.switch.switch-row', input, h('span.switch-ui'), h('span', t('geo_attach')));
+    }
+
+    function statusChip(item) {
+        return item.label ? h('span.chip.status-' + item.status, item.label) : null;
     }
 
     route(/^#\/media\/(images|panoramas|files)(\/upload)?$/, function (kind, doUpload) {
@@ -1359,6 +1811,10 @@
             return go('#/home');
         }
 
+        var reload = function () {
+            pl.reload();
+        };
+
         if (kind === 'images') {
             pl = pagedList({
                 cls: 'grid',
@@ -1367,12 +1823,12 @@
                 },
                 row: function (img) {
                     return h('li.tile', h('button.tile-btn', {type: 'button', onclick: function () {
-                        detailSheet(img.name, [[t('link'), img.url], [t('tag'), img.tag], ['ID', String(img.id)]], h('img.sheet-img', {src: img.url, alt: img.alt || ''}));
+                        mediaEditor('image', img, reload);
                     }}, h('img', {src: img.thumb, alt: img.alt || img.name, loading: 'lazy', onerror: function (e) {
                         if (e.target.src !== img.url) {
                             e.target.src = img.url;
                         }
-                    }}), h('span.tile-label', img.name)));
+                    }}), img.geo ? h('span.tile-pin', {title: t('geo_title')}, icon('pin')) : null, h('span.tile-label', img.name)));
                 }
             });
         } else if (kind === 'panoramas') {
@@ -1382,11 +1838,11 @@
                 },
                 row: function (p) {
                     return h('li', h('button.row', {type: 'button', onclick: function () {
-                        detailSheet(p.title || p.name, [[t('link'), p.url], [t('tag'), p.tag], ['ID', String(p.id)]], p.thumb ? h('img.sheet-img', {src: p.thumb, alt: ''}) : null);
+                        mediaEditor('panorama', p, reload);
                     }},
                         p.thumb ? h('img.row-thumb', {src: p.thumb, alt: '', loading: 'lazy'}) : h('span.row-icon', icon('globe')),
-                        h('span.row-main', h('strong', p.title || p.name), h('span.row-sub', p.w + '×' + p.h + ' · ' + fmtSize(p.size) + ' · ' + fmtDate(p.date))),
-                        h('span.chip.status-' + p.status, p.label)
+                        h('span.row-main', h('strong', p.title || p.name), h('span.row-sub', [p.w + '×' + p.h, fmtSize(p.size), fmtDate(p.date), p.geo ? '⌖' : ''].filter(Boolean).join(' · '))),
+                        statusChip(p)
                     ));
                 }
             });
@@ -1397,10 +1853,11 @@
                 },
                 row: function (f) {
                     return h('li', h('button.row', {type: 'button', onclick: function () {
-                        detailSheet(f.title || f.filename, [[t('link'), f.url], [t('tag'), f.tag], ['ID', String(f.id)]]);
+                        mediaEditor('file', f, reload);
                     }},
                         h('span.row-icon', icon('file')),
-                        h('span.row-main', h('strong', f.title || f.filename), h('span.row-sub', f.filename + ' · ' + fmtSize(f.size) + ' · ' + fmtDate(f.date)))
+                        h('span.row-main', h('strong', f.title || f.filename), h('span.row-sub', f.filename + ' · ' + fmtSize(f.size) + ' · ' + fmtDate(f.date))),
+                        statusChip(f)
                     ));
                 }
             });
@@ -1409,14 +1866,16 @@
         var startUpload = function (capture) {
             if (kind === 'images') {
                 filePicker('image/*', !capture, capture ? 'environment' : null).then(function (files) {
-                    uploadFiles('image_upload', files, {}, limits.image, function () {
-                        pl.reload();
+                    if (!files.length) {
+                        return;
+                    }
+
+                    uploadGeoFields().then(function (fields) {
+                        uploadFiles('image_upload', files, fields, limits.image, reload);
                     });
                 });
             } else {
-                uploadDialog(kind, function () {
-                    pl.reload();
-                });
+                uploadDialog(kind, reload);
             }
         };
 
@@ -1434,14 +1893,105 @@
         screen({
             title: t('tab_media'),
             tab: 'media',
-            actions: [h('button.icon-btn', {type: 'button', 'aria-label': t('refresh'), onclick: pl.reload}, icon('refresh'))],
-            content: [mediaTabs(kind), buttons, pl.nodes]
+            actions: [h('button.icon-btn', {type: 'button', 'aria-label': t('refresh'), onclick: reload}, icon('refresh'))],
+            content: [
+                mediaTabs(kind),
+                buttons,
+                kind === 'images' ? h('p.muted.upload-note', t('upload_original', {size: fmtSize(limits.image || 0)})) : null,
+                kind !== 'files' ? geoAttachSwitch() : null,
+                pl.nodes
+            ]
         });
 
         if (doUpload) {
             window.history.replaceState(null, '', '#/media/' + kind);
             startUpload(false);
         }
+    });
+
+    // All photos and panoramas with a position on one map.
+    route(/^#\/media\/map$/, function () {
+        var caps = state.me.caps;
+
+        if (!caps.images && !caps.panoramas) {
+            return go('#/home');
+        }
+
+        var box = h('div.map-full'),
+            info = h('p.muted.map-info', t('loading')),
+            map = null,
+            layer = null,
+            me = null;
+
+        var load = function () {
+            info.textContent = t('loading');
+
+            Promise.all([
+                caps.images ? api('images', {geo: 1, limit: 100}) : Promise.resolve({items: []}),
+                caps.panoramas ? api('panoramas', {geo: 1, limit: 100}) : Promise.resolve({items: []})
+            ]).then(function (res) {
+                var L = window.L,
+                    bounds = [];
+
+                layer.clearLayers();
+
+                [['image', res[0].items], ['panorama', res[1].items]].forEach(function (set) {
+                    set[1].forEach(function (item) {
+                        var pos = [item.geo.lat, item.geo.lon];
+                        var m = L.marker(pos, {icon: L.divIcon({className: 'map-pin map-pin-' + set[0], html: '<span></span>', iconSize: [26, 26], iconAnchor: [13, 26]})});
+                        var pop = h('div.map-pop',
+                            item.thumb ? h('img', {src: item.thumb, alt: ''}) : null,
+                            h('strong', item.title || item.name),
+                            h('button.btn.btn-small', {type: 'button', onclick: function () {
+                                mediaEditor(set[0], item, load);
+                            }}, t('edit'))
+                        );
+
+                        m.bindPopup(pop, {minWidth: 160});
+                        m.addTo(layer);
+                        bounds.push(pos);
+                    });
+                });
+
+                info.textContent = t('map_count', {images: res[0].items.length, panoramas: res[1].items.length});
+
+                if (bounds.length) {
+                    map.fitBounds(bounds, {padding: [32, 32], maxZoom: 15});
+                }
+            }).catch(function (e) {
+                info.textContent = e.message;
+            });
+        };
+
+        var locate = h('button.icon-btn', {type: 'button', 'aria-label': t('geo_here'), onclick: function () {
+            devicePosition().then(function (p) {
+                if (me) {
+                    me.remove();
+                }
+
+                me = window.L.circleMarker([p.lat, p.lon], {radius: 8, weight: 3, color: '#fff', fillColor: '#0057B8', fillOpacity: 1}).addTo(map);
+                map.setView([p.lat, p.lon], Math.max(map.getZoom(), 14));
+            }).catch(fail);
+        }}, icon('locate'));
+
+        screen({
+            title: t('tab_media'),
+            tab: 'media',
+            cls: 'content-map',
+            actions: [locate, h('button.icon-btn', {type: 'button', 'aria-label': t('refresh'), onclick: load}, icon('refresh'))],
+            content: [mediaTabs('map'), info, hasMap() ? box : h('p.empty', t('map_unavailable'))]
+        });
+
+        if (!hasMap()) {
+            return;
+        }
+
+        setTimeout(function () {
+            map = newMap(box);
+            map.setView([55.75, 37.62], 3);
+            layer = window.L.layerGroup().addTo(map);
+            load();
+        }, 30);
     });
 
     // Panorama and file uploads ask for a title first.
@@ -1489,10 +2039,235 @@
             var fields = pano ? {title: titleInput.value, caption: captionInput.value, publish: publish && publish.checked ? 1 : ''} :
                 {title: titleInput.value, description: captionInput.value};
 
-            uploadFiles(pano ? 'panorama_upload' : 'file_upload', chosen, fields, pano ? limits.panorama : limits.file, onDone);
+            (pano ? uploadGeoFields() : Promise.resolve({})).then(function (geo) {
+                uploadFiles(pano ? 'panorama_upload' : 'file_upload', chosen, Object.assign(fields, geo), pano ? limits.panorama : limits.file, onDone);
+            });
         });
 
         choose();
+    }
+
+    /* ---------------------------------------------------------------
+     * Links
+     * ------------------------------------------------------------ */
+
+    route(/^#\/links$/, function () {
+        var pl = pagedList({
+            loader: function (page, q) {
+                return api('links', {page: page, q: q});
+            },
+            row: function (l) {
+                return h('li', h('button.row', {type: 'button', onclick: function () {
+                    linkEditor(l, pl.reload);
+                }},
+                    h('span.row-icon', icon('link')),
+                    h('span.row-main', h('strong', l.name || l.url), h('span.row-sub', [l.url, l.category].filter(Boolean).join(' · ')))
+                ));
+            },
+            empty: t('links_none')
+        });
+
+        screen({
+            title: t('links'),
+            back: true,
+            actions: [h('button.icon-btn', {type: 'button', 'aria-label': t('refresh'), onclick: pl.reload}, icon('refresh'))],
+            content: [pl.nodes, h('button.fab', {type: 'button', 'aria-label': t('link_new'), onclick: function () {
+                linkEditor(null, pl.reload);
+            }}, icon('plus'))]
+        });
+    });
+
+    function linkEditor(link, onChanged) {
+        mediaOptions().then(function (opt) {
+            var l = link || {editable: true},
+                ro = !l.editable,
+                dialog;
+
+            var name = h('input', {type: 'text', id: 'l-name', value: l.name || '', maxlength: 255, required: true, disabled: ro});
+            var url = h('input', {type: 'text', id: 'l-url', autocapitalize: 'off', spellcheck: 'false', value: l.url || '', inputmode: 'url', placeholder: 'https://', required: true, disabled: ro});
+            var cat = select('category', categoryOptions((opt.categories || {}).link || []), l.category || '', {disabled: ro});
+            var sort = h('input', {type: 'text', id: 'l-sort', value: l.sort || '', maxlength: 128, disabled: ro});
+            var desc = h('textarea', {id: 'l-desc', rows: 3, disabled: ro}, l.description || '');
+
+            var del = link && l.deletable ? h('button.btn.btn-danger', {type: 'button', onclick: function () {
+                ask(t('delete_confirm', {name: l.name})).then(function (yes) {
+                    if (yes) {
+                        api('link_delete', null, {id: l.id}).then(function (r) {
+                            toast(r.message || t('deleted'), 'success');
+                            dialog.close();
+                            onChanged();
+                        }).catch(fail);
+                    }
+                });
+            }}, icon('trash'), t('delete')) : null;
+
+            var save = ro ? null : h('button.btn.btn-primary', {type: 'submit'}, t('save'));
+
+            dialog = sheet(link ? t('link_edit') : t('link_new'), [
+                ro ? h('p.note', t('read_only')) : null,
+                field(t('link_name'), name),
+                field(t('link_url'), url),
+                field(t('category'), cat),
+                field(t('link_sort'), sort, t('link_sort_hint')),
+                field(t('description'), desc),
+                link ? h('h3.sheet-sub', t('use_on_site')) : null,
+                link ? copyRows([[t('tag'), l.tag], ['ID', String(l.id)]]) : null,
+                h('div.sheet-actions', del, h('span.spacer'), save)
+            ], true);
+
+            dialog.box.addEventListener('submit', function (e) {
+                e.preventDefault();
+                save.disabled = true;
+                api('link_save', null, {id: link ? l.id : '', name: name.value, url: url.value, category: cat.value, sort: sort.value, description: desc.value}).then(function (r) {
+                    toast(r.message || t('saved'), 'success');
+                    dialog.close();
+                    onChanged();
+                }).catch(fail).then(function () {
+                    save.disabled = false;
+                });
+            });
+
+            if (!link) {
+                setTimeout(function () {
+                    name.focus();
+                }, 50);
+            }
+        }).catch(fail);
+    }
+
+    /* ---------------------------------------------------------------
+     * Categories
+     * ------------------------------------------------------------ */
+
+    var CATEGORY_TYPES = ['article', 'image', 'file', 'link', 'panorama'];
+
+    route(/^#\/categories(?:\/(\w+))?$/, function (type) {
+        type = CATEGORY_TYPES.indexOf(type) > -1 ? type : 'article';
+
+        var list = h('ul.list.cat-list', h('li', spinner())),
+            items = [];
+
+        var load = function () {
+            return api('categories', {type: type}).then(function (r) {
+                items = r.items;
+                list.textContent = '';
+
+                if (!items.length) {
+                    list.appendChild(h('li.empty', t('categories_none')));
+                }
+
+                items.forEach(function (c) {
+                    list.appendChild(h('li', h('button.row.cat-row', {type: 'button', style: '--level:' + c.level, onclick: function () {
+                        categoryEditor(type, c, items, load);
+                    }},
+                        h('span.row-main', h('strong', c.title || c.name), h('span.row-sub', c.name + (c.description ? ' · ' + c.description : ''))),
+                        c.count ? h('span.chip', String(c.count)) : null
+                    )));
+                });
+            }).catch(function (e) {
+                list.textContent = '';
+                list.appendChild(h('li.empty.error', e.message));
+            });
+        };
+
+        screen({
+            title: t('categories'),
+            back: true,
+            actions: [h('button.icon-btn', {type: 'button', 'aria-label': t('refresh'), onclick: load}, icon('refresh'))],
+            content: [
+                h('div.segmented.segmented-scroll', CATEGORY_TYPES.map(function (k) {
+                    return h('a' + (k === type ? '.is-active' : ''), {href: '#/categories/' + k}, t('cat_type_' + k));
+                })),
+                list,
+                h('button.fab', {type: 'button', 'aria-label': t('category_new'), onclick: function () {
+                    categoryEditor(type, null, items, load);
+                }}, icon('plus'))
+            ]
+        });
+
+        load();
+    });
+
+    function categoryEditor(type, cat, all, onChanged) {
+        var dialog,
+            index = cat ? all.indexOf(cat) : -1,
+            banned = {};
+
+        // A category cannot go under itself or its children.
+        if (cat) {
+            banned[cat.name] = true;
+
+            for (var i = index + 1; i < all.length && all[i].level > cat.level; i++) {
+                banned[all[i].name] = true;
+            }
+        }
+
+        var parents = [{value: '', label: t('category_top')}].concat(all.filter(function (c) {
+            return !banned[c.name];
+        }).map(function (c) {
+            return {value: c.name, label: new Array(c.level + 1).join('\u2003') + (c.title || c.name)};
+        }));
+
+        var title = h('input', {type: 'text', id: 'c-title', value: cat ? cat.title : '', maxlength: 255, required: true});
+        var name = h('input', {type: 'text', id: 'c-name', value: cat ? cat.name : '', maxlength: 64, autocapitalize: 'off', spellcheck: 'false'});
+        var parent = select('parent', parents, cat ? cat.parent : '');
+        var desc = h('textarea', {id: 'c-desc', rows: 3, maxlength: 1023}, cat ? cat.description : '');
+        var save = h('button.btn.btn-primary', {type: 'submit'}, t('save'));
+
+        var remove = function (force) {
+            api('category_delete', null, {id: cat.id, force: force ? 1 : ''}).then(function (r) {
+                toast(r.message || t('deleted'), 'success');
+                dialog.close();
+                onChanged();
+            }).catch(function (e) {
+                if (e.status === 409 && !force) {
+                    ask(t('category_force')).then(function (yes) {
+                        if (yes) {
+                            remove(true);
+                        }
+                    });
+                } else {
+                    fail(e);
+                }
+            });
+        };
+
+        var del = cat ? h('button.btn.btn-danger', {type: 'button', onclick: function () {
+            ask(t('delete_confirm', {name: cat.title || cat.name})).then(function (yes) {
+                if (yes) {
+                    remove(false);
+                }
+            });
+        }}, icon('trash'), t('delete')) : null;
+
+        dialog = sheet((cat ? t('category_edit') : t('category_new')) + ' · ' + t('cat_type_' + type), [
+            field(t('title'), title),
+            field(t('category_name'), name, t('category_name_hint')),
+            field(t('category_parent'), parent),
+            field(t('description'), desc),
+            cat && cat.count ? h('p.muted', t('category_count', {n: cat.count})) : null,
+            h('div.sheet-actions', del, h('span.spacer'), save)
+        ], true);
+
+        dialog.box.addEventListener('submit', function (e) {
+            e.preventDefault();
+            save.disabled = true;
+            api('category_save', null, {type: type, id: cat ? cat.id : '', title: title.value, name: name.value, parent: parent.value, description: desc.value}).then(function (r) {
+                toast(r.message || t('saved'), 'success');
+                dialog.close();
+                optionsCache = null;
+                mediaCache = null;
+                onChanged();
+            }).catch(fail).then(function () {
+                save.disabled = false;
+            });
+        });
+
+        if (!cat) {
+            setTimeout(function () {
+                title.focus();
+            }, 50);
+        }
     }
 
     /* ---------------------------------------------------------------
@@ -1501,13 +2276,13 @@
 
     route(/^#\/chats$/, function () {
         var list = h('ul.list', h('li', spinner()));
-        var away = h('input', {type: 'checkbox', role: 'switch', 'aria-label': t('chat_online')});
-        var awayLabel = h('span');
 
         var load = function () {
             return api('chats').then(function (r) {
-                away.checked = !r.away;
-                awayLabel.textContent = r.away ? t('chat_away') : t('chat_online');
+                if (r.presence) {
+                    setPresence(r.presence);
+                }
+
                 list.textContent = '';
 
                 if (!r.items.length) {
@@ -1527,16 +2302,10 @@
             });
         };
 
-        away.addEventListener('change', function () {
-            api('chat_away', null, {away: away.checked ? 0 : 1}).then(function (r) {
-                awayLabel.textContent = r.away ? t('chat_away') : t('chat_online');
-            }).catch(fail);
-        });
-
         screen({
             title: t('tab_chat'),
             tab: 'chat',
-            actions: [h('label.switch', away, h('span.switch-ui'), awayLabel)],
+            actions: [presenceSwitch(true)],
             content: [list]
         });
 
@@ -2016,6 +2785,9 @@
         return api('me').then(function (me) {
             state.me = me;
             state.counts = me.counts || {};
+            state.presence = me.presence || null;
+            mediaCache = null;
+            optionsCache = null;
 
             return store.get('rx_cursor');
         }).then(function (c) {

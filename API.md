@@ -2,7 +2,9 @@
 
 JSON API, через которое работает Android-приложение ReslexCMS (`mobile/`).
 Им же могут пользоваться свои скрипты и интеграции. API появилось в
-ReslexCMS 0.3.0. Протокол XML-RPC (`rpc/`) остаётся без изменений.
+ReslexCMS 0.3.0; в 0.4.0 добавлены управление медиа, ссылками и
+категориями, место съёмки и общий онлайн-статус. Протокол XML-RPC (`rpc/`)
+остаётся без изменений.
 
 ## Адрес и формат
 
@@ -50,7 +52,7 @@ POST op=login   user=<логин>  pass=<пароль>  device=<название
 
 ```json
 {"ok": true, "key": "3f1c…e9.8a…", "user": {"name": "admin", "realname": "…", "email": "…", "privs": 1, "role": "Издатель"},
- "site": {"name": "…", "url": "https://example.com/", "version": "0.3.0", "api": 1}, "caps": {…}}
+ "site": {"name": "…", "url": "https://example.com/", "version": "0.4.0", "api": 1}, "caps": {…}}
 ```
 
 Дальше ключ передаётся в каждом запросе в заголовке `X-Reslex-Key`.
@@ -67,7 +69,7 @@ POST op=login   user=<логин>  pass=<пароль>  device=<название
 - `POST op=logout` отзывает текущий ключ.
 
 Без ключа доступна только операция `GET op=info`:
-`{"ok": true, "app": "ReslexCMS", "version": "0.3.0", "api": 1, "site": "…", "url": "…"}`.
+`{"ok": true, "app": "ReslexCMS", "version": "0.4.0", "api": 1, "site": "…", "url": "…"}`.
 По ней приложение находит адрес API, когда пользователь ввёл только адрес
 сайта.
 
@@ -88,6 +90,9 @@ POST op=login   user=<логин>  pass=<пароль>  device=<название
 | `files`            | файлы                                     | 1–4         |
 | `panoramas`        | панорамы                                  | 1–6         |
 | `panorama_publish` | публикация панорам                        | 1–4, 6      |
+| `file_publish`     | публикация файлов (статус «Опубликован»)  | 1–4         |
+| `links`            | ссылки                                    | 1–3         |
+| `categories`       | категории всех типов                      | 1–3         |
 | `chat`             | онлайн-чат                                | 1–3         |
 | `tickets`          | заявки                                    | 1–3         |
 | `members`          | участники (подтверждение)                 | 1–2         |
@@ -101,8 +106,8 @@ POST op=login   user=<логин>  pass=<пароль>  device=<название
 
 | операция          | метод | параметры        | ответ |
 |-------------------|-------|------------------|-------|
-| `me`              | GET   | —                | `user`, `site`, `caps`, `counts`, `away`, `device`, `upload{chunk, image, file, panorama}` (байты) |
-| `activity`        | GET   | `t`, `c`, `m`    | `cursor{t,c,m}`, `counts`, `items[]` |
+| `me`              | GET   | —                | `user`, `site`, `caps`, `counts`, `away`, `presence`, `map{tiles, attribution}`, `device`, `upload{chunk, image, file, panorama}` (байты) |
+| `activity`        | GET   | `t`, `c`, `m`, `fg=1` | `cursor{t,c,m}`, `counts`, `presence`, `items[]` |
 | `logout`          | POST  | —                | `{ok}` |
 
 `activity` отдаёт новые события службы поддержки, которые произошли после
@@ -116,6 +121,20 @@ POST op=login   user=<логин>  pass=<пароль>  device=<название
 - `counts`: `tickets` (ждут ответа), `chats` (с непрочитанными), `members`
   (ждут подтверждения). Приходит только то, на что есть права, поэтому у
   автора `counts` — пустой объект `{}`.
+
+**Присутствие (`presence`).** `{away, online, chat}`: `away` — сотрудник сам
+переключился в «не в сети», `online` — что сейчас видят посетители сайта
+(в шапке темы, в виджете чата): хотя бы один сотрудник с правом чата не
+выключил статус и был активен в последние 90 секунд в админке или в
+приложении. `chat` — есть ли у пользователя право чата. Значение хранится в
+базе (приватные настройки `support_staff_seen` и `support_chat_away`),
+поэтому админка, приложение и сайт показывают одно и то же. Запрос
+`activity` с `fg=1` (приложение открыто на экране) отмечает сотрудника
+активным; фоновая проверка без `fg` статус не продлевает, и через
+90 секунд после закрытия приложения сайт покажет «не в сети».
+
+`map` — адрес тайлов и подпись для карт приложения (настройки
+`map_tile_url` и `map_attribution`, по умолчанию OpenStreetMap).
 
 На этом же механизме построены всплывающие уведомления в админке:
 `index.php?event=notify&step=notify_poll` с сессией вместо ключа.
@@ -146,16 +165,48 @@ POST op=login   user=<логин>  pass=<пароль>  device=<название
 
 | операция          | метод | параметры | ответ |
 |-------------------|-------|-----------|-------|
-| `images`          | GET   | `q`, `page`, `limit` | `items[]`: `id`, `name`, `w`, `h`, `category`, `caption`, `alt`, `author`, `date`, `url`, `thumb`, `tag` |
-| `image_upload`    | POST  | `file`, `caption`, `alt`, `category` | `message`, `image` |
-| `files`           | GET   | `q`, `page`, `limit` | `items[]`: `id`, `filename`, `title`, `category`, `description`, `downloads`, `status`, `size`, `author`, `date`, `url`, `tag` |
+| `media_options`   | GET   | — | `categories{image, file, panorama, link}`, `statuses[]`, `caps` |
+| `images`          | GET   | `q`, `page`, `limit`, `geo=1` | `items[]`: `id`, `name`, `w`, `h`, `category`, `caption`, `alt`, `author`, `date`, `url`, `thumb`, `tag`, `geo`, `editable`, `deletable` |
+| `image`           | GET   | `id` | `image` |
+| `image_upload`    | POST  | `file`, `caption`, `alt`, `category`, `latitude`, `longitude`, `altitude` | `message`, `image` |
+| `image_save`      | POST  | `id`, `name`, `alt`, `caption`, `category`, `latitude`, `longitude`, `altitude` | `message`, `image` |
+| `image_geo_exif`  | POST  | `id` | `message`, `image` (404, если в EXIF нет координат) |
+| `image_delete`    | POST  | `id` | `message` |
+| `files`           | GET   | `q`, `page`, `limit` | `items[]`: `id`, `filename`, `title`, `category`, `description`, `downloads`, `status`, `label`, `size`, `author`, `date`, `url`, `tag`, `editable`, `deletable` |
+| `file`            | GET   | `id` | `file` |
 | `file_upload`     | POST  | `file`, `title`, `description`, `category` | `message`, `file` (если имя занято — 409) |
-| `panoramas`       | GET   | `q`, `page`, `limit` | `items[]`: `id`, `name`, `title`, `caption`, `category`, `w`, `h`, `size`, `status`, `label`, `author`, `date`, `url`, `thumb`, `tag` |
-| `panorama_upload` | POST  | `file`, `title`, `caption`, `category`, `publish=1` | `message`, `panorama` |
+| `file_save`       | POST  | `id`, `title`, `description`, `category`, `status` | `message`, `file` |
+| `file_delete`     | POST  | `id` | `message` |
+| `panoramas`       | GET   | `q`, `page`, `limit`, `geo=1` | `items[]`: `id`, `name`, `title`, `caption`, `category`, `w`, `h`, `size`, `status`, `label`, `author`, `date`, `url`, `thumb`, `tag`, `geo`, `editable`, `deletable` |
+| `panorama`        | GET   | `id` | `panorama` |
+| `panorama_upload` | POST  | `file`, `title`, `caption`, `category`, `publish=1`, `latitude`, `longitude`, `altitude` | `message`, `panorama` |
+| `panorama_save`   | POST  | `id`, `title`, `caption`, `category`, `status`, `latitude`, `longitude`, `altitude` | `message`, `panorama` |
+| `panorama_delete` | POST  | `id` | `message` |
 
 `tag` — готовый тег для статьи: `<txp:image id="5" />`,
 `<txp:file_download_link id="3">…</txp:file_download_link>`,
 `<txp:panorama id="2" />`.
+
+- **Изменение.** В `*_save` меняются только переданные поля. Права те же,
+  что в админке: свои элементы — по `*.edit.own`, чужие — по `*.edit`
+  (для удаления — `*.delete` и `*.delete.own`). `editable` и `deletable`
+  в ответе говорят, что разрешено текущему пользователю.
+- **Статусы** файлов и панорам: 2 — скрыт, 3 — отложен, 4 — опубликован.
+  Статус панорамы меняет только пользователь с `panorama_publish`;
+  опубликовать файл может только пользователь с `file_publish`.
+- **Место съёмки** (`geo`): `{lat, lon, alt, source}`, где `source` —
+  `exif` (прочитано из снимка) или `manual` (указано вручную); `null`, если
+  места нет. Чтобы задать место, передайте `latitude` и `longitude`
+  (градусы, точка как разделитель). Пустые значения убирают место,
+  неверные дают 400. `geo=1` в списке оставляет только элементы с
+  координатами (для карты).
+- **Координаты при загрузке** записываются, только если в EXIF файла их
+  нет: место из снимка точнее положения телефона в момент отправки.
+- **Удаление** стирает файл и миниатюры, как в админке.
+- **Размер изображений.** Приложение отправляет фото как есть, без
+  пересжатия и уменьшения. Предел — настройка «Максимальный размер
+  загружаемого изображения» (`image_max_upload_size`, по умолчанию 50 МБ),
+  отдельная от предела для файлов.
 
 **Загрузка по частям.** Если файл больше, чем `me.upload.chunk` (около 80 %
 от `post_max_size`, но не больше 4 МБ), его можно отправить частями:
@@ -170,17 +221,37 @@ POST op=login   user=<логин>  pass=<пароль>  device=<название
 
 | операция     | метод | параметры        | ответ |
 |--------------|-------|------------------|-------|
-| `chats`      | GET   | —                | `away`, `items[]`: `id`, `name`, `email`, `status`, `label`, `closed`, `unread`, `last`, `time` |
+| `chats`      | GET   | —                | `away`, `presence`, `items[]`: `id`, `name`, `email`, `status`, `label`, `closed`, `unread`, `last`, `time` |
 | `chat`       | GET   | `id`, `since`    | `chat{id, name, email, status, label, closed, ticket_id, page}`, `messages[]` |
 | `chat_send`  | POST  | `id`, `message`  | `id` сообщения |
 | `chat_close` | POST  | `id`, `ticket=1` | `message`, `ticket_id` (если чат сохранён заявкой) |
-| `chat_away`  | POST  | `away=1\|0`      | `away` |
+| `chat_away`  | POST  | `away=1\|0`      | `away`, `presence` |
 
 - Сообщение: `id`, `from` (`visitor`, `member`, `staff`, `system`), `name`,
   `text`, `html`, `internal`, `time`.
 - `since` — последний полученный `id`: так отдаются только новые сообщения.
 - Запрос `chat` помечает сообщения прочитанными; первый ответ сотрудника
   переводит чат из «Ожидает» в «Активен».
+
+### Ссылки и категории
+
+| операция          | метод | параметры | ответ |
+|-------------------|-------|-----------|-------|
+| `links`           | GET   | `q`, `page`, `limit` | `items[]`: `id`, `name`, `url`, `sort`, `description`, `category`, `author`, `date`, `tag`, `editable`, `deletable` |
+| `link`            | GET   | `id` | `link` |
+| `link_save`       | POST  | `id` (пустое — новая), `name`, `url`, `category`, `sort`, `description` | `message`, `link` |
+| `link_delete`     | POST  | `id` | `message` |
+| `categories`      | GET   | `type` (`article`, `image`, `file`, `link`, `panorama`) | `items[]` в порядке дерева: `id`, `name`, `title`, `parent`, `description`, `level` (0 — верхний), `children`, `count` |
+| `category_save`   | POST  | `type`, `id` (пустое — новая), `title`, `name`, `parent`, `description` | `message`, `id`, `category` |
+| `category_delete` | POST  | `id`, `force=1` | `message` |
+
+- К адресу ссылки без схемы добавляется `https://`.
+- `name` категории — имя для URL. Если его не передать, оно строится из
+  `title`. При переименовании категория меняется и у всех материалов.
+  Нельзя перенести категорию внутрь неё самой или её потомка.
+- `category_delete` без `force=1` отвечает 409, если категория используется
+  или у неё есть вложенные. С `force=1` материалы теряют категорию, а
+  вложенные поднимаются на уровень выше.
 
 ### Заявки
 

@@ -249,8 +249,50 @@
 }
 
 .reslex-notify-badge[hidden],
+.reslex-notify-presence[hidden],
 .reslex-notify-panel[hidden] {
     display: none;
+}
+
+/* Online / away of the chat operator: a dot at the bottom right of the bell. */
+.reslex-notify-presence {
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--rn-bg);
+    border-radius: 50%;
+    background: #9a9a9a;
+}
+
+.reslex-notify-presence.is-online {
+    background: #1a7a45;
+}
+
+.reslex-notify-presence-box {
+    margin: 0 0 10px;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--rn-border);
+}
+
+.reslex-notify-presence-box .reslex-notify-toggle {
+    font-weight: 700;
+}
+
+.reslex-notify-presence-box.is-online .reslex-notify-hint::before,
+.reslex-notify-presence-box.is-away .reslex-notify-hint::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: #9a9a9a;
+}
+
+.reslex-notify-presence-box.is-online .reslex-notify-hint::before {
+    background: #1a7a45;
 }
 
 .reslex-notify-panel {

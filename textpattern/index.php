@@ -95,6 +95,17 @@ if ($connected && numRows(safe_query("SHOW TABLES LIKE '".PFX."textpattern'"))) 
     if (isset($prefs['version']) && $prefs['version'] !== $thisversion) {
         safe_update('txp_prefs', "val = '".doSlash($thisversion)."'", "name = 'version'");
         $prefs['version'] = $version = $thisversion;
+
+        // Preferences added by the new version get their defaults; existing
+        // values are never changed.
+        Txp::get('\Textpattern\DB\Core')->initPrefs();
+        $prefs = get_prefs() + $prefs;
+
+        // New interface strings: refresh the installed languages from their
+        // files (strings added by plugins and textpacks are kept).
+        foreach (safe_column('lang', 'txp_lang', "owner = '' GROUP BY lang") as $installed) {
+            Txp::get('\Textpattern\L10n\Lang')->installFile($installed);
+        }
     }
 
     if (!defined('PROTOCOL')) {

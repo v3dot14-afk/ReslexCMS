@@ -43,7 +43,10 @@ include_once txpath . '/lib/class.thumb.php';
 if ($event == 'image') {
     require_privs('image');
 
-    global $all_image_cats, $all_image_authors;
+    global $all_image_cats, $all_image_authors, $file_max_upload_size;
+
+    // Photos have their own upload limit (Preferences > Admin).
+    $file_max_upload_size = image_max_upload_size();
     $all_image_cats = getTree('root', 'image');
     $all_image_authors = the_privileged('image.edit.own', true);
 

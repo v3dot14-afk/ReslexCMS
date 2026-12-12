@@ -62,7 +62,8 @@
         stopped = false,
         counts = {},
         title = document.title,
-        root, list, bell, badge, panel;
+        presence = null,
+        root, list, bell, badge, dot, panel;
 
     // Storage helpers: localStorage may be unavailable (private mode).
     var get = function (name, fallback) {
@@ -174,6 +175,11 @@
         badge.hidden = true;
         bell.appendChild(badge);
 
+        // Online / away of the chat operator: a dot on the bell.
+        dot = el('span', 'reslex-notify-presence');
+        dot.hidden = !cfg.chat;
+        bell.appendChild(dot);
+
         panel = el('div', 'reslex-notify-panel');
         panel.hidden = true;
         panel.setAttribute('role', 'dialog');
@@ -218,6 +224,25 @@
     var renderPanel = function () {
         panel.textContent = '';
         panel.appendChild(el('h3', 'reslex-notify-panel-title', txt('notify_title')));
+
+        if (cfg.chat) {
+            var away = presence ? presence.away : false,
+                box = el('div', 'reslex-notify-presence-box' + (away ? ' is-away' : ' is-online')),
+                presenceRow = toggle('presence', txt('notify_presence'), !away, function (on, input) {
+                    input.disabled = true;
+                    setAway(!on).then(function () {
+                        input.disabled = false;
+                    }, function () {
+                        input.disabled = false;
+                        input.checked = !on;
+                    });
+                });
+
+            box.appendChild(presenceRow);
+            box.appendChild(el('small', 'reslex-notify-hint', txt(away ? 'notify_you_away' : 'notify_you_online') +
+                (presence ? ' · ' + txt(presence.online ? 'notify_site_online' : 'notify_site_offline') : '')));
+            panel.appendChild(box);
+        }
 
         var ul = el('ul', 'reslex-notify-counts');
 
@@ -285,6 +310,59 @@
         row.appendChild(document.createTextNode(' ' + label));
 
         return row;
+    };
+
+    var updatePresence = function (p, share) {
+        if (!p || !dot) {
+            return;
+        }
+
+        var changed = !presence || presence.away !== p.away;
+
+        presence = {away: !!p.away, online: !!p.online};
+        dot.classList.toggle('is-away', presence.away);
+        dot.classList.toggle('is-online', !presence.away);
+        dot.title = txt(presence.away ? 'notify_you_away' : 'notify_you_online');
+        bell.title = txt('notify_title') + ' · ' + dot.title;
+
+        if (share) {
+            set('presence', presence);
+        }
+
+        // The Chat panel shows the switch too: keep it in step.
+        if (changed && share !== undefined) {
+            var row = document.querySelector('.support-presence-row');
+
+            if (row && document.getElementById('support-chat-admin') && row.getAttribute('data-away') !== String(presence.away ? 1 : 0)) {
+                window.location.reload();
+            }
+        }
+
+        if (!panel.hidden) {
+            renderPanel();
+        }
+    };
+
+    var setAway = function (away) {
+        var body = new URLSearchParams();
+
+        body.append('away', away ? '1' : '0');
+        body.append('_txp_token', textpattern._txp_token || '');
+
+        return window.fetch('index.php?event=notify&step=notify_away', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+            body: body
+        }).then(function (r) {
+            return r.json();
+        }).then(function (data) {
+            if (!data || !data.ok || !data.presence) {
+                throw new Error('presence');
+            }
+
+            updatePresence(data.presence, true);
+        });
     };
 
     var updateCounts = function (c) {
@@ -529,6 +607,10 @@
                 set('counts', data.counts);
                 updateCounts(data.counts);
 
+                if (data.presence) {
+                    updatePresence(data.presence, true);
+                }
+
                 if (data.items && data.items.length) {
                     set('items', {ts: Date.now(), tab: TAB, items: data.items});
                     show(data.items, true);
@@ -557,6 +639,8 @@
                 }
             } else if (e.key === KEY + '_counts') {
                 updateCounts(JSON.parse(e.newValue));
+            } else if (e.key === KEY + '_presence') {
+                updatePresence(JSON.parse(e.newValue), false);
             }
         } catch (err) {}
     });
@@ -570,6 +654,7 @@
     var start = function () {
         build();
         updateCounts(get('counts', {}));
+        updatePresence(get('presence', null));
         schedule(1500);
     };
 
