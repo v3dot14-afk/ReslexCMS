@@ -22,7 +22,7 @@
  */
 
 /**
- * Database tables of the support system: members, tickets and chat.
+ * Database tables of the support system: members, tickets, chat and wiki.
  *
  * New installations create the tables in setup. Sites installed before the
  * support system appeared get them on the first request that needs them.
@@ -39,7 +39,7 @@ class Schema
      * Version of the support tables. Raise it when a table changes.
      */
 
-    const VERSION = '5';
+    const VERSION = '6';
 
     /**
      * Tables of the support system.
@@ -59,6 +59,7 @@ class Schema
         'txp_chat_message',
         'txp_rate_limit',
         'txp_app_key',
+        'txp_wiki_page',
     );
 
     /**

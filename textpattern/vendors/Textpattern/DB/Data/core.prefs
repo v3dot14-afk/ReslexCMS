@@ -833,5 +833,12 @@
         "event": "support",
         "html": "text_input",
         "position": "130"
+    },
+    "support_wiki": {
+        "val": "1",
+        "type": "0",
+        "event": "support",
+        "html": "yesnoradio",
+        "position": "140"
     }
 }

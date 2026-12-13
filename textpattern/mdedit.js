@@ -385,7 +385,7 @@
 
         var self = this;
         var ta = this.ta;
-        var big = ta.id === 'body';
+        var big = ta.id === 'body' || ta.hasAttribute('data-md-big');
         var box = document.createElement('div');
 
         box.className = 'txp-md-editor txp-md-editor-' + (ta.id || 'field');

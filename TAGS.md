@@ -1,11 +1,11 @@
 # Теги ReslexCMS / ReslexCMS tags
 
-Справочник по всем тегам шаблонов `<txp:…>` ReslexCMS 0.4.3 (форк Textpattern 4.9.3) — всего 203,
+Справочник по всем тегам шаблонов `<txp:…>` ReslexCMS 0.4.3 (форк Textpattern 4.9.3) — всего 204,
 включая собственные теги форка (панорамы, геолокация изображений, участники, обращения, чат).
 Описание каждого тега дано на русском и английском языках; атрибуты и значения по умолчанию взяты из
 кода (`textpattern/publish/taghandlers.php`, `textpattern/vendors/Textpattern/Tag/Syntax/*.php`).
 
-Reference of all `<txp:…>` template tags in ReslexCMS 0.4.3 (a Textpattern 4.9.3 fork): 203 tags,
+Reference of all `<txp:…>` template tags in ReslexCMS 0.4.3 (a Textpattern 4.9.3 fork): 204 tags,
 including the fork's own tags (panoramas, image geolocation, members, tickets, chat). Every tag is
 described in Russian and English; attributes and defaults are taken from the source code.
 
@@ -30,7 +30,7 @@ described in Russian and English; attributes and defaults are taken from the sou
 - [Комментарии / Comments](#group-comments) — [`comments_invite`](#txp-comments-invite), [`comments_count`](#txp-comments-count), [`comments_help`](#txp-comments-help), [`comment_name_input`](#txp-comment-name-input), [`comment_email_input`](#txp-comment-email-input), [`comment_web_input`](#txp-comment-web-input), [`comment_message_input`](#txp-comment-message-input), [`comment_remember`](#txp-comment-remember), [`comment_preview`](#txp-comment-preview), [`comment_submit`](#txp-comment-submit), [`comments_form`](#txp-comments-form), [`comments_error`](#txp-comments-error), [`comments`](#txp-comments), [`comments_preview`](#txp-comments-preview), [`comment_permlink`](#txp-comment-permlink), [`comment_id`](#txp-comment-id), [`comment_name`](#txp-comment-name), [`comment_email`](#txp-comment-email), [`comment_web`](#txp-comment-web), [`comment_message`](#txp-comment-message), [`comment_anchor`](#txp-comment-anchor), [`comment_time`](#txp-comment-time), [`recent_comments`](#txp-recent-comments), [`if_comments`](#txp-if-comments), [`if_comments_preview`](#txp-if-comments-preview), [`if_comments_error`](#txp-if-comments-error), [`if_comments_allowed`](#txp-if-comments-allowed), [`if_comments_disallowed`](#txp-if-comments-disallowed)
 - [Изображения / Images](#group-images) — [`image`](#txp-image), [`thumbnail`](#txp-thumbnail), [`image_index`](#txp-image-index), [`image_display`](#txp-image-display), [`images`](#txp-images), [`image_info`](#txp-image-info), [`image_url`](#txp-image-url), [`image_author`](#txp-image-author), [`image_date`](#txp-image-date), [`if_thumbnail`](#txp-if-thumbnail), [`if_image_geo`](#txp-if-image-geo), [`image_map`](#txp-image-map), [`if_first_image`](#txp-if-first-image), [`if_last_image`](#txp-if-last-image)
 - [Панорамы (ReslexCMS) / Panoramas (ReslexCMS)](#group-panoramas) — [`panorama`](#txp-panorama), [`panorama_spot`](#txp-panorama-spot), [`panoramas`](#txp-panoramas), [`panorama_info`](#txp-panorama-info), [`panorama_thumbnail`](#txp-panorama-thumbnail), [`if_panorama_geo`](#txp-if-panorama-geo), [`panorama_map`](#txp-panorama-map), [`if_first_panorama`](#txp-if-first-panorama), [`if_last_panorama`](#txp-if-last-panorama)
-- [Участники и поддержка (ReslexCMS) / Members and support (ReslexCMS)](#group-support) — [`member_account`](#txp-member-account), [`member_bar`](#txp-member-bar), [`support_messages`](#txp-support-messages), [`if_member`](#txp-if-member), [`if_support_online`](#txp-if-support-online), [`member_info`](#txp-member-info), [`register_button`](#txp-register-button), [`login_button`](#txp-login-button), [`account_button`](#txp-account-button), [`ticket_button`](#txp-ticket-button), [`member_logout`](#txp-member-logout), [`member_register_form`](#txp-member-register-form), [`member_login_form`](#txp-member-login-form), [`member_reset_form`](#txp-member-reset-form), [`member_resend_form`](#txp-member-resend-form), [`member_profile_form`](#txp-member-profile-form), [`ticket_form`](#txp-ticket-form), [`ticket_list`](#txp-ticket-list), [`ticket_view`](#txp-ticket-view), [`ticket_lookup_form`](#txp-ticket-lookup-form), [`chat_button`](#txp-chat-button), [`chat_widget`](#txp-chat-widget)
+- [Участники и поддержка (ReslexCMS) / Members and support (ReslexCMS)](#group-support) — [`member_account`](#txp-member-account), [`member_bar`](#txp-member-bar), [`support_messages`](#txp-support-messages), [`if_member`](#txp-if-member), [`if_support_online`](#txp-if-support-online), [`member_info`](#txp-member-info), [`wiki_url`](#txp-wiki-url), [`register_button`](#txp-register-button), [`login_button`](#txp-login-button), [`account_button`](#txp-account-button), [`ticket_button`](#txp-ticket-button), [`member_logout`](#txp-member-logout), [`member_register_form`](#txp-member-register-form), [`member_login_form`](#txp-member-login-form), [`member_reset_form`](#txp-member-reset-form), [`member_resend_form`](#txp-member-resend-form), [`member_profile_form`](#txp-member-profile-form), [`ticket_form`](#txp-ticket-form), [`ticket_list`](#txp-ticket-list), [`ticket_view`](#txp-ticket-view), [`ticket_lookup_form`](#txp-ticket-lookup-form), [`chat_button`](#txp-chat-button), [`chat_widget`](#txp-chat-widget)
 - [Поиск / Search](#group-search) — [`search_input`](#txp-search-input), [`search_term`](#txp-search-term), [`search_result_title`](#txp-search-result-title), [`search_result_excerpt`](#txp-search-result-excerpt), [`search_result_url`](#txp-search-result-url), [`search_result_date`](#txp-search-result-date), [`search_result_count`](#txp-search-result-count), [`if_search`](#txp-if-search), [`if_search_results`](#txp-if-search-results)
 - [Файлы / Files](#group-files) — [`file_download_list`](#txp-file-download-list), [`file_download`](#txp-file-download), [`file_download_info`](#txp-file-download-info), [`file_download_link`](#txp-file-download-link), [`file_download_size`](#txp-file-download-size), [`file_download_id`](#txp-file-download-id), [`file_download_name`](#txp-file-download-name), [`file_download_category`](#txp-file-download-category), [`file_download_author`](#txp-file-download-author), [`file_download_downloads`](#txp-file-download-downloads), [`file_download_description`](#txp-file-download-description), [`file_download_created`](#txp-file-download-created), [`file_download_modified`](#txp-file-download-modified), [`if_first_file`](#txp-if-first-file), [`if_last_file`](#txp-if-last-file)
 - [Условные теги / Conditional tags](#group-cond) — [`if_individual_article`](#txp-if-individual-article), [`if_article_list`](#txp-if-article-list), [`if_excerpt`](#txp-if-excerpt), [`if_category`](#txp-if-category), [`if_article_category`](#txp-if-article-category), [`if_section`](#txp-if-section), [`if_article_section`](#txp-if-article-section), [`if_first_article`](#txp-if-first-article), [`if_last_article`](#txp-if-last-article), [`if_first_category`](#txp-if-first-category), [`if_last_category`](#txp-if-last-category), [`if_first_section`](#txp-if-first-section), [`if_last_section`](#txp-if-last-section), [`if_logged_in`](#txp-if-logged-in), [`password_protect`](#txp-password-protect), [`if_request`](#txp-if-request), [`if_status`](#txp-if-status), [`if_different`](#txp-if-different), [`if_variable`](#txp-if-variable)
@@ -3058,9 +3058,9 @@ Page <txp:pages /> of <txp:pages total />
 
 *одиночный / single*
 
-**RU.** Весь личный кабинет одним тегом (форк): гостю — вход, регистрация, поиск обращения по номеру (и новое обращение, если разрешены гостевые); участнику — обзор, обращения, новое обращение, чат, профиль. Вкладка выбирается параметром `?view=`. Страница помечается как приватная (`noindex`).
+**RU.** Весь личный кабинет одним тегом (форк): гостю — вход, регистрация, поиск обращения по номеру (и новое обращение, если разрешены гостевые); участнику — обзор, обращения, новое обращение, чат, wiki (`?view=wiki`, страница — `&page=slug`, поиск — `&q=`), профиль. Вкладка выбирается параметром `?view=`. Страница помечается как приватная (`noindex`).
 
-**EN.** The whole member area in one tag (fork): for guests — login, registration, ticket lookup (and a new ticket if guest tickets are allowed); for members — overview, tickets, new ticket, chat, profile. The tab is chosen via `?view=`. The page is marked private (`noindex`).
+**EN.** The whole member area in one tag (fork): for guests — login, registration, ticket lookup (and a new ticket if guest tickets are allowed); for members — overview, tickets, new ticket, chat, wiki (`?view=wiki`, a page with `&page=slug`, search with `&q=`), profile. The tab is chosen via `?view=`. The page is marked private (`noindex`).
 
 | Атрибут / Attribute | По умолчанию / Default | Описание | Description |
 |---|---|---|---|
@@ -3159,6 +3159,24 @@ Page <txp:pages /> of <txp:pages total />
 
 ```html
 Open tickets: <txp:member_info type="open_tickets" default="0" />
+```
+
+<a id="txp-wiki-url"></a>
+
+### `<txp:wiki_url />` — ReslexCMS
+
+*одиночный / single*
+
+**RU.** Адрес wiki участников в личном кабинете (форк) или одной её страницы; при выключенной wiki — пусто (ссылку можно скрыть через `<txp:evaluate test="wiki_url">`).
+
+**EN.** Address of the members' wiki in the personal account (fork) or of one of its pages; empty when the wiki is off (hide the link with `<txp:evaluate test="wiki_url">`).
+
+| Атрибут / Attribute | По умолчанию / Default | Описание | Description |
+|---|---|---|---|
+| `page` |  | Адрес (slug) страницы wiki; пусто — список страниц. | Slug of a wiki page; empty for the list of pages. |
+
+```html
+<a href="<txp:wiki_url page="getting-started" />">Getting started</a>
 ```
 
 <a id="txp-register-button"></a>

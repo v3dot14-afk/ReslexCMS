@@ -11,6 +11,7 @@
     <li><a class="dw-link" href="<txp:section name="articles" url="1" />">Архив заметок<span class="folio">все номера</span></a></li>
     <li><a class="dw-link" href="<txp:section name="panorama" url="1" />">Панорамы 360°<span class="folio">архив сфер</span></a></li>
     <li><a class="dw-link" href="<txp:section name="account" url="1" />">Кабинет читателя<span class="folio"><txp:if_member>вы вошли<txp:else />вход</txp:if_member></span></a></li>
+    <txp:if_member><txp:evaluate test="wiki_url"><li><a class="dw-link" href="<txp:wiki_url />">Wiki читателя<span class="folio">база знаний</span></a></li></txp:evaluate></txp:if_member>
   </ul>
   <div class="drawer-kicker">Мастерская · цеха</div>
   <ul class="dw-sub" id="dwShops">

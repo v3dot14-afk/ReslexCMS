@@ -681,6 +681,46 @@ html .support-stats li{border-radius:0;border-color:var(--ink)}
 html .support-stats strong{font-family:var(--serif);color:var(--red2)}
 .rx-journal{overflow-x:auto}
 .rx-account-card .card-body{padding:20px}
+/* Wiki */
+html .rx-support .support-wiki-search input[type=search]{border:1px solid var(--line2);border-radius:0;background:var(--white);color:var(--ink);min-height:42px;padding:0 12px;font:15px var(--sans)}
+html .rx-support .support-wiki-search input[type=search]:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(226,6,18,.12)}
+.rx-support .support-wiki-search .support-button{min-height:42px}
+.rx-support .support-wiki-tree{border-top:3px double var(--ink)}
+.rx-support .support-wiki-tree>li{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
+.rx-support .support-wiki-tree>li>a{font:700 18px/1.3 var(--serif);color:var(--ink);text-decoration:none}
+.rx-support .support-wiki-tree ul{border-left:1px solid var(--line2);margin:6px 0 0 4px;padding-left:14px}
+.rx-support .support-wiki-tree ul a{color:var(--ink);font-size:14px;text-decoration:none}
+.rx-support .support-wiki-tree a:hover{color:var(--red2)}
+.rx-support .support-wiki-tree [aria-current]{color:var(--red2)}
+.rx-support .support-wiki-crumbs{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;color:var(--ink2)}
+.rx-support .support-wiki-crumbs a{color:var(--ink2);text-decoration:none}
+.rx-support .support-wiki-crumbs a:hover{color:var(--red2)}
+.rx-support .support-wiki-meta{font:italic 12px var(--serif);color:var(--ink2)}
+.rx-support .support-wiki-toc{border-left:3px solid var(--red);background:var(--paper2)}
+.rx-support .support-wiki-toc p{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--ink2)}
+.rx-support .support-wiki-toc a{color:var(--ink)}
+.rx-support .support-wiki-content{font:16px/1.65 var(--serif);color:var(--ink)}
+.rx-support .support-account-body .support-wiki-content>:first-child{margin-top:0;border-top:0;padding-top:0}
+.rx-support .support-account-body .support-wiki-content h1{font:700 24px/1.25 var(--serif);margin:22px 0 10px}
+.rx-support .support-account-body .support-wiki-content h2{font:700 22px/1.25 var(--serif);margin:26px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
+.rx-support .support-account-body .support-wiki-content h3{font:700 18px/1.3 var(--serif);margin:20px 0 8px}
+.rx-support .support-wiki-content a{color:var(--info)}
+.rx-support .support-wiki-content .wiki-missing{color:var(--red2)}
+.rx-support .support-wiki-content code{font-size:.88em;background:var(--paper2);padding:1px 4px}
+.rx-support .support-wiki-content pre{background:var(--paper2);border-radius:0;border-left:3px solid var(--line2)}
+.rx-support .support-wiki-content pre code{background:none;padding:0}
+.rx-support .support-wiki-content blockquote{border-left-color:var(--red);font-style:italic}
+.rx-support .support-wiki-content th{font:700 10px var(--sans);letter-spacing:1.4px;text-transform:uppercase;background:var(--paper2)}
+.rx-support .support-wiki-content th,.rx-support .support-wiki-content td{border-color:var(--line2)}
+.rx-support .support-wiki-children{border-top:3px double var(--ink)}
+.rx-support .support-wiki-children .support-wiki-tree{border-top:0}
+.rx-support .support-wiki-pager{border-top:1px solid var(--line);padding-top:14px}
+.rx-support .support-wiki-pager a{color:var(--ink);font:700 15px/1.3 var(--serif);text-decoration:none}
+.rx-support .support-wiki-pager a:hover{color:var(--red2)}
+.rx-support .support-wiki-pager a span{font:700 9.5px var(--sans);letter-spacing:1.5px;text-transform:uppercase;color:var(--ink2);margin-bottom:3px}
+.rx-support .support-wiki-results a{color:var(--ink);font:700 17px var(--serif);text-decoration:none}
+.rx-support .support-wiki-results a:hover{color:var(--red2)}
+.rx-support .support-wiki-results mark{background:rgba(226,6,18,.14)}
 @media (max-width:640px){.rx-support .support-account{grid-template-columns:1fr}.rx-support .support-table{display:block;overflow-x:auto}}
 /* touch targets: at least 24x24 css px (WCAG 2.2, 2.5.8) for small links and controls */
 .status{min-width:24px;min-height:24px;justify-content:center}

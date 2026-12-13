@@ -1961,8 +1961,12 @@ class Parsedown
     #
     # Read-Only
 
+    // ReslexCMS: CommonMark lets any ASCII punctuation be escaped, and the
+    // visual editor writes \, \: \? and the like; < and & stay out because
+    // the escaped character is output as raw HTML.
     protected $specialCharacters = array(
-        '\\', '`', '*', '_', '{', '}', '[', ']', '(', ')', '>', '#', '+', '-', '.', '!', '|', '~'
+        '\\', '`', '*', '_', '{', '}', '[', ']', '(', ')', '>', '#', '+', '-', '.', '!', '|', '~',
+        ',', ';', ':', '?', '@', '$', '%', '^', '=', '/', "'", '"'
     );
 
     protected $StrongRegex = array(

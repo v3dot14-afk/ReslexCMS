@@ -1,5 +1,31 @@
 ReslexCMS Release Notes
 
+ReslexCMS 0.4.4 (in development)
+
+* New: wiki for members - a private knowledge base on the Wiki tab of the
+  personal account (view=wiki). The staff write the pages in Markdown on
+  Helpdesk > Wiki (the article editor, with image upload): title, slug,
+  parent page (a tree), order, draft or published (a draft hides the pages
+  below it too). Links between pages: [[Title]], [[slug|text]],
+  [[slug#anchor|text]] or [text](wiki:slug), resolved when the page is
+  shown; links to missing pages are marked. Members get the page tree,
+  search with highlighting, breadcrumbs, a table of contents, subpages and
+  previous/next links; guests opening a wiki link log in and come back to
+  it. Preference "Wiki for members in the personal account" (Support);
+  rights: wiki - Publisher, Managing Editor, Copy Editor, deleting pages -
+  Publisher, Managing Editor. New table txp_wiki_page (created
+  automatically), new tag <txp:wiki_url page="..." />.
+* New: <txp:member_info type="first_name" /> and type="initials".
+* Changed: Rellex theme: the account button in the top bar keeps its size
+  and shows a monogram and the first name (with an ellipsis when long); the
+  full name is in the tooltip. The drawer links to the wiki for members.
+* Fixed: code editor (Pages, Forms, Styles): the highlighted text drifted
+  away from the caret and the selection on long files and the last lines
+  could not be seen, because the theme line height was copied rounded.
+* Fixed: Markdown: backslash escapes of any ASCII punctuation (\, \: \?
+  and so on, as the visual editor writes them) are understood, as in
+  CommonMark; before, the backslash stayed in the text.
+
 ReslexCMS 0.4.3 (2026-12-12), pre-release
 
 Security release after an audit of the code added in 0.3-0.4 (API, app,

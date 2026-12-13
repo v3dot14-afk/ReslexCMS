@@ -167,7 +167,7 @@ Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/jquery/jquery-u
 Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/blueimp/fileupload/jquery.fileupload.js'))
     ->setRoute('file, image, panorama').
 Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/cure53/DOMPurify/purify.js'))
-    ->setRoute('article').
+    ->setRoute('article, wiki').
 Txp::get('\Textpattern\UI\Style')->setSource(asset_url('vendors/toastui/editor/toastui-editor.css'))
     ->setRoute('article').
 Txp::get('\Textpattern\UI\Style')->setSource(asset_url('vendors/toastui/editor/toastui-editor-dark.css'))
@@ -176,6 +176,14 @@ Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/toastui/editor/
     ->setRoute('article').
 Txp::get('\Textpattern\UI\Script')->setSource(asset_url('mdedit.js'))
     ->setRoute('article').
+Txp::get('\Textpattern\UI\Style')->setSource(asset_url('vendors/toastui/editor/toastui-editor.css'))
+    ->setRoute('wiki').
+Txp::get('\Textpattern\UI\Style')->setSource(asset_url('vendors/toastui/editor/toastui-editor-dark.css'))
+    ->setRoute('wiki').
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/toastui/editor/toastui-editor.js'))
+    ->setRoute('wiki').
+Txp::get('\Textpattern\UI\Script')->setSource(asset_url('mdedit.js'))
+    ->setRoute('wiki').
 Txp::get('\Textpattern\UI\Style')->setSource(asset_url('vendors/leaflet/leaflet/leaflet.css'))
     ->setRoute('image', 'image_edit, image_insert, image_replace, image_geo_exif, thumbnail_insert, thumbnail_create, thumbnail_delete').
 Txp::get('\Textpattern\UI\Script')->setSource(asset_url('vendors/leaflet/leaflet/leaflet.js'))
@@ -334,6 +342,7 @@ function areas()
         gTxt('tab_ticket')        => 'ticket',
         gTxt('tab_chat')          => 'chat',
         gTxt('tab_member')        => 'member',
+        gTxt('tab_wiki')          => 'wiki',
         gTxt('tab_support_setup') => 'support',
     );
 

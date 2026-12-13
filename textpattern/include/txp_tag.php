@@ -290,6 +290,7 @@ class BuilderTags
                 'if_member',
                 'if_support_online',
                 'member_info',
+                'wiki_url',
                 'support_messages',
             ),
             'page_support_tags' => array(
@@ -305,6 +306,7 @@ class BuilderTags
                 'if_member',
                 'if_support_online',
                 'member_info',
+                'wiki_url',
                 'member_register_form',
                 'member_login_form',
                 'member_reset_form',
@@ -3954,7 +3956,7 @@ class BuilderTags
     {
         $types = array();
 
-        foreach (array('name', 'email', 'phone', 'created', 'last_login', 'tickets', 'open_tickets') as $type) {
+        foreach (array('name', 'first_name', 'initials', 'email', 'phone', 'created', 'last_login', 'tickets', 'open_tickets') as $type) {
             $types[$type] = gTxt('support_tb_info_' . $type);
         }
 
@@ -3962,6 +3964,17 @@ class BuilderTags
             'type'    => array('type', $types),
             'default' => array('default', 'text'),
         ));
+    }
+
+    /**
+     * Tag builder &lt;txp:wiki_url&gt; tag.
+     *
+     * @since ReslexCMS 0.4.4
+     */
+
+    function tag_wiki_url()
+    {
+        return $this->tbSupport(array('page' => array('support_tb_wiki_page', 'text')));
     }
 
     /**

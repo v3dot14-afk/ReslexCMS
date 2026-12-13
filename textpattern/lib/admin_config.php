@@ -117,6 +117,8 @@ $txp_permissions = array(
     'tag'                        => '1,2,3,4,5,6',
     'ticket'                     => '1,2,3',
     'ticket.delete'              => '1,2',
+    'wiki'                       => '1,2,3',
+    'wiki.delete'                => '1,2',
     'help'                       => '1,2,3,4,5,6',
 );
 

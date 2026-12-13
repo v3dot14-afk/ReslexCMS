@@ -47,6 +47,7 @@ use Textpattern\Support\Guard;
 use Textpattern\Support\Member;
 use Textpattern\Support\Schema;
 use Textpattern\Support\Ticket;
+use Textpattern\Support\Wiki;
 
 class Support
 {
@@ -65,6 +66,15 @@ class Support
      */
 
     protected static $formId = 0;
+
+    /**
+     * Whether a wiki page is being rendered (its tags must not render the
+     * account again).
+     *
+     * @var bool
+     */
+
+    protected static $inWiki = false;
 
     /**
      * Escapes text for HTML.
@@ -1294,7 +1304,7 @@ class Support
             'class' => '',
         ), $atts));
 
-        if (!self::ready()) {
+        if (!self::ready() || self::$inWiki) {
             return '';
         }
 
@@ -1302,6 +1312,7 @@ class Support
         $member = Member::current();
         $view = gps('view');
         $view = is_string($view) ? $view : '';
+        $wikiLogin = false;
 
         if ($member) {
             $views = array(
@@ -1309,8 +1320,13 @@ class Support
                 'tickets'  => 'member_account_tickets',
                 'new'      => 'ticket_new',
                 'chat'     => 'chat_title',
+                'wiki'     => 'wiki_title',
                 'profile'  => 'member_profile',
             );
+
+            if (!Wiki::enabled()) {
+                unset($views['wiki']);
+            }
 
             if (!isset($views[$view]) && $view !== 'ticket') {
                 $view = 'overview';
@@ -1333,6 +1349,9 @@ class Support
             if (Chat::allowed()) {
                 $views['chat'] = 'chat_title';
             }
+
+            // The wiki is for members: guests log in and come back to the page.
+            $wikiLogin = $view === 'wiki' && Wiki::enabled();
 
             if (!isset($views[$view]) && !in_array($view, array('ticket', 'reset', 'resend'), true)) {
                 $view = 'login';
@@ -1368,6 +1387,9 @@ class Support
             case 'chat':
                 $body = '<h2>'.gTxt('chat_title').'</h2>'.self::chat_widget(array());
                 break;
+            case 'wiki':
+                $body = self::wiki();
+                break;
             case 'profile':
                 $body = '<h2>'.gTxt('member_profile').'</h2>'.self::member_profile_form(array());
                 break;
@@ -1384,13 +1406,41 @@ class Support
                 $body = '<h2>'.gTxt('ticket_lookup').'</h2>'.self::ticket_lookup_form(array());
                 break;
             default:
-                $body = '<h2>'.gTxt('member_login').'</h2>'.self::member_login_form(array());
+                $body = '<h2>'.gTxt('member_login').'</h2>'.
+                    ($wikiLogin ? '<p class="support-message">'.gTxt('wiki_login_required').'</p>' : '').
+                    self::member_login_form($wikiLogin ? array('return' => 'here') : array());
         }
 
         return self::assets().
             '<div class="support-account'.($class ? ' '.self::e($class) : '').'">'.
             '<nav class="support-account-nav" aria-label="'.self::e(gTxt('member_account', array(), '')).'"><ul>'.$nav.'</ul></nav>'.
             '<div class="support-account-body">'.self::support_messages().$body.'</div></div>';
+    }
+
+    /**
+     * Address of the members' wiki or of one of its pages.
+     *
+     * <txp:wiki_url />
+     * <txp:wiki_url page="getting-started" />
+     *
+     * Empty when the wiki is off, so <txp:evaluate test="wiki_url"> can hide
+     * a link to it.
+     *
+     * @param  array  $atts page (slug)
+     * @return string
+     */
+
+    public static function wiki_url($atts)
+    {
+        extract(lAtts(array(
+            'page' => '',
+        ), $atts));
+
+        if (!self::ready() || !Wiki::enabled()) {
+            return '';
+        }
+
+        return self::e(self::wikiUrl(Guard::line($page, Wiki::MAX_SLUG)));
     }
 
     /**
@@ -1416,5 +1466,246 @@ class Support
             '<p class="support-actions">'.self::buttonLink('new', 'ticket_new', array()).' '.
             (Chat::enabled() ? self::buttonLink('chat', 'chat_open', array('class' => 'support-button-secondary')) : '').'</p>'.
             '<h3>'.gTxt('member_recent_tickets').'</h3>'.self::ticket_list(array('limit' => 5));
+    }
+    /**
+     * Gets the address of a wiki page.
+     *
+     * @param  string $slug '' for the list of pages
+     * @return string
+     */
+
+    protected static function wikiUrl($slug = '')
+    {
+        return Front::url(array('view' => 'wiki', 'page' => $slug));
+    }
+
+    /**
+     * Wiki in the personal account: the list of pages, a page or the search
+     * results.
+     *
+     * @return string
+     */
+
+    protected static function wiki()
+    {
+        $query = Guard::line(gps('q'), 100);
+        $slug = Guard::line(gps('page'), Wiki::MAX_SLUG);
+        $home = self::link(self::wikiUrl(), gTxt('wiki_title'));
+
+        if ($slug !== '') {
+            $page = Wiki::page($slug);
+
+            return $page ? self::wikiPage($page) : '<nav class="support-wiki-crumbs" aria-label="'.self::e(gTxt('wiki_breadcrumbs')).'">'.$home.'</nav>'.
+                '<h2>'.gTxt('wiki_not_found').'</h2><p>'.gTxt('wiki_not_found_text').'</p>'.self::wikiSearchForm('');
+        }
+
+        $out = '<h2>'.gTxt('wiki_title').'</h2>'.self::wikiSearchForm($query);
+
+        if ($query !== '') {
+            $rows = mb_strlen($query, 'UTF-8') < 2 ? array() : Wiki::search($query);
+            $out .= '<p class="support-wiki-found">'.gTxt('wiki_found', array('{count}' => count($rows), '{query}' => $query)).' '.self::link(self::wikiUrl(), gTxt('wiki_all_pages')).'</p>';
+
+            if ($rows) {
+                $out .= '<ol class="support-wiki-results">';
+
+                foreach ($rows as $row) {
+                    $out .= '<li>'.self::link(self::wikiUrl($row['slug']), self::wikiMark($row['title'], $query)).
+                        '<p>'.self::wikiMark(Wiki::excerpt($row['body_html'], $query), $query).'</p></li>';
+                }
+
+                $out .= '</ol>';
+            }
+
+            return $out;
+        }
+
+        $tree = Wiki::tree(true);
+
+        if (!$tree) {
+            return $out.'<p class="support-wiki-empty">'.gTxt('wiki_empty').'</p>';
+        }
+
+        return $out.self::wikiTree($tree, 'support-wiki-tree');
+    }
+
+    /**
+     * Renders a list of pages in tree order as nested lists.
+     *
+     * @param  array  $rows  Rows with 'depth'
+     * @param  string $class
+     * @param  string $current Slug of the current page
+     * @return string
+     */
+
+    protected static function wikiTree($rows, $class, $current = '')
+    {
+        $out = '';
+        $depth = -1;
+        $base = $rows ? (int) $rows[0]['depth'] : 0;
+
+        foreach ($rows as $row) {
+            $d = (int) $row['depth'] - $base;
+
+            if ($d > $depth) {
+                $out .= str_repeat('<ul'.($depth < 0 ? ' class="'.self::e($class).'"' : '').'><li>', $d - $depth);
+            } else {
+                $out .= str_repeat('</li></ul>', $depth - $d).'</li><li>';
+            }
+
+            $depth = $d;
+            $out .= $row['slug'] === $current
+                ? '<span aria-current="page">'.self::e($row['title']).'</span>'
+                : self::link(self::wikiUrl($row['slug']), self::e($row['title']));
+        }
+
+        return $out.str_repeat('</li></ul>', $depth + 1);
+    }
+
+    /**
+     * Renders the search form of the wiki (GET, works with messy URLs).
+     *
+     * @param  string $query
+     * @return string
+     */
+
+    protected static function wikiSearchForm($query)
+    {
+        $url = self::wikiUrl();
+        $parts = explode('?', $url, 2);
+        $hidden = '';
+        parse_str(isset($parts[1]) ? $parts[1] : '', $params);
+
+        foreach ($params as $name => $value) {
+            if (is_string($value) && $name !== 'q' && $name !== 'page') {
+                $hidden .= '<input type="hidden" name="'.self::e($name).'" value="'.self::e($value).'" />';
+            }
+        }
+
+        self::$formId++;
+        $id = 'support-wiki-q-'.self::$formId;
+
+        return '<form class="support-wiki-search" method="get" action="'.self::e($parts[0]).'" role="search">'.$hidden.
+            '<label class="support-wiki-search-label" for="'.$id.'">'.gTxt('wiki_search').'</label>'.
+            '<input type="search" id="'.$id.'" name="q" value="'.self::e($query).'" maxlength="100" placeholder="'.self::e(gTxt('wiki_search_placeholder')).'" />'.
+            '<button type="submit" class="support-button">'.gTxt('wiki_search_button').'</button></form>';
+    }
+
+    /**
+     * Escapes text and highlights a query in it.
+     *
+     * @param  string $text  Plain text
+     * @param  string $query
+     * @return string HTML
+     */
+
+    protected static function wikiMark($text, $query)
+    {
+        $text = (string) $text;
+        $length = mb_strlen((string) $query, 'UTF-8');
+
+        if (!$length) {
+            return self::e($text);
+        }
+
+        // Find the matches in the plain text, escape the pieces.
+        $out = '';
+
+        while (($pos = mb_stripos($text, $query, 0, 'UTF-8')) !== false) {
+            $out .= self::e(mb_substr($text, 0, $pos, 'UTF-8')).'<mark>'.self::e(mb_substr($text, $pos, $length, 'UTF-8')).'</mark>';
+            $text = mb_substr($text, $pos + $length, null, 'UTF-8');
+        }
+
+        return $out.self::e($text);
+    }
+
+    /**
+     * Renders a wiki page.
+     *
+     * @param  array  $page
+     * @return string
+     */
+
+    protected static function wikiPage($page)
+    {
+        $crumbs = self::link(self::wikiUrl(), gTxt('wiki_title'));
+
+        foreach (Wiki::parents($page) as $parent) {
+            $crumbs .= ' <span aria-hidden="true">›</span> '.self::link(self::wikiUrl($parent['slug']), self::e($parent['title']));
+        }
+
+        $html = Wiki::links($page['body_html'], function ($slug) {
+            return self::wikiUrl($slug);
+        });
+
+        if (strpos($html, '<txp:') !== false) {
+            self::$inWiki = true;
+            $html = parse($html);
+            self::$inWiki = false;
+        }
+
+        // Table of contents for longer pages.
+        $toc = Wiki::toc($page['body_html']);
+        $tocHtml = '';
+
+        if (count($toc) >= 3) {
+            // h2 are numbered, h3 go into a list under their h2.
+            $tocHtml = '<nav class="support-wiki-toc" aria-label="'.self::e(gTxt('wiki_toc')).'"><p>'.gTxt('wiki_toc').'</p><ol>';
+            $open = false;
+            $sub = false;
+
+            foreach ($toc as $item) {
+                $link = '<a href="#'.self::e($item['id']).'">'.self::e($item['text']).'</a>';
+
+                if ($item['level'] === 3 && $open) {
+                    $tocHtml .= ($sub ? '' : '<ul>').'<li>'.$link.'</li>';
+                    $sub = true;
+                    continue;
+                }
+
+                $tocHtml .= ($sub ? '</ul>' : '').($open ? '</li>' : '').'<li>'.$link;
+                $open = true;
+                $sub = false;
+            }
+
+            $tocHtml .= ($sub ? '</ul>' : '').($open ? '</li>' : '').'</ol></nav>';
+        }
+
+        // Pages below this one, and the previous and next pages in the tree.
+        $tree = Wiki::tree(true);
+        $children = array();
+        $prev = $next = null;
+
+        foreach ($tree as $i => $row) {
+            if ($row['slug'] !== $page['slug']) {
+                continue;
+            }
+
+            $prev = $i > 0 ? $tree[$i - 1] : null;
+            $next = isset($tree[$i + 1]) ? $tree[$i + 1] : null;
+
+            for ($j = $i + 1; isset($tree[$j]) && $tree[$j]['depth'] > $row['depth']; $j++) {
+                $children[] = $tree[$j];
+            }
+
+            break;
+        }
+
+        $pager = '';
+
+        if ($prev || $next) {
+            $pager = '<nav class="support-wiki-pager" aria-label="'.self::e(gTxt('wiki_pager')).'">'.
+                ($prev ? self::link(self::wikiUrl($prev['slug']), '<span>'.gTxt('wiki_prev').'</span> '.self::e($prev['title']), 'support-wiki-prev') : '<span></span>').
+                ($next ? self::link(self::wikiUrl($next['slug']), '<span>'.gTxt('wiki_next').'</span> '.self::e($next['title']), 'support-wiki-next') : '').
+                '</nav>';
+        }
+
+        return '<nav class="support-wiki-crumbs" aria-label="'.self::e(gTxt('wiki_breadcrumbs')).'">'.$crumbs.'</nav>'.
+            '<article class="support-wiki-page">'.
+            '<h2>'.self::e($page['title']).'</h2>'.
+            '<p class="support-wiki-meta">'.gTxt('wiki_updated', array('{date}' => safe_strftime(get_pref('support_date_format', '%Y-%m-%d %H:%M'), (int) $page['uModified']))).'</p>'.
+            $tocHtml.
+            '<div class="support-wiki-content">'.$html.'</div>'.
+            ($children ? '<section class="support-wiki-children"><h3>'.gTxt('wiki_children').'</h3>'.self::wikiTree($children, 'support-wiki-tree').'</section>' : '').
+            '</article>'.$pager.self::wikiSearchForm('');
     }
 }
