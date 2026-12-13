@@ -15,7 +15,7 @@
 (function () {
     'use strict';
 
-    var VERSION = '0.4.3';
+    var VERSION = '0.4.4';
     var Cap = window.Capacitor;
     var native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
     var Plugins = (Cap && Cap.Plugins) || {};
@@ -423,8 +423,12 @@
         ta.remove();
     }
 
+    // Only web, mail and phone links leave the app (no javascript:, file:,
+    // intent: and the like).
     function openExternal(url) {
-        window.open(url, '_blank');
+        if (/^(https?|mailto|tel):/i.test(String(url || ''))) {
+            window.open(url, '_blank');
+        }
     }
 
     function sheet(title, content, isForm, onClose) {

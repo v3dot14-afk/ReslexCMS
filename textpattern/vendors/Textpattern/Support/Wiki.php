@@ -423,7 +423,8 @@ class Wiki
             $id = (int) $row['parent_id'];
         }
 
-        return true;
+        // Deeper than the loop goes: better hidden than shown by mistake.
+        return $id === 0;
     }
 
     /**

@@ -791,14 +791,14 @@ class MemberApi extends Front
     {
         $ticket = self::ownTicket();
         $files = Attachment::forTicket($ticket['id']);
-        $key = Ticket::accessKey($ticket['id']);
         $messages = array();
 
         foreach (Ticket::messages($ticket['id']) as $msg) {
             $list = array();
 
             foreach (isset($files[$msg['id']]) ? $files[$msg['id']] : array() as $file) {
-                // The access key lets the app show the file without the session header.
+                // A key of this file only lets the app show it without the
+                // session header (also in the browser).
                 $list[] = array(
                     'id'    => (int) $file['id'],
                     'name'  => $file['filename'],
@@ -806,8 +806,8 @@ class MemberApi extends Front
                     'image' => Attachment::isImage($file),
                     'w'     => (int) $file['width'],
                     'h'     => (int) $file['height'],
-                    'url'   => Attachment::publicUrl($file, $key),
-                    'download' => Attachment::publicUrl($file, $key, true),
+                    'url'   => Attachment::keyedUrl($file),
+                    'download' => Attachment::keyedUrl($file, true),
                 );
             }
 

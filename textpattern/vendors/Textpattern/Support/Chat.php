@@ -291,6 +291,11 @@ class Chat
 
     protected static function guestToken()
     {
+        // The member app authenticates by its header only: no cookies.
+        if (Member::usesToken()) {
+            return '';
+        }
+
         $token = cs(self::COOKIE);
 
         return preg_match('/^[0-9a-f]{32}$/', $token) ? $token : '';

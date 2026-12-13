@@ -811,9 +811,14 @@ class Front
 
         $row = Attachment::get(intval(gps('id')));
         $key = gps('key');
+        $fileKey = gps('fkey');
         $ticket = $row ? Ticket::get($row['ticket_id']) : null;
 
-        if (!$ticket || !Ticket::canAccess($ticket, is_string($key) ? $key : '')
+        // The file key of the member app opens only this file.
+        $keyed = $ticket && is_string($fileKey) && preg_match('/^[0-9a-f]{32}$/', $fileKey)
+            && hash_equals(Attachment::fileKey($row), $fileKey);
+
+        if (!$ticket || (!$keyed && !Ticket::canAccess($ticket, is_string($key) ? $key : ''))
             || safe_field('internal', 'txp_ticket_message', "id = ".intval($row['message_id'])." AND ticket_id = ".intval($ticket['id'])) !== '0') {
             $row = array('disk_name' => '', 'ext' => '', 'filename' => '');
         }

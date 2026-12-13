@@ -153,6 +153,18 @@ class Member
     }
 
     /**
+     * Whether the request uses the session token of the member app.
+     *
+     * @return bool
+     * @since  ReslexCMS 0.4.4
+     */
+
+    public static function usesToken()
+    {
+        return self::$token !== null;
+    }
+
+    /**
      * Gets the session token: the app token or the cookie.
      *
      * @return string

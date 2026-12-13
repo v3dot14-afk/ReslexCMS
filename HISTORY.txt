@@ -1,6 +1,11 @@
 ReslexCMS Release Notes
 
-ReslexCMS 0.4.4 (in development)
+ReslexCMS 0.4.4 (2026-12-13), pre-release
+
+Upgrade: replace the files (keep textpattern/config.php, files/, images/,
+themes/) and open the admin side once: the new table and strings are
+installed automatically. Install the new editor APK; members install
+reslex-member-0.4.4.apk.
 
 * New: wiki for members - a private knowledge base on the Wiki tab of the
   personal account (view=wiki). The staff write the pages in Markdown on
@@ -40,6 +45,17 @@ ReslexCMS 0.4.4 (in development)
 * Changed: Rellex theme: the account button in the top bar keeps its size
   and shows a monogram and the first name (with an ellipsis when long); the
   full name is in the tooltip. The drawer links to the wiki for members.
+* Security (found in the review of this release before it was published):
+  PHP in wiki pages - tags in the text were parsed like a page template,
+  so <txp:php> followed the page scripting preference and anyone with the
+  Wiki right could run PHP on the server. The text is now parsed like an
+  article body of an unknown author: <txp:php> never runs in the wiki.
+* Security: file links of the member API carry a key of that file only,
+  not the access key of the whole ticket (a shared link would have opened
+  the ticket on the site). Other hardening: a page deeper than 20 levels
+  under a draft stays hidden; the member API ignores the guest chat
+  cookie; the editor app opens only http(s), mailto and tel links outside
+  and has a Content Security Policy. Details in AUDIT.md.
 * Fixed: code editor (Pages, Forms, Styles): the highlighted text drifted
   away from the caret and the selection on long files and the last lines
   could not be seen, because the theme line height was copied rounded.

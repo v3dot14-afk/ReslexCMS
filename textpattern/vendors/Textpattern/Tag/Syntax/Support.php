@@ -1622,6 +1622,11 @@ class Support
      * Parses the tags in the HTML of a wiki page; the member account cannot
      * be nested in a page.
      *
+     * The text is treated as an article body written by nobody: <txp:php>
+     * (and other tags limited to privileged authors) never runs in it. Wiki
+     * pages are written by roles that may not run PHP, and the page
+     * scripting preference must not apply to them.
+     *
      * @param  string $html
      * @return string
      * @since  ReslexCMS 0.4.4
@@ -1629,13 +1634,23 @@ class Support
 
     public static function wikiParse($html)
     {
+        global $is_article_body, $is_form;
+
         if (strpos($html, '<txp:') === false) {
             return $html;
         }
 
+        $was = array($is_article_body, $is_form);
+        $is_article_body = "\0wiki";
+        $is_form = 0;
         self::$inWiki = true;
-        $html = parse($html);
-        self::$inWiki = false;
+
+        try {
+            $html = parse($html);
+        } finally {
+            self::$inWiki = false;
+            list($is_article_body, $is_form) = $was;
+        }
 
         return $html;
     }

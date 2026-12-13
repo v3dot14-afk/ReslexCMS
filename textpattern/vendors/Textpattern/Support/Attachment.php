@@ -565,6 +565,42 @@ class Attachment
     }
 
     /**
+     * Gets the access key of one file: it opens this file only, not the
+     * ticket (the ticket key in a shared file link would let anyone read the
+     * ticket and reply in it).
+     *
+     * @param  array  $row Attachment record
+     * @return string
+     * @since  ReslexCMS 0.4.4
+     */
+
+    public static function fileKey($row)
+    {
+        $salt = (string) safe_field('access_hash', 'txp_ticket', "id = ".intval($row['ticket_id']));
+
+        return substr(hash_hmac('sha256', 'ticket-file|'.intval($row['id']).'|'.intval($row['ticket_id']).'|'.$salt, Guard::secret()), 0, 32);
+    }
+
+    /**
+     * Gets the address of a file with its own key (see fileKey()).
+     *
+     * @param  array  $row
+     * @param  bool   $download
+     * @return string
+     * @since  ReslexCMS 0.4.4
+     */
+
+    public static function keyedUrl($row, $download = false)
+    {
+        return hu.'?'.http_build_query(array_filter(array(
+            'reslex_support' => 'file',
+            'id'             => (int) $row['id'],
+            'fkey'           => self::fileKey($row),
+            'dl'             => $download ? 1 : '',
+        ), 'strlen'), '', '&');
+    }
+
+    /**
      * Sends a file to the browser and stops.
      *
      * @param array $row
