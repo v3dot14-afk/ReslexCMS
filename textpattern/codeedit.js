@@ -26,7 +26,7 @@
 
     // Metrics copied from the textarea to the highlight layer.
     var METRICS = [
-        'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariantLigatures',
+        'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch',
         'lineHeight', 'letterSpacing', 'wordSpacing', 'tabSize', 'textIndent',
         'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
         'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth'
@@ -59,12 +59,24 @@
         return escapeHtml(text);
     }
 
+    // The values are also pinned on the textarea itself: a theme line height
+    // like 1.5384615 (19.99999px) is laid out by the browser as 19.984px, while
+    // the serialized computed value is "20px" - over hundreds of lines the
+    // coloured copy drifted away from the caret and the selection, and its
+    // last lines were cut off. With identical declared values both layers
+    // are laid out the same way.
     function copyMetrics(from, to, lines)
     {
-        var cs = window.getComputedStyle(from);
+        var cs = window.getComputedStyle(from),
+            values = {};
 
         METRICS.forEach(function (name) {
-            to.style[name] = cs[name];
+            values[name] = cs[name];
+        });
+
+        METRICS.forEach(function (name) {
+            to.style[name] = values[name];
+            from.style[name] = values[name];
         });
 
         to.style.borderStyle = 'solid';
@@ -165,6 +177,10 @@
             cs;
 
         had && ta.classList.remove('txp-code-input');
+        // Measure the theme values, not the ones pinned last time.
+        METRICS.forEach(function (name) {
+            ta.style[name] = '';
+        });
         cs = window.getComputedStyle(ta);
         copyMetrics(ta, this.pre, this.gutter);
         this.pre.style.backgroundColor = cs.backgroundColor;

@@ -167,6 +167,8 @@ textarea.txp-code-input::selection{background:hsl(210 100% 50% / .28);color:tran
 textarea.txp-code-input::placeholder{color:var(--txp-form-placeholder);-webkit-text-fill-color:var(--txp-form-placeholder)}
 .txp-code-plain textarea.txp-code-input{color:inherit!important;-webkit-text-fill-color:currentColor}
 .txp-code-plain .txp-code-highlight code{visibility:hidden}
+/* Kerning and ligatures would join letters across the token spans differently from the plain textarea. */
+.txp-code-highlight,.txp-code-highlight code,textarea.txp-code-input{font-kerning:none;font-variant-ligatures:none;font-feature-settings:"kern" 0,"liga" 0,"calt" 0;text-rendering:optimizeSpeed}
 .txp-code-lines{flex:none;position:relative;overflow:hidden;box-sizing:border-box;width:calc(var(--txp-code-digits) * 1ch + 1.4em);min-width:3.2ch;padding:0;border:1px solid var(--txp-border);border-inline-end:0;border-start-start-radius:.33rem;border-end-start-radius:.33rem;background:var(--txp-secondary-back);color:var(--txp-demoted-text);text-align:right;white-space:pre;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
 .txp-code-lines-in{position:absolute;top:0;right:.55em;left:.35em;will-change:transform}
 .txp-code-highlight .token.comment,.txp-code-highlight .token.prolog,.txp-code-highlight .token.doctype,.txp-code-highlight .token.cdata,.txp-code-colour .token.comment{color:var(--txp-prism-token-1)}
