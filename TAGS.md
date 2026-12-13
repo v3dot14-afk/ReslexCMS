@@ -1,11 +1,11 @@
 # Теги ReslexCMS / ReslexCMS tags
 
-Справочник по всем тегам шаблонов `<txp:…>` ReslexCMS 0.4.4 (форк Textpattern 4.9.3) — всего 204,
+Справочник по всем тегам шаблонов `<txp:…>` ReslexCMS 0.5.0 (форк Textpattern 4.9.3) — всего 204,
 включая собственные теги форка (панорамы, геолокация изображений, участники, обращения, чат).
 Описание каждого тега дано на русском и английском языках; атрибуты и значения по умолчанию взяты из
 кода (`textpattern/publish/taghandlers.php`, `textpattern/vendors/Textpattern/Tag/Syntax/*.php`).
 
-Reference of all `<txp:…>` template tags in ReslexCMS 0.4.4 (a Textpattern 4.9.3 fork): 204 tags,
+Reference of all `<txp:…>` template tags in ReslexCMS 0.5.0 (a Textpattern 4.9.3 fork): 204 tags,
 including the fork's own tags (panoramas, image geolocation, members, tickets, chat). Every tag is
 described in Russian and English; attributes and defaults are taken from the source code.
 

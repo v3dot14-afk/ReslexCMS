@@ -104,7 +104,7 @@ function fitCanvas(cv){
 }
 var studioRedraw=null,lbRedraw=null,panoRaster=null,openShop=null;
 safe('bw',function(){
-  // OLD: the key before ReslexCMS 0.4.5 ("rellex_bw"); still written, so
+  // OLD: the key before ReslexCMS 0.5.0 ("rellex_bw"); still written, so
   // copies of the theme installed earlier and the admin side stay in sync.
   var KEY='reslex_bw',OLD='rellex_bw';
   function sync(){

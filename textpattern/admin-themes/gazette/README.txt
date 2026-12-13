@@ -22,7 +22,7 @@ installed. Its own files only restyle Hive:
 There is no dark mode. Instead the header has a "B/W" switch: the black and
 white mode of the site. Both use the same localStorage key (reslex_bw), so
 the choice is shared by the site and the admin side in the same browser. The
-key used before 0.4.5 (rellex_bw) is still read and written, so the choice
+key used before 0.5.0 (rellex_bw) is still read and written, so the choice
 survives the update.
 
 

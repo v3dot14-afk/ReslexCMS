@@ -2,7 +2,7 @@
  * ReslexCMS — Gazette admin theme: black & white mode.
  * Uses the same switch as the Reslex Gazette site (localStorage "reslex_bw"),
  * so the editor and the visitor see the paper in the same colours. The key
- * before ReslexCMS 0.4.5 ("rellex_bw") is read when the new one is not set
+ * before ReslexCMS 0.5.0 ("rellex_bw") is read when the new one is not set
  * and is still written, for copies of the site theme installed earlier.
  * Loaded in the header (not deferred) so the page is painted in the chosen
  * mode at once.

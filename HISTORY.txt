@@ -1,8 +1,12 @@
 ReslexCMS Release Notes
 
-ReslexCMS 0.4.5 (in development)
+ReslexCMS 0.5.0 (2026-12-13), pre-release
 
-Upgrade: the front-end theme is now named correctly - "Reslex" (it was
+Upgrade: replace the files (keep textpattern/config.php, files/, images/,
+themes/) and open the admin side once. Install the new APKs
+(reslexcms-app-0.5.0, reslex-member-0.5.0); the API has not changed.
+
+The front-end theme is now named correctly - "Reslex" (it was
 misspelt "Rellex" / "Реликс" before). New installations get the theme
 "reslex" in /themes/reslex, site name "Реслекс" and slogan "The Reslex
 Gazette". Existing sites keep working as they are: their theme stays
