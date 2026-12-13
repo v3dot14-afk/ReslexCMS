@@ -34,6 +34,19 @@
 Options -ExecCGI
 RemoveHandler .php .phtml .php5 .php7 .php8 .phar .cgi .pl .py
 
+# ReslexCMS: active content uploaded by authors (HTML, SVG, XML, scripts)
+# must not run on the origin of the site, where it could act with the
+# session of a logged-in editor: it is sent in a CSP sandbox and as a
+# download. Needs mod_headers.
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    <FilesMatch "\.(?i:html?|xhtml?|xht|shtml|svgz?|xml|xsl|xslt|js|mjs|swf)$">
+        Header always set Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:"
+        Header always set Content-Disposition "attachment"
+    </FilesMatch>
+</IfModule>
+
 # For .htaccess configuration settings and explanations, please refer to:
 # https://github.com/h5bp/server-configs-apache/blob/main/dist/.htaccess
 # https://httpd.apache.org/docs/

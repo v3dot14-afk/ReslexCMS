@@ -1002,7 +1002,8 @@ function api_op_category_save()
         update_lastmod($type.'_category_created', array('{name}' => $name));
         $message = api_txt($type.'_category_created', array('{name}' => $name));
     } else {
-        $cat = safe_row('name, parent, lft, rgt', 'txp_category', "id = $id AND type = '$qtype'");
+        // The hidden root of the tree cannot be renamed or moved.
+        $cat = safe_row('name, parent, lft, rgt', 'txp_category', "id = $id AND type = '$qtype' AND name != 'root'");
 
         if (!$cat) {
             api_error('not_found', api_txt('api_unknown_category'), '404 Not Found');

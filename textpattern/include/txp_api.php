@@ -49,10 +49,13 @@ include_once txpath.'/lib/txplib_api.php';
 include_once txpath.'/include/txp_api_manage.php';
 
 if ($event == 'api') {
-    global $txp_user, $language, $language_ui;
+    global $txp_user, $language, $language_ui, $api_key;
 
-    if (!$txp_user) {
-        api_error('unauthorized', '', '401 Unauthorized');
+    // Only a request authenticated by api_auth() with an app key: never the
+    // admin login cookie (the API has no CSRF tokens).
+    if (!$txp_user || empty($api_key['id']) || (string) $api_key['user_name'] !== (string) $txp_user) {
+        api_headers();
+        api_error('unauthorized', 'Invalid or expired key.', '401 Unauthorized');
     }
 
     load_lang(empty($language_ui) ? $language : $language_ui, array('support', 'public', 'article', 'image', 'file', 'panorama', 'link', 'category'));
@@ -675,7 +678,7 @@ function api_op_image_upload()
     api_require_post();
     api_require('image.edit.own');
 
-    list($file, $chunked) = api_upload('file');
+    list($file, $chunked) = api_upload('file', image_max_upload_size());
     $meta = array(
         'caption'  => (string) ps('caption'),
         'alt'      => (string) ps('alt'),
@@ -762,7 +765,7 @@ function api_op_file_upload()
     api_require('file.edit.own');
     api_load('file');
 
-    list($file, $chunked) = api_upload('file');
+    list($file, $chunked) = api_upload('file', (int) $file_max_upload_size);
 
     $name = sanitizeForFile($file['name']);
     $path = build_file_path($file_base_path, $name);
@@ -778,6 +781,10 @@ function api_op_file_upload()
 
     if ($name === '' || $size <= 0) {
         $fail('upload', strip_tags(upload_get_errormsg(UPLOAD_ERR_NO_FILE)));
+    }
+
+    if (is_unsafe_filename($name)) {
+        $fail('type', api_txt('file_type_not_allowed', array('{name}' => $name)), '415 Unsupported Media Type');
     }
 
     if ($file_max_upload_size < $size) {
@@ -896,7 +903,7 @@ function api_op_panorama_upload()
         api_error('schema', api_txt('panorama_table_missing'), '503 Service Unavailable');
     }
 
-    list($file, $chunked) = api_upload('file');
+    list($file, $chunked) = api_upload('file', (int) get_pref('panorama_max_upload_size', 0) ?: (int) get_pref('file_max_upload_size'));
     $meta = array(
         'title'    => Guard::line(ps('title'), 255),
         'caption'  => (string) ps('caption'),

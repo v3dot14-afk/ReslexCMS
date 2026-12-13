@@ -333,11 +333,17 @@ function api_chunk_size()
  * intermediate chunk is stored and answered with {ok, chunk}. Returns the
  * complete file as an upload array plus whether it came in chunks.
  *
+ * The declared total size is checked against $limit before anything is
+ * stored, so a client cannot fill the temporary directory with chunks of a
+ * file that would be rejected anyway. Parts left by abandoned uploads are
+ * removed after a day.
+ *
  * @param  string $field Form field name
+ * @param  int    $limit Largest accepted file in bytes, 0 for no limit
  * @return array  array($file, $chunked)
  */
 
-function api_upload($field = 'file')
+function api_upload($field = 'file', $limit = 0)
 {
     global $txp_user;
 
@@ -362,13 +368,36 @@ function api_upload($field = 'file')
     }
 
     list(, $begin, $end, $total) = $m;
+
+    if ($limit > 0 && (float) $total > $limit) {
+        unlink($file['tmp_name']);
+        api_error('too_large', strip_tags(upload_get_errormsg(UPLOAD_ERR_FORM_SIZE)), '413 Payload Too Large');
+    }
+
+    if ((float) $begin > (float) $end || (float) $end >= (float) $total) {
+        unlink($file['tmp_name']);
+        api_error('chunk', 'Bad Content-Range.', '416 Range Not Satisfiable');
+    }
+
     $part = build_file_path(get_pref('tempdir'), 'app_'.md5($txp_user.':'.$file['name'].':'.$total).'.part');
 
     if ((int) $begin === 0) {
         is_file($part) && unlink($part);
+
+        foreach ((array) glob(build_file_path(get_pref('tempdir'), 'app_*.part')) as $old) {
+            if (is_file($old) && filemtime($old) < time() - 86400) {
+                unlink($old);
+            }
+        }
     } elseif (!is_file($part) || filesize($part) != $begin) {
         is_file($part) && unlink($part);
         api_error('chunk', 'Upload interrupted. Start again.', '409 Conflict');
+    }
+
+    if ((float) $file['size'] !== (float) $end - (float) $begin + 1) {
+        unlink($file['tmp_name']);
+        is_file($part) && unlink($part);
+        api_error('chunk', 'Chunk size mismatch.', '409 Conflict');
     }
 
     if (file_put_contents($part, fopen($file['tmp_name'], 'rb'), FILE_APPEND) === false) {

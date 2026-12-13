@@ -1,5 +1,36 @@
 ReslexCMS Release Notes
 
+ReslexCMS 0.4.3 (2026-12-12), pre-release
+
+Security release after an audit of the code added in 0.3-0.4 (API, app,
+notifications); details in AUDIT.md. Upgrade: replace the files (keep
+textpattern/config.php, files/, images/, themes/), but DO copy the new
+files/.htaccess and images/.htaccess; open the admin side once; install the
+new APK. On nginx add the rules from AUDIT.md to the server configuration.
+
+* Security: the app API accepted the admin login cookie when the event was
+  written with a space or in another case ("event=api%20"), so its
+  operations - which have no form tokens - could run with the session of a
+  logged-in user. The API now accepts nothing but a valid app key.
+* Security: files that the web server may execute (.php, .php5, .phtml,
+  .phar, .cgi, .asp, .jsp, .shtml..., anywhere in the name, also
+  "x.php.txt"; .htaccess, .user.ini, web.config) can no longer be uploaded
+  or given by renaming, in the admin side and in the API. Before, a staff
+  writer could run PHP on servers that ignore files/.htaccess (nginx).
+* Security: files/.htaccess sends HTML, SVG, XML and JavaScript files in a
+  CSP sandbox and as downloads (mod_headers), so a script in an uploaded
+  file cannot act in the admin side; SVG images are sandboxed as well.
+* Security: admin login is limited to 10 attempts per IP and 5 per user
+  name in 15 minutes (before: only a 3 second delay).
+* Security: Android app: the API key is excluded from cloud backups and
+  device transfers (allowBackup off, data extraction rules).
+* Security: chunked uploads check the declared size against the limit
+  before storing anything, validate Content-Range and the chunk size and
+  remove abandoned parts after a day.
+* Security: Android app: the map attribution from the site is reduced to
+  text and http(s) links before Leaflet inserts it as HTML.
+* Fixed: API category_save could rename or move the hidden root category.
+
 ReslexCMS 0.4.2 (2026-12-12), pre-release
 
 Android app only; the site part is unchanged (version bump). Links and

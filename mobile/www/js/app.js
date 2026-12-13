@@ -15,7 +15,7 @@
 (function () {
     'use strict';
 
-    var VERSION = '0.4.2';
+    var VERSION = '0.4.3';
     var Cap = window.Capacitor;
     var native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
     var Plugins = (Cap && Cap.Plugins) || {};
@@ -1497,6 +1497,36 @@
         return !!window.L;
     }
 
+    // The map attribution comes from the site as HTML and Leaflet inserts it
+    // as HTML: keep only text and http(s) links, so a site cannot run script
+    // in the app (where the API key lives).
+    function safeAttribution(html) {
+        var doc = new window.DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html'),
+            out = '';
+
+        var esc = function (v) {
+            return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        };
+
+        var walk = function (node) {
+            Array.prototype.forEach.call(node.childNodes, function (c) {
+                if (c.nodeType === 3) {
+                    out += esc(c.nodeValue);
+                } else if (c.nodeType === 1 && c.nodeName === 'A' && /^https?:\/\//i.test(c.getAttribute('href') || '')) {
+                    out += '<a href="' + esc(c.getAttribute('href')) + '" target="_blank" rel="noopener noreferrer">';
+                    walk(c);
+                    out += '</a>';
+                } else if (c.nodeType === 1 && !/^(SCRIPT|STYLE|TEMPLATE|IFRAME|OBJECT|EMBED)$/.test(c.nodeName)) {
+                    walk(c);
+                }
+            });
+        };
+
+        walk(doc.body.firstChild || doc.body);
+
+        return out || '&copy; OpenStreetMap';
+    }
+
     function newMap(box) {
         var L = window.L,
             m = state.me.map || {};
@@ -1507,7 +1537,7 @@
 
         L.tileLayer(m.tiles || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
-            attribution: m.attribution || '&copy; OpenStreetMap'
+            attribution: safeAttribution(m.attribution || '&copy; OpenStreetMap')
         }).addTo(map);
         map.attributionControl.setPrefix(false);
 

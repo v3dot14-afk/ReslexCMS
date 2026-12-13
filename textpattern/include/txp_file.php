@@ -997,6 +997,9 @@ function file_insert()
             $messages[] = array(gTxt('file_upload_failed', array('{list}' => $newname)) . " - " . upload_get_errormsg($error ? $error : UPLOAD_ERR_PARTIAL), E_ERROR);
         } elseif ($file_max_upload_size < $size) {
             $messages[] = array(gTxt('file_upload_failed', array('{list}' => $newname)) . " - " . upload_get_errormsg(UPLOAD_ERR_FORM_SIZE), E_ERROR);
+        } elseif (is_unsafe_filename($newname)) {
+            $messages[] = array(gTxt('file_type_not_allowed', array('{name}' => txpspecialchars($newname))), E_ERROR);
+            is_file($tmp_name) && unlink($tmp_name);
         } elseif (!is_file($newpath) && !safe_count('txp_file', "filename = '" . doSlash($newname) . "'")) {
             $hash = isset($titles[$i]) ? $i : md5($name);
             $title = isset($titles[$hash]) ? $titles[$hash] : '';
@@ -1227,6 +1230,12 @@ function file_save()
     $new_path = build_file_path($file_base_path, $filename);
 
     if ($old_filename != false && strcmp($old_filename, $filename) != 0) {
+        if (is_unsafe_filename($filename)) {
+            file_list(array(gTxt('file_type_not_allowed', array('{name}' => txpspecialchars($filename))), E_ERROR));
+
+            return;
+        }
+
         if (file_exists($new_path) || (is_file($old_path) && shift_uploaded_file($old_path, $new_path) === false)) {
             file_list(array(gTxt('file_cannot_rename', array('{name}' => $filename)), E_ERROR));
 

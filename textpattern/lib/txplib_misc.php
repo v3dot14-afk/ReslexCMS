@@ -2012,11 +2012,45 @@ function sanitizeForUrl($text, $strip = '/[^\p{L}\p{N}\-_\s\/\\\\]/u')
 }
 
 /**
+ * Whether a file name could be run by the web server (PHP, CGI, SSI…) or
+ * change its configuration (.htaccess, .user.ini, web.config).
+ *
+ * Uploaded files must not get such a name: the files directory is blocked
+ * for scripts only by its .htaccess, which nginx and others ignore.
+ *
+ * @param   string $name File name
+ * @return  bool
+ * @package File
+ * @since   ReslexCMS 0.4.3
+ */
+
+function is_unsafe_filename($name)
+{
+    $name = strtolower(trim((string) $name));
+
+    if ($name === '' || $name[0] === '.' || in_array($name, array('web.config', 'user.ini', 'htaccess', 'htpasswd'), true)) {
+        return true;
+    }
+
+    // Every extension counts: Apache with AddHandler runs "x.php.jpg" too.
+    $parts = explode('.', $name);
+    array_shift($parts);
+
+    foreach ($parts as $ext) {
+        if (preg_match('/^(php\d*|phtml|pht|phar|phps|pgif|cgi|fcgi|asp|aspx|ascx|ashx|asmx|cer|jsp|jspx|shtml|shtm|stm|htaccess|htpasswd)$/', $ext)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
  * Sanitises a string for use in a filename.
  *
  * @param   string $text The string
  * @return  string
- * @package File
+ * @package Filter
  */
 
 function sanitizeForFile($text)

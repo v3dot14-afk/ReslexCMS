@@ -27,7 +27,7 @@
  * Collection of client-side tools.
  */
 
-textpattern.version = '0.4.2';
+textpattern.version = '0.4.3';
 
 /**
  * Ascertain the page direction (LTR or RTL) as a variable.

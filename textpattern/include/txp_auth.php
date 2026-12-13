@@ -48,7 +48,9 @@ function doAuth()
     $txp_user = null;
 
     // The mobile app API authenticates by key only, never by the login cookie.
-    if (gps('event') === 'api') {
+    // Compared the way index.php reads the event (trimmed, any case), so
+    // that "event=api%20" cannot reach the API with the cookie session.
+    if (strtolower(trim((string) gps('event'))) === 'api') {
         include_once txpath.'/lib/txplib_api.php';
         api_auth();
         ob_start();
@@ -370,10 +372,15 @@ function doTxpValidate()
             $message = array(gTxt('bad_cookie'), E_ERROR);
         }
     } elseif ($p_userid && $p_password) {
-        // Incoming login vars.
-        $name = txp_validate($p_userid, $p_password);
+        // Incoming login vars. Brute force: 10 attempts per IP and 5 per
+        // user name in 15 minutes (the same limits as the app login).
+        $throttled = \Textpattern\Support\Schema::ready()
+            && (!\Textpattern\Support\Guard::throttle('admin_login_ip', remote_addr(), 10, 900)
+            || !\Textpattern\Support\Guard::throttle('admin_login_user', $p_userid, 5, 900));
+        $name = $throttled ? false : txp_validate($p_userid, $p_password);
 
         if ($name !== false) {
+            \Textpattern\Support\Guard::forget('admin_login_user', $p_userid);
             $c_hash = txp_login_token();
             $nonce = md5($name . pack('H*', $c_hash));
 
@@ -434,6 +441,10 @@ function doTxpValidate()
             }
 
             return '';
+        } elseif ($throttled) {
+            sleep(3);
+            txp_status_header('429 Too Many Requests');
+            $message = array(gTxt('login_too_many'), E_ERROR);
         } else {
             sleep(3);
             txp_status_header('401 Could not log in with that username/password');
