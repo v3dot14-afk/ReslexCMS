@@ -3148,9 +3148,9 @@ Page <txp:pages /> of <txp:pages total />
 
 *одиночный / single*
 
-**RU.** Данные вошедшего участника (форк). `type`: `name`, `email`, `phone`, `created`, `last_login`, `tickets`, `open_tickets`.
+**RU.** Данные вошедшего участника (форк). `type`: `name`, `first_name` (первое слово имени), `initials` (до двух букв), `email`, `phone`, `created`, `last_login`, `tickets`, `open_tickets`.
 
-**EN.** Data of the logged-in member (fork). `type`: `name`, `email`, `phone`, `created`, `last_login`, `tickets`, `open_tickets`.
+**EN.** Data of the logged-in member (fork). `type`: `name`, `first_name` (first word of the name), `initials` (up to two letters), `email`, `phone`, `created`, `last_login`, `tickets`, `open_tickets`.
 
 | Атрибут / Attribute | По умолчанию / Default | Описание | Description |
 |---|---|---|---|

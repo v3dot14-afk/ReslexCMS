@@ -483,6 +483,18 @@ class Support
             case 'email':
             case 'phone':
                 return self::e($member[$type]);
+            case 'first_name':
+                $words = self::nameWords($member['name']);
+
+                return self::e($words ? $words[0] : $member['name']);
+            case 'initials':
+                $out = '';
+
+                foreach (array_slice(self::nameWords($member['name']), 0, 2) as $word) {
+                    preg_match('/^\X/u', $word, $m) and $out .= $m[0];
+                }
+
+                return self::e(function_exists('mb_strtoupper') ? mb_strtoupper($out, 'UTF-8') : $out);
             case 'created':
                 return self::date($member['uCreated']);
             case 'last_login':
@@ -496,6 +508,26 @@ class Support
         trigger_error(gTxt('invalid_attribute_value', array('{name}' => 'type')), E_USER_NOTICE);
 
         return '';
+    }
+
+    /**
+     * Splits a member name into words (letters and digits only at the edges,
+     * so quotes and punctuation do not become initials).
+     *
+     * @param  string $name
+     * @return array
+     */
+
+    protected static function nameWords($name)
+    {
+        $words = array();
+
+        foreach (preg_split('/\s+/u', trim((string) $name)) ?: array() as $word) {
+            $word = preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $word);
+            $word === '' or $words[] = $word;
+        }
+
+        return $words;
     }
 
     /**

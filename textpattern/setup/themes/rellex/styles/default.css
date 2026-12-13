@@ -558,6 +558,10 @@ footer{background:var(--paper);color:var(--ink2);border-top:3px solid var(--ink)
 .rx-vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .nav-acc{display:none;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;font-weight:700;color:var(--ink);text-decoration:none;border:1px solid var(--line2);min-height:40px;padding:0 10px;align-items:center;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav-acc:hover,.nav-acc.act{border-color:var(--red2);color:var(--red2)}
+.nav-acc.is-member{gap:7px;padding:0 10px 0 6px;letter-spacing:0;text-transform:none}
+.nav-acc-ava{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--paper,#fff);font-size:10px;letter-spacing:.5px;line-height:1;text-transform:uppercase}
+.nav-acc:hover .nav-acc-ava,.nav-acc.act .nav-acc-ava{background:var(--red2)}
+.nav-acc-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:1.2}
 .nav-link.act{color:var(--red2);border-bottom-color:var(--red)}
 @media (min-width:901px){.nav-acc{display:inline-flex}}
 @media (min-width:901px) and (max-width:1299px){.nav-right .status{display:none}.nav-link{padding:6px 8px}}
