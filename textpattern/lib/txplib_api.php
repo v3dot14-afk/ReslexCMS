@@ -278,6 +278,8 @@ function api_me()
             'chat'             => $support && has_privs('chat'),
             'tickets'          => $support && has_privs('ticket'),
             'members'          => $support && has_privs('member'),
+            'wiki'             => $support && has_privs('wiki'),
+            'wiki_delete'      => $support && has_privs('wiki.delete'),
         ),
     );
 }

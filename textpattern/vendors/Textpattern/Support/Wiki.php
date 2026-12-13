@@ -126,6 +126,107 @@ class Wiki
     }
 
     /**
+     * Saves a page: checks the fields, makes the slug unique and renders
+     * the Markdown.
+     *
+     * @param  array  $page  id (0 for a new page), parent_id, title, slug, body, ordinal, status
+     * @param  string $user  Author of a new page
+     * @param  string $error Error string name
+     * @return array|null    The page as saved (with the final slug and id)
+     * @since  ReslexCMS 0.4.4
+     */
+
+    public static function save($page, $user, &$error = '')
+    {
+        $page += array('id' => 0, 'parent_id' => 0, 'title' => '', 'slug' => '', 'body' => '', 'ordinal' => 0, 'status' => self::PUBLISHED);
+
+        $id = (int) $page['id'];
+        $parent = (int) $page['parent_id'];
+        $title = Guard::line($page['title'], 255);
+        $body = Guard::text($page['body'], self::MAX_BODY);
+        $status = (int) $page['status'] === self::DRAFT ? self::DRAFT : self::PUBLISHED;
+        $ordinal = max(-99999, min(99999, (int) $page['ordinal']));
+
+        if ($id && !safe_count('txp_wiki_page', "id = $id")) {
+            $error = 'wiki_page_missing';
+
+            return null;
+        }
+
+        if ($title === '') {
+            $error = 'wiki_title_required';
+
+            return null;
+        }
+
+        // The parent must exist and must not be this page or one below it.
+        if ($parent && (!safe_count('txp_wiki_page', "id = $parent") || ($id && in_array($parent, self::subtree($id), true)))) {
+            $error = 'wiki_parent_invalid';
+
+            return null;
+        }
+
+        $slug = self::slug(Guard::line($page['slug'], self::MAX_SLUG) !== '' ? $page['slug'] : $title);
+        $slug === '' and $slug = 'page';
+        $slug = self::uniqueSlug($slug, $id);
+
+        $set = "
+            parent_id = $parent,
+            title = '".doSlash($title)."',
+            slug = '".doSlash($slug)."',
+            body = '".doSlash($body)."',
+            body_html = '".doSlash(self::render($body))."',
+            ordinal = $ordinal,
+            status = $status,
+            modified = NOW()";
+
+        if ($id) {
+            $ok = safe_update('txp_wiki_page', $set, "id = $id");
+        } else {
+            $ok = $id = (int) safe_insert('txp_wiki_page', $set.", author = '".doSlash($user)."', created = NOW()");
+        }
+
+        if (!$ok) {
+            $error = 'wiki_save_failed';
+
+            return null;
+        }
+
+        return array(
+            'id'        => $id,
+            'parent_id' => $parent,
+            'title'     => $title,
+            'slug'      => $slug,
+            'body'      => $body,
+            'ordinal'   => $ordinal,
+            'status'    => $status,
+        );
+    }
+
+    /**
+     * Deletes a page; the pages below it move up one level.
+     *
+     * @param  int         $id
+     * @return string|null Title of the deleted page, NULL when there is none
+     * @since  ReslexCMS 0.4.4
+     */
+
+    public static function delete($id)
+    {
+        $id = (int) $id;
+        $row = safe_row('parent_id, title', 'txp_wiki_page', "id = $id");
+
+        if (!$row) {
+            return null;
+        }
+
+        safe_update('txp_wiki_page', 'parent_id = '.intval($row['parent_id']), "parent_id = $id");
+        safe_delete('txp_wiki_page', "id = $id");
+
+        return $row['title'];
+    }
+
+    /**
      * Renders the Markdown of a page to the HTML stored with it.
      *
      * [[Title]] and [[target|label]] become [label](wiki:target) links;

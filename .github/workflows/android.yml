@@ -1,8 +1,10 @@
-# Builds the Android app (mobile/) and attaches the APK to the release.
+# Builds the Android apps and attaches the APKs to the release:
+#   mobile/        ReslexCMS, the editor app    reslexcms-app-<version>.apk
+#   mobile-member/ Reslex кабинет, for members  reslex-member-<version>.apk
 #
 # Runs when a release is published, by hand for a tag or branch, and on
-# pushes and pull requests that change mobile/ (then the APK is kept only as
-# a workflow artifact).
+# pushes and pull requests that change an app (then the APKs are kept only
+# as workflow artifacts).
 #
 # Signing: with the repository secrets RESLEX_KEYSTORE_BASE64 (a base64
 # encoded keystore), RESLEX_KEYSTORE_PASSWORD, RESLEX_KEY_ALIAS and,
@@ -23,22 +25,34 @@ on:
         required: true
   push:
     branches-ignore: [main]
-    paths: ['mobile/**', '.github/workflows/android.yml']
+    paths: ['mobile/**', 'mobile-member/**', '.github/workflows/android.yml']
   pull_request:
-    paths: ['mobile/**', '.github/workflows/android.yml']
+    paths: ['mobile/**', 'mobile-member/**', '.github/workflows/android.yml']
 
 permissions:
   contents: write
 
 jobs:
   apk:
+    name: apk (${{ matrix.dir }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: mobile
+            apk: reslexcms-app
+            sums: SHA256SUMS-app
+          - dir: mobile-member
+            apk: reslex-member
+            sums: SHA256SUMS-member
     env:
       REF: ${{ github.event.release.tag_name || inputs.ref || github.ref }}
       GH_TOKEN: ${{ github.token }}
+      APP_DIR: ${{ matrix.dir }}
     defaults:
       run:
-        working-directory: mobile
+        working-directory: ${{ matrix.dir }}
     steps:
       - name: Check out
         uses: actions/checkout@v5
@@ -49,7 +63,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: mobile/package-lock.json
+          cache-dependency-path: ${{ matrix.dir }}/package-lock.json
 
       - uses: actions/setup-java@v5
         with:
@@ -63,7 +77,7 @@ jobs:
           tag="${REF#refs/tags/}"
           version="${tag#v}"
           node -e "process.exit(require('./package.json').version === '${version}' ? 0 : 1)" \
-            || { echo "mobile/package.json does not say ${version}"; exit 1; }
+            || { echo "${APP_DIR}/package.json does not say ${version}"; exit 1; }
           grep -q "versionName \"${version}\"" android/app/build.gradle \
             || { echo "android/app/build.gradle does not say ${version}"; exit 1; }
           grep -q "var VERSION = '${version}';" www/js/app.js \
@@ -89,7 +103,7 @@ jobs:
           fi
 
       - name: Build
-        working-directory: mobile/android
+        working-directory: ${{ matrix.dir }}/android
         env:
           RESLEX_KEYSTORE_PASSWORD: ${{ secrets.RESLEX_KEYSTORE_PASSWORD }}
           RESLEX_KEY_ALIAS: ${{ secrets.RESLEX_KEY_ALIAS }}
@@ -107,12 +121,12 @@ jobs:
           version=$(node -p "require('./package.json').version")
           mkdir -p ../dist
           src=$(ls android/app/build/outputs/apk/${BUILD}/*.apk | head -n 1)
-          name="reslexcms-app-${version}.apk"
-          [ "${BUILD}" = debug ] && name="reslexcms-app-${version}-debug.apk"
+          name="${{ matrix.apk }}-${version}.apk"
+          [ "${BUILD}" = debug ] && name="${{ matrix.apk }}-${version}-debug.apk"
           cp "${src}" "../dist/${name}"
           cd ../dist
-          sha256sum *.apk > SHA256SUMS-app
-          cat SHA256SUMS-app
+          sha256sum *.apk > ${{ matrix.sums }}
+          cat ${{ matrix.sums }}
           ls -l
 
       # The artifact is a convenience for branch builds: a full artifact
@@ -120,7 +134,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         continue-on-error: true
         with:
-          name: reslexcms-app
+          name: ${{ matrix.apk }}
           path: dist/*
           if-no-files-found: error
 

@@ -237,64 +237,35 @@ function wiki_save()
 {
     global $txp_user;
 
-    $id = (int) ps('id');
-    $title = Guard::line(ps('title'), 255);
-    $body = Guard::text(ps('body'), Wiki::MAX_BODY);
-    $status = (int) ps('status') === Wiki::DRAFT ? Wiki::DRAFT : Wiki::PUBLISHED;
-    $parent = (int) ps('parent_id');
-    $ordinal = max(-99999, min(99999, (int) ps('ordinal')));
-
     $page = array(
-        'id'        => $id,
-        'parent_id' => $parent,
-        'title'     => $title,
-        'slug'      => Guard::line(ps('slug'), Wiki::MAX_SLUG),
-        'body'      => $body,
-        'ordinal'   => $ordinal,
-        'status'    => $status,
+        'id'        => (int) ps('id'),
+        'parent_id' => (int) ps('parent_id'),
+        'title'     => ps('title'),
+        'slug'      => ps('slug'),
+        'body'      => ps('body'),
+        'ordinal'   => ps('ordinal'),
+        'status'    => ps('status'),
     );
 
-    if ($id && !safe_count('txp_wiki_page', "id = $id")) {
-        return wiki_list(array(gTxt('wiki_page_missing'), E_ERROR));
+    $error = '';
+    $saved = Wiki::save($page, $txp_user, $error);
+
+    if (!$saved) {
+        if ($error === 'wiki_page_missing') {
+            return wiki_list(array(gTxt($error), E_ERROR));
+        }
+
+        $page['title'] = Guard::line($page['title'], 255);
+        $page['slug'] = Guard::line($page['slug'], Wiki::MAX_SLUG);
+        $page['body'] = Guard::text($page['body'], Wiki::MAX_BODY);
+        $page['ordinal'] = (int) $page['ordinal'];
+        $page['status'] = (int) $page['status'] === Wiki::DRAFT ? Wiki::DRAFT : Wiki::PUBLISHED;
+
+        return wiki_edit(array(gTxt($error), E_ERROR), $page);
     }
 
-    if ($title === '') {
-        return wiki_edit(array(gTxt('wiki_title_required'), E_ERROR), $page);
-    }
-
-    // The parent must exist and must not be this page or one below it.
-    if ($parent && (!safe_count('txp_wiki_page', "id = $parent") || ($id && in_array($parent, Wiki::subtree($id), true)))) {
-        return wiki_edit(array(gTxt('wiki_parent_invalid'), E_ERROR), $page);
-    }
-
-    $slug = Wiki::slug($page['slug'] !== '' ? $page['slug'] : $title);
-    $slug === '' and $slug = 'page';
-    $slug = Wiki::uniqueSlug($slug, $id);
-    $page['slug'] = $slug;
-
-    $set = "
-        parent_id = $parent,
-        title = '".doSlash($title)."',
-        slug = '".doSlash($slug)."',
-        body = '".doSlash($body)."',
-        body_html = '".doSlash(Wiki::render($body))."',
-        ordinal = $ordinal,
-        status = $status,
-        modified = NOW()";
-
-    if ($id) {
-        $ok = safe_update('txp_wiki_page', $set, "id = $id");
-    } else {
-        $ok = $id = (int) safe_insert('txp_wiki_page', $set.", author = '".doSlash($txp_user)."', created = NOW()");
-    }
-
-    if (!$ok) {
-        return wiki_edit(array(gTxt('wiki_save_failed'), E_ERROR), $page);
-    }
-
-    $page['id'] = $id;
-    $_GET['id'] = $id;
-    wiki_edit(gTxt('wiki_saved', array('{name}' => $title)), $page);
+    $_GET['id'] = $saved['id'];
+    wiki_edit(gTxt('wiki_saved', array('{name}' => $saved['title'])), $saved);
 }
 
 /**
@@ -305,14 +276,11 @@ function wiki_delete()
 {
     require_privs('wiki.delete');
 
-    $id = (int) ps('id');
-    $row = safe_row('parent_id, title', 'txp_wiki_page', "id = $id");
+    $title = Wiki::delete((int) ps('id'));
 
-    if (!$row) {
+    if ($title === null) {
         return wiki_list(array(gTxt('wiki_page_missing'), E_ERROR));
     }
 
-    safe_update('txp_wiki_page', 'parent_id = '.intval($row['parent_id']), "parent_id = $id");
-    safe_delete('txp_wiki_page', "id = $id");
-    wiki_list(gTxt('wiki_deleted', array('{name}' => $row['title'])));
+    wiki_list(gTxt('wiki_deleted', array('{name}' => $title)));
 }

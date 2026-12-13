@@ -3,8 +3,12 @@
 JSON API, через которое работает Android-приложение ReslexCMS (`mobile/`).
 Им же могут пользоваться свои скрипты и интеграции. API появилось в
 ReslexCMS 0.3.0; в 0.4.0 добавлены управление медиа, ссылками и
-категориями, место съёмки и общий онлайн-статус. Протокол XML-RPC (`rpc/`)
-остаётся без изменений.
+категориями, место съёмки и общий онлайн-статус, в 0.4.4 — wiki. Протокол
+XML-RPC (`rpc/`) остаётся без изменений.
+
+Приложение для участников «Reslex кабинет» (`mobile-member/`) работает
+через отдельное API личного кабинета на публичной стороне сайта — см.
+[API личного кабинета](#api-личного-кабинета-участники) в конце.
 
 ## Адрес и формат
 
@@ -100,6 +104,8 @@ POST op=login   user=<логин>  pass=<пароль>  device=<название
 | `chat`             | онлайн-чат                                | 1–3         |
 | `tickets`          | заявки                                    | 1–3         |
 | `members`          | участники (подтверждение)                 | 1–2         |
+| `wiki`             | wiki для участников (0.4.4)               | 1–3         |
+| `wiki_delete`      | удаление страниц wiki (0.4.4)             | 1–2         |
 
 Роли: 1 — издатель, 2 — управляющий, 3 — редактор, 4 — штатный автор,
 5 — внештатный автор, 6 — дизайнер.
@@ -292,6 +298,27 @@ POST op=login   user=<логин>  pass=<пароль>  device=<название
 Статусы: 0 — e-mail не подтверждён, 1 — активен, 2 — ожидает одобрения,
 3 — заблокирован. При подтверждении (2 → 1) участник получает письмо.
 
+### Wiki (0.4.4)
+
+| операция       | метод | параметры | ответ |
+|----------------|-------|-----------|-------|
+| `wiki_pages`   | GET   | —         | `enabled` (показывается ли wiki участникам), `delete` (право удаления), `statuses[]`, `items[]` в порядке дерева: `id`, `parent`, `title`, `slug`, `depth`, `ordinal`, `status`, `status_label`, `hidden`, `author`, `modified`, `url` |
+| `wiki_page`    | GET   | `id` (или `parent` для новой подстраницы) | `page` (с `body` — Markdown), `parents[]` (`value`, `label`, `depth`; 0 — верхний уровень, сама страница и её потомки исключены), `statuses[]`, `delete`, `max_body` |
+| `wiki_save`    | POST  | `id` (пустое — новая), `title`, `slug`, `parent_id`, `ordinal`, `status`, `body` | `message`, `page` |
+| `wiki_delete`  | POST  | `id`      | `message` |
+| `wiki_preview` | POST  | `body`    | `html`, `toc[]` (`level`, `id`, `text`) |
+
+- Статусы: 1 — черновик, 2 — опубликована. `hidden` — страница
+  опубликована, но участники её не видят, потому что выше по дереву есть
+  черновик.
+- `slug` строится из заголовка, если его не передать; он уникален.
+  Нельзя сделать страницу потомком самой себя.
+- При удалении подстраницы поднимаются на уровень выше (к родителю
+  удалённой страницы).
+- `wiki_preview` отдаёт HTML так, как его увидит участник: ссылки
+  `[[…]]` ведут на страницы кабинета, ссылки на несуществующие страницы —
+  `<span class="wiki-missing">`.
+
 ## Пример
 
 ```sh
@@ -301,4 +328,77 @@ key=$(curl -s -d user=admin -d pass=… -d device=curl "$site?event=api&op=login
 curl -s -H "X-Reslex-Key: $key" "$site?event=api&op=tickets&view=waiting" | jq '.items[].subject'
 curl -s -H "X-Reslex-Key: $key" -F file=@photo.jpg -F alt="Фасад" "$site?event=api&op=image_upload"
 curl -s -H "X-Reslex-Key: $key" -X POST "$site?event=api&op=logout"
+```
+
+## API личного кабинета (участники)
+
+С 0.4.4 у сайта есть второе JSON API — для приложения «Reslex кабинет».
+Оно работает на публичной стороне от имени **участника** (зарегистрированного
+читателя), а не сотрудника:
+
+```
+https://example.com/?reslex_support=app&op=<операция>
+```
+
+- Формат ответов и ошибок тот же, что выше; у ошибок проверки есть ещё
+  `fields` — `{поле: текст}`. Время — ISO 8601 UTC, кроме `activity`
+  (UNIX-время).
+- Вход: `login` выдаёт `token` вида `selector:validator`. Его передают в
+  заголовке `X-Reslex-Member`. Cookie кабинета API не принимает, CORS
+  открыт. В базе хранится только SHA-256 токена (`txp_member_session`).
+  Сеанс приложения живёт год, каждое обращение его продлевает. `logout`,
+  смена пароля и удаление учётной записи завершают сеанс.
+- Ограничения попыток те же, что на сайте: вход — 5 за 15 минут на адрес
+  (30 на IP), регистрация — 5 в час на IP, письма — 5 в час, смена пароля —
+  10 в час, заявки — 20 в час, ответы — 30 в час.
+
+### Без входа
+
+| операция   | метод | параметры | ответ |
+|------------|-------|-----------|-------|
+| `info`     | GET   | —         | `app: "ReslexCMS"`, `member_api`, `name`, `url`, `version`, `registration`, `terms_url`, `min_password`, `account_url` |
+| `login`    | POST  | `email`, `password`, `device` | `token` и всё, что отдаёт `me` |
+| `register` | POST  | `name`, `email`, `phone`, `password`, `password_confirm`, `agree` (если на сайте заданы условия), `device` | `outcome` (`verify` — ждём подтверждения e-mail, `pending` — одобрения, `active` — сразу `token` и `me`), `message` |
+| `reset`    | POST  | `email`   | `message` (ссылка на смену пароля уходит письмом, пароль задаётся на сайте) |
+| `resend`   | POST  | `email`   | `message` (повторное письмо подтверждения) |
+
+Ошибки входа: `member_login_failed`, `…_unverified`, `…_pending`,
+`…_blocked` — в `message` текст для участника.
+
+### Участник
+
+| операция       | метод | параметры | ответ |
+|----------------|-------|-----------|-------|
+| `me`           | GET   | —         | `member` (`id`, `name`, `email`, `email_new`, `phone`, `notify`, `created`), `site`, `counts{open, answered}`, `tickets{departments[], statuses[]}`, `attach{enabled, max_size, max_files, types[]}`, `chat{enabled, online}`, `wiki{enabled}` |
+| `profile`      | POST  | `name`, `email`, `phone`, `notify`, `current_password` (нужен при смене e-mail) | `message` и `me` |
+| `password`     | POST  | `current_password`, `password`, `password_confirm` | `message` |
+| `delete`       | POST  | `confirm=1`, `current_password` | `message` |
+| `logout`       | POST  | —         | `{ok}` |
+| `activity`     | GET   | `t`, `c`  | `cursor{t, c}`, `counts{answered}`, `items[]`: `type` (`ticket_reply`, `chat_message`), `id`, `ref` (номер заявки или ID чата), `number`, `subject`, `name`, `text`, `time` |
+| `tickets`      | GET   | `status` (`open`, `closed`, `all`) | `items[]`: `number`, `subject`, `status`, `status_label`, `answered`, `closed`, `department`, `created`, `updated` |
+| `ticket`       | GET   | `number`  | `ticket` с `messages[]`: `id`, `from` (`member`, `staff`, `system`), `name`, `text`, `time`, `files[]` (`id`, `name`, `size`, `image`, `w`, `h`, `url`, `download`) |
+| `ticket_new`   | POST (multipart) | `subject`, `message`, `dept_id`, `attachments[]` | `message`, `ticket` |
+| `ticket_reply` | POST (multipart) | `number`, `message`, `attachments[]` | `message` (ответ в закрытую заявку открывает её снова) |
+| `ticket_close` | POST  | `number`  | `message` |
+| `chat`         | GET   | `chat`, `since` | `enabled`, `allowed`, `online`, `chat` (`id`, `status`, `closed`, `messages[]`: `id`, `from` — `visitor`, `staff`, `system`, `name`, `text`, `time`) или `null` |
+| `chat_send`    | POST  | `message` | как `chat`; начинает чат, если его нет |
+| `chat_close`   | POST  | —         | `message` и как `chat` |
+| `wiki`         | GET   | `q` (поиск, от 2 символов) | `items[]`: `id`, `parent`, `slug`, `title`, `depth`, `modified`; при поиске — `slug`, `title`, `excerpt` |
+| `wiki_page`    | GET   | `slug`    | `page`: `slug`, `title`, `modified`, `html`, `toc[]`, `parents[]`, `children[]`, `prev`, `next`, `url` |
+
+- `activity` устроена как у API сотрудников: первый запрос без курсора
+  отдаёт только курсор. Приходят только ответы сотрудников в заявках
+  участника (без внутренних заметок) и сообщения сотрудников в его чатах.
+- Видны только свои заявки. Вложения — по правилам сайта (`attach`); в `url` и
+  `download` уже есть ключ доступа, поэтому файл открывается без заголовка
+  (например, в `<img>` или во внешнем браузере).
+- `wiki` и `wiki_page` отвечают 404, если wiki выключена. В `html` ссылки
+  между страницами имеют вид `#/wiki/<адрес>`, остальные — абсолютные;
+  приложение всё равно пропускает HTML через свой санитайзер.
+
+```sh
+site=https://example.com/
+tok=$(curl -s -d email=me@example.com -d password=… -d device=curl "$site?reslex_support=app&op=login" | jq -r .token)
+curl -s -H "X-Reslex-Member: $tok" "$site?reslex_support=app&op=tickets&status=open" | jq '.items[].subject'
+curl -s -H "X-Reslex-Member: $tok" -F subject=Вопрос -F message=Текст -F 'attachments[]=@photo.jpg' "$site?reslex_support=app&op=ticket_new"
 ```

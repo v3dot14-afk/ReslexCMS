@@ -15,6 +15,27 @@ ReslexCMS 0.4.4 (in development)
   rights: wiki - Publisher, Managing Editor, Copy Editor, deleting pages -
   Publisher, Managing Editor. New table txp_wiki_page (created
   automatically), new tag <txp:wiki_url page="..." />.
+* New: "Reslex кабинет" (mobile-member/), a separate Android app for
+  members (registered readers): sign in with the account e-mail and
+  password, registration, password reset and the verification e-mail;
+  tickets (list, conversation with attachments, reply, close, new ticket
+  with photos from the gallery or camera and files); support chat; the
+  wiki (tree, search, contents, subpages; read only); profile, password,
+  sign out and account deletion. Notifications about staff replies and chat
+  messages: in the app every 30 seconds, in the background about every
+  15 minutes. Its own package (io.github.reslexcms.member), icon and APK
+  (reslex-member-<version>.apk, SHA256SUMS-member), built by the same
+  workflow.
+* New: member API on the public side (index.php?reslex_support=app, see
+  API.md): JSON, a per-device session token in the X-Reslex-Member header
+  (only its hash is stored; one year, extended on use), CORS open, the
+  same limits on attempts as the site forms. Tickets opened from the app
+  have the source "App".
+* New: Wiki in the editor app (Manage > Wiki): page tree, create and edit
+  in Markdown with a preview, parent, order and status, delete, images from
+  the media library, links to other pages. New API operations wiki_pages,
+  wiki_page, wiki_save, wiki_delete, wiki_preview and caps wiki,
+  wiki_delete.
 * New: <txp:member_info type="first_name" /> and type="initials".
 * Changed: Rellex theme: the account button in the top bar keeps its size
   and shows a monogram and the first name (with an ellipsis when long); the

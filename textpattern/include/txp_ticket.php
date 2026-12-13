@@ -508,7 +508,7 @@ function ticket_view($message = '', $id = 0)
                 : '0', 'dd').
             tag(gTxt('ticket_number'), 'dt').tag('#'.txpspecialchars($ticket['number']), 'dd').
             tag(gTxt('ticket_created_on'), 'dt').tag(gTime($ticket['uCreated']), 'dd').
-            tag(gTxt('ticket_source'), 'dt').tag(gTxt('ticket_source_'.(in_array($ticket['source'], array('web', 'chat', 'staff'), true) ? $ticket['source'] : 'web')), 'dd'),
+            tag(gTxt('ticket_source'), 'dt').tag(gTxt('ticket_source_'.(in_array($ticket['source'], array('web', 'chat', 'staff', 'app'), true) ? $ticket['source'] : 'web')), 'dd'),
             'dl', array('class' => 'support-dl')
         );
 

@@ -192,7 +192,8 @@
         map: '<path d="m1 6 7-3 8 3 7-3v15l-7 3-8-3-7 3z"/><path d="M8 3v15M16 6v15"/>',
         pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
         locate: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',
-        trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>'
+        trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
+        book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>'
     };
 
     function icon(name) {
@@ -590,10 +591,10 @@
         }
 
         var hash = window.location.hash || '#/home';
-        var need = {articles: 'articles', article: 'articles', chats: 'chat', chat: 'chat', tickets: 'tickets', ticket: 'tickets', members: 'members', links: 'links', categories: 'categories'}[hash.split('/')[1]];
+        var need = {articles: 'articles', article: 'articles', chats: 'chat', chat: 'chat', tickets: 'tickets', ticket: 'tickets', members: 'members', links: 'links', categories: 'categories', wiki: 'wiki'}[hash.split('/')[1]];
 
         // Screens the user has no rights for.
-        if (need && !state.me.caps[need] && !(siteTooOld() && (need === 'links' || need === 'categories'))) {
+        if (need && !state.me.caps[need] && !(siteTooOld() && (need === 'links' || need === 'categories')) && !(need === 'wiki' && state.me.caps.wiki === undefined)) {
             return go('#/home');
         }
 
@@ -942,7 +943,8 @@
         );
 
         var manage = h('div.actions',
-            caps.categories || siteTooOld() ? action('tag', t('categories'), '#/categories') : null
+            caps.categories || siteTooOld() ? action('tag', t('categories'), '#/categories') : null,
+            caps.wiki ? action('book', t('wiki'), '#/wiki') : null
         );
 
         var recent = h('ul.list');
@@ -2267,6 +2269,414 @@
         });
 
         if (!cat) {
+            setTimeout(function () {
+                title.focus();
+            }, 50);
+        }
+    }
+
+    /* ---------------------------------------------------------------
+     * Wiki: pages of the knowledge base for members (site 0.4.4+)
+     * ------------------------------------------------------------ */
+
+    // Cleans HTML from the site before it is shown: no scripts, no event
+    // handlers, no javascript: links; relative addresses point to the site.
+    function safeHtml(html, base) {
+        var tpl = document.createElement('template'),
+            bad = {SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, FORM: 1, INPUT: 1, BUTTON: 1, TEXTAREA: 1, SELECT: 1, LINK: 1, META: 1, BASE: 1, FRAME: 1, FRAMESET: 1, SVG: 1, MATH: 1};
+
+        tpl.innerHTML = String(html || '');
+
+        Array.prototype.slice.call(tpl.content.querySelectorAll('*')).forEach(function (el) {
+            if (bad[el.tagName.toUpperCase()]) {
+                el.remove();
+
+                return;
+            }
+
+            Array.prototype.slice.call(el.attributes).forEach(function (a) {
+                var name = a.name.toLowerCase(),
+                    value = a.value.trim();
+
+                if (name.indexOf('on') === 0 || name === 'style' || name === 'srcset' || name === 'formaction') {
+                    el.removeAttribute(a.name);
+                } else if (name === 'href' || name === 'src' || name === 'poster' || name === 'action' || name === 'xlink:href') {
+                    if (value.charAt(0) === '#') {
+                        return;
+                    }
+
+                    try {
+                        var url = new URL(value, base);
+
+                        if (!/^(https?|mailto|tel):$/.test(url.protocol)) {
+                            el.removeAttribute(a.name);
+                        } else {
+                            el.setAttribute(a.name, url.href);
+                        }
+                    } catch (e) {
+                        el.removeAttribute(a.name);
+                    }
+                }
+            });
+        });
+
+        return tpl.content;
+    }
+
+    // Links inside wiki HTML: anchors scroll, everything else opens outside.
+    function wikiLinks(box) {
+        box.addEventListener('click', function (e) {
+            var a = e.target.closest ? e.target.closest('a[href]') : null;
+
+            if (!a || !box.contains(a)) {
+                return;
+            }
+
+            var href = a.getAttribute('href');
+
+            e.preventDefault();
+
+            if (href.charAt(0) === '#') {
+                var target = box.querySelector('[id="' + href.slice(1).replace(/"/g, '') + '"]');
+
+                if (target) {
+                    target.scrollIntoView({behavior: 'smooth', block: 'start'});
+                }
+            } else {
+                openExternal(href);
+            }
+        });
+    }
+
+    function wikiTooOld() {
+        return state.me.caps.wiki === undefined;
+    }
+
+    route(/^#\/wiki$/, function () {
+        if (wikiTooOld()) {
+            return screen({title: t('wiki'), back: true, noTabs: true, content: [h('div.note.note-warning', t('wiki_site_too_old', {version: (state.me.site || {}).version || '?'}))]});
+        }
+
+        var list = h('ul.list.wiki-list', h('li', spinner())),
+            note = h('div.note.note-warning', {hidden: true}, t('wiki_disabled_note'));
+
+        var load = function () {
+            return api('wiki_pages').then(function (r) {
+                list.textContent = '';
+                note.hidden = r.enabled !== false;
+
+                if (!r.items.length) {
+                    list.appendChild(h('li.empty', t('wiki_none')));
+                }
+
+                r.items.forEach(function (p) {
+                    // Only the pages members do not see are marked.
+                    var chip = p.status === 1
+                        ? h('span.chip.wiki-draft', p.status_label)
+                        : p.hidden ? h('span.chip.wiki-hidden', {title: t('wiki_hidden_hint')}, t('wiki_hidden')) : null;
+
+                    list.appendChild(h('li', h('a.row.wiki-row', {href: '#/wiki/edit/' + p.id, style: '--level:' + p.depth},
+                        h('span.row-icon', icon('book')),
+                        h('span.row-main', h('strong', p.title), h('span.row-sub', [p.slug, p.author, fmtDate(p.modified)].filter(Boolean).join(' · '))),
+                        chip
+                    )));
+                });
+            }).catch(function (e) {
+                list.textContent = '';
+                list.appendChild(h('li.empty.error', e.message));
+            });
+        };
+
+        screen({
+            title: t('wiki'),
+            back: true,
+            actions: [h('button.icon-btn', {type: 'button', 'aria-label': t('refresh'), onclick: load}, icon('refresh'))],
+            content: [
+                note,
+                h('p.muted', t('wiki_intro')),
+                list,
+                h('a.fab', {href: '#/wiki/edit/new', 'aria-label': t('wiki_new')}, icon('plus'))
+            ]
+        });
+
+        load();
+    });
+
+    route(/^#\/wiki\/edit\/(new|\d+)(?:\/(\d+))?$/, function (id, parent) {
+        if (wikiTooOld()) {
+            return go('#/wiki');
+        }
+
+        var main = screen({title: id === 'new' ? t('wiki_new') : t('wiki_edit'), back: true, noTabs: true, content: [spinner()]});
+
+        api('wiki_page', {id: id === 'new' ? 0 : id, parent: parent || ''}).then(function (r) {
+            wikiEditor(r);
+        }).catch(function (e) {
+            main.textContent = '';
+            main.appendChild(h('p.empty.error', e.message));
+        });
+    });
+
+    // Photos of the media library: tap one to insert it; or upload a new one.
+    function imagePicker(onPick) {
+        var dialog;
+        var pl = pagedList({
+            cls: 'grid grid-pick',
+            loader: function (page, q) {
+                return api('images', {page: page, q: q});
+            },
+            empty: t('wiki_no_images'),
+            row: function (img) {
+                return h('li.tile', h('button.tile-btn', {type: 'button', onclick: function () {
+                    dialog.close();
+                    onPick(img);
+                }}, h('img', {src: img.thumb, alt: img.alt || img.name, loading: 'lazy', onerror: function (e) {
+                    if (e.target.src !== img.url) {
+                        e.target.src = img.url;
+                    }
+                }}), h('span.tile-label', img.name)));
+            }
+        });
+
+        var uploadBtn = state.me.caps.images ? h('button.btn.btn-block', {type: 'button', onclick: function () {
+            filePicker('image/*', false).then(function (files) {
+                if (!files.length) {
+                    return;
+                }
+
+                var p = progressToast(files[0].name);
+
+                upload('image_upload', files[0], {}, function (loaded) {
+                    p.set(loaded, files[0].size);
+                }).then(function (r) {
+                    p.done(true);
+                    dialog.close();
+                    onPick(r.image);
+                }).catch(function (e) {
+                    p.done(false);
+                    fail(e);
+                });
+            });
+        }}, icon('camera'), t('wiki_upload_photo')) : null;
+
+        dialog = sheet(t('wiki_pick_photo'), [uploadBtn, pl.nodes]);
+    }
+
+    // A page from the list, for a [[wiki link]].
+    function wikiPagePicker(pages, onPick) {
+        var dialog;
+        var list = h('ul.list', pages.filter(function (p) {
+            return p.value;
+        }).map(function (p) {
+            return h('li', h('button.row.wiki-row', {type: 'button', style: '--level:' + Math.max(0, p.depth - 1), onclick: function () {
+                dialog.close();
+                onPick(p);
+            }}, h('span.row-main', h('strong', p.label))));
+        }));
+
+        if (!list.children.length) {
+            list.appendChild(h('li.empty', t('wiki_none')));
+        }
+
+        dialog = sheet(t('wiki_link_page'), [h('p.muted', t('wiki_link_hint')), list]);
+    }
+
+    function wikiEditor(r) {
+        var p = r.page,
+            isNew = !p.id,
+            mode = 'edit';
+
+        var title = h('input', {id: 'w-title', type: 'text', value: p.title, maxlength: 255, required: true});
+        var slug = h('input', {id: 'w-slug', type: 'text', value: p.slug, maxlength: 128, autocapitalize: 'off', spellcheck: 'false', placeholder: t('wiki_slug_auto')});
+        var parent = select('parent_id', r.parents.map(function (o) {
+            return {value: o.value, label: new Array(Math.max(1, o.depth)).join('\u2003') + o.label};
+        }), p.parent_id);
+        var ordinal = h('input', {id: 'w-ordinal', type: 'number', value: String(p.ordinal), inputmode: 'numeric', step: 1});
+        var status = select('status', r.statuses, p.status);
+        var body = h('textarea.editor.editor-md', {id: 'w-body', rows: 14, maxlength: r.max_body || 200000, dir: 'auto'});
+        var preview = h('div.wiki-content.wiki-preview', {hidden: true});
+
+        body.value = p.body;
+        autosize(body);
+        wikiLinks(preview);
+
+        var md = markup('3');
+
+        var tool = function (label, name, fn) {
+            return h('button.tool', {type: 'button', title: name, 'aria-label': name, onclick: fn}, label);
+        };
+
+        var wrap = function (kind) {
+            return function () {
+                wrapSelection(body, md[kind][0], md[kind][1]);
+            };
+        };
+
+        var toolbar = h('div.toolbar',
+            tool(h('b', 'B'), t('md_bold'), wrap('b')),
+            tool(h('i', 'I'), t('md_italic'), wrap('i')),
+            tool('H', t('md_heading'), wrap('h')),
+            tool('❝', t('md_quote'), wrap('q')),
+            tool('•', t('md_list'), wrap('ul')),
+            tool('</>', t('md_code'), function () {
+                var sel = body.value.slice(body.selectionStart, body.selectionEnd);
+
+                if (sel.indexOf('\n') > -1) {
+                    wrapSelection(body, '```\n', '\n```');
+                } else {
+                    wrapSelection(body, '`', '`');
+                }
+            }),
+            tool(icon('external'), t('link'), function () {
+                var url = window.prompt('URL', 'https://');
+
+                if (url && url !== 'https://') {
+                    var s = body.selectionStart,
+                        e = body.selectionEnd;
+
+                    body.setRangeText(md.link(url, body.value.slice(s, e)), s, e, 'end');
+                    body.focus();
+                    body.dispatchEvent(new Event('input', {bubbles: true}));
+                }
+            }),
+            tool(icon('book'), t('wiki_link_page'), function () {
+                wikiPagePicker(r.parents, function (page) {
+                    var s = body.selectionStart,
+                        e = body.selectionEnd,
+                        sel = body.value.slice(s, e).trim();
+
+                    body.setRangeText('[[' + page.label + (sel && sel !== page.label ? '|' + sel : '') + ']]', s, e, 'end');
+                    body.focus();
+                    body.dispatchEvent(new Event('input', {bubbles: true}));
+                });
+            }),
+            tool(icon('image'), t('insert_photo'), function () {
+                imagePicker(function (img) {
+                    insertText(body, md.img(img.url, img.alt || img.caption || ''));
+                });
+            })
+        );
+
+        var showPreview = function () {
+            preview.textContent = '';
+            preview.appendChild(spinner());
+            api('wiki_preview', null, {body: body.value}).then(function (res) {
+                preview.textContent = '';
+
+                if (!res.html.trim()) {
+                    preview.appendChild(h('p.muted', t('wiki_preview_empty')));
+                } else {
+                    preview.appendChild(safeHtml(res.html, state.me.site.url));
+                }
+            }).catch(function (e) {
+                preview.textContent = '';
+                preview.appendChild(h('p.empty.error', e.message));
+            });
+        };
+
+        var modeBtn = function (name, label) {
+            return h('button' + (mode === name ? '.is-active' : ''), {type: 'button', 'data-mode': name, onclick: function () {
+                mode = name;
+                Array.prototype.forEach.call(modes.children, function (b) {
+                    b.classList.toggle('is-active', b.getAttribute('data-mode') === name);
+                });
+                toolbar.hidden = body.hidden = name !== 'edit';
+                preview.hidden = name !== 'preview';
+
+                if (name === 'preview') {
+                    showPreview();
+                } else {
+                    body.focus();
+                }
+            }}, label);
+        };
+
+        var modes = h('div.segmented.segmented-buttons', modeBtn('edit', t('wiki_mode_edit')), modeBtn('preview', t('wiki_mode_preview')));
+
+        var saveBtn = h('button.btn.btn-primary', {type: 'submit', form: 'wiki-form'}, t('save'));
+        var viewBtn = p.url ? h('button.btn.btn-ghost', {type: 'button', onclick: function () {
+            openExternal(p.url);
+        }}, icon('external'), t('open_site')) : null;
+        var delBtn = !isNew && r.delete ? h('button.btn.btn-ghost.btn-danger-text', {type: 'button', 'aria-label': t('delete'), onclick: function () {
+            ask(t('wiki_delete_confirm', {name: p.title})).then(function (yes) {
+                if (!yes) {
+                    return;
+                }
+
+                api('wiki_delete', null, {id: p.id}).then(function (res) {
+                    toast(res.message || t('deleted'), 'success');
+                    state.dirty = false;
+                    window.history.replaceState(null, '', '#/wiki');
+                    render();
+                }).catch(fail);
+            });
+        }}, icon('trash')) : null;
+
+        var form = h('form.form', {id: 'wiki-form', onsubmit: function (e) {
+            e.preventDefault();
+
+            if (!title.value.trim()) {
+                toast(t('wiki_title_required'), 'error');
+                title.focus();
+
+                return;
+            }
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = t('saving');
+
+            api('wiki_save', null, {
+                id: p.id || '',
+                title: title.value,
+                slug: slug.value,
+                parent_id: parent.value,
+                ordinal: ordinal.value || 0,
+                status: status.value,
+                body: body.value
+            }).then(function (res) {
+                toast(res.message || t('saved'), 'success');
+                state.dirty = false;
+
+                if (isNew) {
+                    window.history.replaceState(null, '', '#/wiki/edit/' + res.page.id);
+                }
+
+                wikiEditor(res);
+            }).catch(function (err) {
+                fail(err);
+                saveBtn.disabled = false;
+                saveBtn.textContent = t('save');
+            });
+        }},
+            field(t('title'), title),
+            h('div.field',
+                h('div.field-head', h('label', {for: 'w-body'}, t('wiki_body')), modes),
+                toolbar, body, preview,
+                h('small.muted', t('wiki_body_hint'))
+            ),
+            h('div.grid2', field(t('status'), status), field(t('wiki_ordinal'), ordinal, t('wiki_ordinal_hint'))),
+            field(t('wiki_parent'), parent),
+            field(t('wiki_slug'), slug, t('wiki_slug_hint')),
+            !isNew ? h('a.btn.btn-block.btn-ghost', {href: '#/wiki/edit/new/' + p.id}, icon('plus'), t('wiki_add_child')) : null,
+            !isNew && p.modified ? h('p.muted.center', t('wiki_modified', {date: fmtDate(p.modified, true), name: p.author})) : null
+        );
+
+        screen({
+            title: isNew ? t('wiki_new') : t('wiki_edit'),
+            back: true,
+            noTabs: true,
+            content: [form],
+            footer: h('div.footer-bar', delBtn, viewBtn, saveBtn)
+        });
+
+        form.addEventListener('input', function () {
+            state.dirty = true;
+        });
+        form.addEventListener('change', function () {
+            state.dirty = true;
+        });
+
+        if (isNew) {
             setTimeout(function () {
                 title.focus();
             }, 50);

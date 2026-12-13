@@ -1619,6 +1619,28 @@ class Support
     }
 
     /**
+     * Parses the tags in the HTML of a wiki page; the member account cannot
+     * be nested in a page.
+     *
+     * @param  string $html
+     * @return string
+     * @since  ReslexCMS 0.4.4
+     */
+
+    public static function wikiParse($html)
+    {
+        if (strpos($html, '<txp:') === false) {
+            return $html;
+        }
+
+        self::$inWiki = true;
+        $html = parse($html);
+        self::$inWiki = false;
+
+        return $html;
+    }
+
+    /**
      * Renders a wiki page.
      *
      * @param  array  $page
@@ -1637,11 +1659,7 @@ class Support
             return self::wikiUrl($slug);
         });
 
-        if (strpos($html, '<txp:') !== false) {
-            self::$inWiki = true;
-            $html = parse($html);
-            self::$inWiki = false;
-        }
+        $html = self::wikiParse($html);
 
         // Table of contents for longer pages.
         $toc = Wiki::toc($page['body_html']);

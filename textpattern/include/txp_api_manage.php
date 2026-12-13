@@ -33,7 +33,10 @@
  * @package Admin\API
  */
 
+use Textpattern\Support\Front;
 use Textpattern\Support\Guard;
+use Textpattern\Support\Schema;
+use Textpattern\Support\Wiki;
 use Textpattern\Validator\CategoryConstraint;
 use Textpattern\Validator\Validator;
 
@@ -68,6 +71,11 @@ function api_manage_ops()
         'categories'     => 'api_op_categories',
         'category_save'  => 'api_op_category_save',
         'category_delete' => 'api_op_category_delete',
+        'wiki_pages'     => 'api_op_wiki_pages',
+        'wiki_page'      => 'api_op_wiki_page',
+        'wiki_save'      => 'api_op_wiki_save',
+        'wiki_delete'    => 'api_op_wiki_delete',
+        'wiki_preview'   => 'api_op_wiki_preview',
     );
 }
 
@@ -1098,4 +1106,244 @@ function api_op_category_delete()
     update_lastmod('categories_deleted', array($id));
 
     api_out(array('ok' => true, 'message' => api_txt($type.'_categories_deleted', array('{list}' => $cat['name']))));
+}
+
+/* -------------------------------------------------------------------------
+ * Wiki (ReslexCMS 0.4.4)
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Stops unless the user may edit the wiki and the tables exist.
+ *
+ * @param string $res wiki, wiki.delete
+ */
+
+function api_wiki_require($res = 'wiki')
+{
+    if (!Schema::ready()) {
+        api_error('schema', api_txt('support_tables_missing'), '503 Service Unavailable');
+    }
+
+    api_require($res);
+    include_once txpath.'/lib/txplib_support.php';
+}
+
+/**
+ * The status list of wiki pages for the app.
+ *
+ * @return array
+ */
+
+function api_wiki_statuses()
+{
+    $out = array();
+
+    foreach (Wiki::statuses() as $value => $name) {
+        $out[] = array('value' => (int) $value, 'label' => api_txt($name));
+    }
+
+    return $out;
+}
+
+/**
+ * Public address of a page; '' when members cannot see it.
+ *
+ * @param  string $slug
+ * @param  bool   $visible Published, and all pages above it too
+ * @return string
+ */
+
+function api_wiki_url($slug, $visible)
+{
+    return $visible && Wiki::enabled() ? Front::url(array('view' => 'wiki', 'page' => $slug)) : '';
+}
+
+/**
+ * op=wiki_pages: all pages in tree order, drafts included.
+ */
+
+function api_op_wiki_pages()
+{
+    api_wiki_require();
+
+    $statuses = Wiki::statuses();
+    $staff = support_staff();
+    $hidden = array();
+    $items = array();
+
+    foreach (Wiki::tree(false) as $row) {
+        $depth = (int) $row['depth'];
+        $published = (int) $row['status'] === Wiki::PUBLISHED;
+        // Members see a page only when all the pages above it are published.
+        $hidden[$depth] = !$published || ($depth > 0 && !empty($hidden[$depth - 1]));
+
+        $items[] = array(
+            'id'           => (int) $row['id'],
+            'parent'       => (int) $row['parent_id'],
+            'title'        => $row['title'],
+            'slug'         => $row['slug'],
+            'depth'        => $depth,
+            'ordinal'      => (int) $row['ordinal'],
+            'status'       => $published ? Wiki::PUBLISHED : Wiki::DRAFT,
+            'status_label' => api_txt($statuses[$published ? Wiki::PUBLISHED : Wiki::DRAFT]),
+            'hidden'       => $published && $hidden[$depth],
+            'author'       => isset($staff[$row['author']]) ? $staff[$row['author']] : $row['author'],
+            'modified'     => api_time($row['uModified']),
+            'url'          => api_wiki_url($row['slug'], !$hidden[$depth]),
+        );
+    }
+
+    api_out(array(
+        'ok'       => true,
+        'enabled'  => Wiki::enabled(),
+        'delete'   => has_privs('wiki.delete'),
+        'statuses' => api_wiki_statuses(),
+        'items'    => $items,
+    ));
+}
+
+/**
+ * Converts a page for the app, with the parents it may be moved under.
+ *
+ * @param  array $page id, parent_id, title, slug, body, ordinal, status
+ * @return array
+ */
+
+function api_wiki_export($page)
+{
+    $id = (int) $page['id'];
+    $exclude = $id ? array_flip(Wiki::subtree($id)) : array();
+    $parents = array(array('value' => 0, 'label' => api_txt('wiki_parent_none'), 'depth' => 0));
+    $visible = array(0 => true);
+    $hidden = array();
+
+    foreach (Wiki::tree(false) as $row) {
+        $depth = (int) $row['depth'];
+        $hidden[$depth] = (int) $row['status'] !== Wiki::PUBLISHED || ($depth > 0 && !empty($hidden[$depth - 1]));
+        $visible[(int) $row['id']] = !$hidden[$depth];
+
+        if (!isset($exclude[(int) $row['id']])) {
+            $parents[] = array('value' => (int) $row['id'], 'label' => $row['title'], 'depth' => $depth + 1);
+        }
+    }
+
+    $status = (int) $page['status'] === Wiki::DRAFT ? Wiki::DRAFT : Wiki::PUBLISHED;
+    $parent = (int) $page['parent_id'];
+    $row = $id ? safe_row('author, UNIX_TIMESTAMP(modified) AS uModified', 'txp_wiki_page', "id = $id") : null;
+
+    return array(
+        'page'     => array(
+            'id'        => $id,
+            'parent_id' => $parent,
+            'title'     => (string) $page['title'],
+            'slug'      => (string) $page['slug'],
+            'body'      => (string) $page['body'],
+            'ordinal'   => (int) $page['ordinal'],
+            'status'    => $status,
+            'author'    => $row ? $row['author'] : '',
+            'modified'  => $row ? api_time($row['uModified']) : null,
+            'url'       => $id ? api_wiki_url($page['slug'], !empty($visible[$id])) : '',
+        ),
+        'parents'  => $parents,
+        'statuses' => api_wiki_statuses(),
+        'delete'   => has_privs('wiki.delete'),
+        'max_body' => Wiki::MAX_BODY,
+    );
+}
+
+/**
+ * op=wiki_page: GET id (0 or none for a new page; parent for its parent).
+ */
+
+function api_op_wiki_page()
+{
+    api_wiki_require();
+
+    $id = (int) gps('id');
+
+    if ($id) {
+        $page = safe_row('id, parent_id, title, slug, body, ordinal, status', 'txp_wiki_page', "id = $id");
+
+        if (!$page) {
+            api_error('not_found', api_txt('wiki_page_missing'), '404 Not Found');
+        }
+    } else {
+        $parent = (int) gps('parent');
+        $page = array(
+            'id'        => 0,
+            'parent_id' => $parent && safe_count('txp_wiki_page', "id = $parent") ? $parent : 0,
+            'title'     => '',
+            'slug'      => '',
+            'body'      => '',
+            'ordinal'   => 0,
+            'status'    => Wiki::PUBLISHED,
+        );
+    }
+
+    api_out(array('ok' => true) + api_wiki_export($page));
+}
+
+/**
+ * op=wiki_save: POST id, title, slug, parent_id, ordinal, status, body.
+ */
+
+function api_op_wiki_save()
+{
+    global $txp_user;
+
+    api_require_post();
+    api_wiki_require();
+
+    $error = '';
+    $saved = Wiki::save(array(
+        'id'        => (int) ps('id'),
+        'parent_id' => (int) ps('parent_id'),
+        'title'     => ps('title'),
+        'slug'      => ps('slug'),
+        'body'      => ps('body'),
+        'ordinal'   => ps('ordinal'),
+        'status'    => ps('status'),
+    ), $txp_user, $error);
+
+    if (!$saved) {
+        api_error($error, api_txt($error), $error === 'wiki_page_missing' ? '404 Not Found' : '400 Bad Request');
+    }
+
+    api_out(array('ok' => true, 'message' => api_txt('wiki_saved', array('{name}' => $saved['title']))) + api_wiki_export($saved));
+}
+
+/**
+ * op=wiki_delete: POST id. The pages below move up one level.
+ */
+
+function api_op_wiki_delete()
+{
+    api_require_post();
+    api_wiki_require('wiki.delete');
+
+    $title = Wiki::delete((int) ps('id'));
+
+    if ($title === null) {
+        api_error('not_found', api_txt('wiki_page_missing'), '404 Not Found');
+    }
+
+    api_out(array('ok' => true, 'message' => api_txt('wiki_deleted', array('{name}' => $title))));
+}
+
+/**
+ * op=wiki_preview: POST body. The HTML members would see; links to other
+ * pages point to the site.
+ */
+
+function api_op_wiki_preview()
+{
+    api_require_post();
+    api_wiki_require();
+
+    $html = Wiki::render(Guard::text(ps('body'), Wiki::MAX_BODY));
+    $html = Wiki::links($html, function ($slug) {
+        return Front::url(array('view' => 'wiki', 'page' => $slug));
+    });
+
+    api_out(array('ok' => true, 'html' => $html, 'toc' => Wiki::toc($html)));
 }

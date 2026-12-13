@@ -69,6 +69,13 @@ class Member
     const LINK_TTL = 86400;
 
     /**
+     * Lifetime of a session of the member app, seconds; renewed while the
+     * app is used.
+     */
+
+    const APP_TTL = 31536000;
+
+    /**
      * Current member: FALSE until resolved, NULL for guests.
      *
      * @var array|null|false
@@ -83,6 +90,15 @@ class Member
      */
 
     protected static $sessionId = 0;
+
+    /**
+     * Session token of the member app (X-Reslex-Member header): NULL when
+     * the request uses the cookie.
+     *
+     * @var string|null
+     */
+
+    protected static $token = null;
 
     /**
      * Columns safe to expose (no password, no tokens).
@@ -117,7 +133,45 @@ class Member
 
     public static function hasCookie()
     {
-        return cs(self::COOKIE) !== '';
+        return self::$token === null && cs(self::COOKIE) !== '';
+    }
+
+    /**
+     * Uses the session token of the member app instead of the cookie for
+     * the rest of the request. The cookie is ignored from then on, also
+     * when the token is empty or invalid.
+     *
+     * @param string $token "selector:validator"
+     * @since ReslexCMS 0.4.4
+     */
+
+    public static function useToken($token)
+    {
+        self::$token = is_string($token) ? trim($token) : '';
+        self::$current = false;
+        self::$sessionId = 0;
+    }
+
+    /**
+     * Gets the session token: the app token or the cookie.
+     *
+     * @return string
+     */
+
+    protected static function token()
+    {
+        return self::$token !== null ? self::$token : cs(self::COOKIE);
+    }
+
+    /**
+     * Drops the session cookie, unless the request uses an app token.
+     */
+
+    protected static function dropCookie()
+    {
+        if (self::$token === null) {
+            Guard::cookie(self::COOKIE, '', -1);
+        }
     }
 
     /**
@@ -133,10 +187,10 @@ class Member
         }
 
         self::$current = null;
-        $cookie = cs(self::COOKIE);
+        $cookie = self::token();
 
         if (!preg_match('/^([0-9a-f]{24}):([0-9a-f]{32})$/', $cookie, $m) || !Schema::ready()) {
-            $cookie === '' or Guard::cookie(self::COOKIE, '', -1);
+            $cookie === '' or self::dropCookie();
 
             return null;
         }
@@ -148,7 +202,7 @@ class Member
         );
 
         if (!$session || !hash_equals($session['token_hash'], Guard::hash($m[2]))) {
-            Guard::cookie(self::COOKIE, '', -1);
+            self::dropCookie();
 
             return null;
         }
@@ -157,13 +211,17 @@ class Member
 
         if (!$member) {
             safe_delete('txp_member_session', "id = ".intval($session['id']));
-            Guard::cookie(self::COOKIE, '', -1);
+            self::dropCookie();
 
             return null;
         }
 
         if (time() - (int) $session['seen'] > 300) {
-            safe_update('txp_member_session', "last_seen = NOW()", "id = ".intval($session['id']));
+            // An app session stays valid while the app is used.
+            safe_update('txp_member_session', "last_seen = NOW()".
+                (self::$token !== null ? ", expires = GREATEST(expires, NOW() + INTERVAL ".self::APP_TTL." SECOND)" : ''),
+                "id = ".intval($session['id'])
+            );
         }
 
         self::$sessionId = (int) $session['id'];
@@ -587,12 +645,52 @@ class Member
     }
 
     /**
+     * Starts a session of the member app: the token is returned instead of
+     * being set as a cookie.
+     *
+     * @param  int    $id     Member ID
+     * @param  string $device Device name, shown as the user agent
+     * @return string Token for the X-Reslex-Member header
+     * @since  ReslexCMS 0.4.4
+     */
+
+    public static function startAppSession($id, $device = '')
+    {
+        $selector = Guard::random(12);
+        $validator = Guard::random(16);
+        $ua = 'App: '.Guard::line($device !== '' ? $device : 'Android', 200);
+
+        $sessionId = (int) safe_insert('txp_member_session', "
+            member_id  = ".intval($id).",
+            selector   = '$selector',
+            token_hash = '".Guard::hash($validator)."',
+            created    = NOW(),
+            expires    = NOW() + INTERVAL ".self::APP_TTL." SECOND,
+            last_seen  = NOW(),
+            ip         = '".doSlash(Guard::ip())."',
+            user_agent = '".doSlash($ua)."'"
+        );
+
+        if (!$sessionId) {
+            return '';
+        }
+
+        safe_update('txp_member', "last_login = NOW()", "id = ".intval($id));
+        safe_delete('txp_member_session', "expires < NOW()");
+        self::$token = "$selector:$validator";
+        self::$sessionId = $sessionId;
+        self::$current = self::get($id);
+
+        return self::$token;
+    }
+
+    /**
      * Ends the current session.
      */
 
     public static function endSession()
     {
-        if (preg_match('/^([0-9a-f]{24}):/', cs(self::COOKIE), $m)) {
+        if (preg_match('/^([0-9a-f]{24}):/', self::token(), $m)) {
             safe_delete('txp_member_session', "selector = '".doSlash($m[1])."'");
         }
 

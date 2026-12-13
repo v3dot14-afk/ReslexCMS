@@ -141,6 +141,12 @@ class Front
             self::fileEndpoint();
         }
 
+        // The member app ("Reslex кабинет"): JSON API, see MemberApi.
+        if (gps('reslex_support') === 'app') {
+            MemberApi::handle();
+            exit;
+        }
+
         if (Attachment::postTooLarge()) {
             // PHP dropped the whole form: tell the visitor instead of a CSRF error.
             Guard::privatePage();

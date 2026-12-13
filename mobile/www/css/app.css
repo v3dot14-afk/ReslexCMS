@@ -1934,3 +1934,181 @@ textarea:disabled {
 .layout:has(.fab) .toasts {
     bottom: calc(var(--tabs) + var(--bottom) + 88px);
 }
+
+/* Wiki (0.4.4) ----------------------------------------------------- */
+
+.wiki-row {
+    padding-left: calc(14px + var(--level, 0) * 18px);
+}
+
+.wiki-draft {
+    color: var(--warn);
+    border-color: currentColor;
+}
+
+.wiki-hidden {
+    color: var(--muted);
+    border-style: dashed;
+}
+
+.field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.field-head > label {
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+
+.field-head .segmented {
+    flex: none;
+    margin: 0;
+}
+
+.segmented-buttons button {
+    min-height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.segmented-buttons button.is-active {
+    background: var(--surface);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.editor-md {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    font-size: 14px;
+}
+
+.toolbar[hidden],
+.editor[hidden] {
+    display: none;
+}
+
+.wiki-preview {
+    min-height: 160px;
+    padding: 12px 14px;
+    border: 1px solid var(--line2);
+    background: var(--surface);
+}
+
+.grid-pick {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+}
+
+.sheet .grid-pick {
+    margin-top: 12px;
+}
+
+.btn-danger-text {
+    color: var(--danger);
+    margin-right: auto;
+}
+
+/* Wiki text: the same look in the preview and in the member app. */
+.wiki-content {
+    overflow-wrap: anywhere;
+    font-size: 16px;
+    line-height: 1.55;
+}
+
+.wiki-content > :first-child {
+    margin-top: 0;
+}
+
+.wiki-content h1,
+.wiki-content h2,
+.wiki-content h3,
+.wiki-content h4 {
+    margin: 1.2em 0 0.5em;
+    font-family: var(--serif);
+    line-height: 1.2;
+}
+
+.wiki-content h1 {
+    font-size: 26px;
+}
+
+.wiki-content h2 {
+    font-size: 22px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+}
+
+.wiki-content h3 {
+    font-size: 18px;
+}
+
+.wiki-content img,
+.wiki-content video {
+    max-width: 100%;
+    height: auto;
+}
+
+.wiki-content a {
+    color: var(--accent2);
+}
+
+.wiki-content a.wiki-missing {
+    color: var(--muted);
+    text-decoration: line-through dotted;
+}
+
+.wiki-content blockquote {
+    margin: 1em 0;
+    padding: 4px 0 4px 14px;
+    border-left: 3px solid var(--accent);
+    color: var(--muted);
+}
+
+.wiki-content code {
+    padding: 1px 4px;
+    background: var(--paper2);
+    font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    font-size: 0.9em;
+}
+
+.wiki-content pre {
+    overflow-x: auto;
+    padding: 10px 12px;
+    background: var(--paper2);
+    border: 1px solid var(--line);
+}
+
+.wiki-content pre code {
+    padding: 0;
+    background: none;
+}
+
+.wiki-content table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+.wiki-content th,
+.wiki-content td {
+    padding: 6px 8px;
+    border: 1px solid var(--line2);
+    text-align: left;
+}
+
+.wiki-content hr {
+    border: 0;
+    border-top: 1px solid var(--line2);
+}
