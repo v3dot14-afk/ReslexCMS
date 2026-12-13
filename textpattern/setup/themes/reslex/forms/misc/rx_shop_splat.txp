@@ -9,7 +9,7 @@
           <div class="stage">
             <div class="stage-head"><span><span class="dot">●</span> Обучение · live</span><span class="readout">итерация <span id="spIter">0</span> · loss <span id="spLoss">0,900</span></span></div>
             <div class="stage-grid">
-              <div class="stage-view"><div class="splat-view" id="spStage"><canvas id="spCanvas">Canvas не поддерживается.</canvas><div class="splat-hud">RELLEX.SPLAT · <b>обучается</b> · вращайте пальцем</div></div></div>
+              <div class="stage-view"><div class="splat-view" id="spStage"><canvas id="spCanvas">Canvas не поддерживается.</canvas><div class="splat-hud">RESLEX.SPLAT · <b>обучается</b> · вращайте пальцем</div></div></div>
               <div class="rail">
                 <div class="rail-t">Гиперпараметры</div>
                 <label class="ctl"><span class="ctl-l">Число сплатов<output>1 400</output></span><input type="range" id="spCount" min="200" max="2600" step="100" value="1400"></label>

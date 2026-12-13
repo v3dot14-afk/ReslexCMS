@@ -59,7 +59,7 @@
 /publish/search.php: 5fbd4a8249021a47f6f9e869ab4b35a7de412484247e3ad2
 /publish/taghandlers.php: 95ac12a5d3e676b4997b2f793e7e2f30daf61d0ebaf0eb60
 /publish.php: 08f39bbd809029a0634723f0bbab805633e6fd6d15eb4477
-/support.js: f487a6f75bbe0e3c61051e9c5684fe30c7c3be5664ffffe1
+/support.js: 89f859922ee66a2b0031729c9273258366a5ffda0930100e
 /textpattern.js: 72f1da566399c8e59f1203c95b4c163c24319de50e1254c9
 /tmp/index.php: 773450db22ed43cfcea2ef0d29c8f75a0109197d0d83e17f
 /vendors/Netcarver/Textile/DataBag.php: dac3873b32d536fae065d27d85fe4982f953ab2495ae23ba

@@ -30,7 +30,7 @@ Differences from Textpattern 4.9.3:
 * Support desk: dashboard, site members with a personal account, tickets
   with departments, canned responses and attachments (images and
   documents), live chat, public tags for all of it.
-* Front-end theme "Rellex Gazette" (newspaper style, Russian texts) with
+* Front-end theme "Reslex Gazette" (newspaper style, Russian texts) with
   sample content, installed by default; Four Point Nine remains available.
 
 The full list of changes is in README.md (Russian) and HISTORY.txt.

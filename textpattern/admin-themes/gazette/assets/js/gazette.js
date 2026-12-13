@@ -1,19 +1,24 @@
 /*
  * ReslexCMS — Gazette admin theme: black & white mode.
- * Uses the same switch as the Rellex Gazette site (localStorage "rellex_bw"),
- * so the editor and the visitor see the paper in the same colours.
+ * Uses the same switch as the Reslex Gazette site (localStorage "reslex_bw"),
+ * so the editor and the visitor see the paper in the same colours. The key
+ * before ReslexCMS 0.4.5 ("rellex_bw") is read when the new one is not set
+ * and is still written, for copies of the site theme installed earlier.
  * Loaded in the header (not deferred) so the page is painted in the chosen
  * mode at once.
  */
 (function (root) {
     'use strict';
 
-    var KEY = 'rellex_bw';
+    var KEY = 'reslex_bw',
+        OLD = 'rellex_bw';
 
     function stored()
     {
         try {
-            return window.localStorage.getItem(KEY) === '1';
+            var value = window.localStorage.getItem(KEY);
+
+            return (value === null ? window.localStorage.getItem(OLD) : value) === '1';
         } catch (e) {
             return false;
         }
@@ -43,6 +48,7 @@
 
         try {
             window.localStorage.setItem(KEY, on ? '1' : '0');
+            window.localStorage.setItem(OLD, on ? '1' : '0');
         } catch (err) {
             // Private mode: the switch works for this page only.
         }
@@ -52,7 +58,7 @@
 
     // Another tab (or the site) changed the mode.
     window.addEventListener('storage', function (e) {
-        e.key === KEY && apply(e.newValue === '1');
+        (e.key === KEY || e.key === OLD) && e.newValue !== null && apply(e.newValue === '1');
     });
 
     document.addEventListener('DOMContentLoaded', function () {

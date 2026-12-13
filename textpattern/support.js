@@ -484,7 +484,7 @@
     };
 
     // Elements with data-support-presence show whether the staff is online
-    // (for example the indicator in the header of the Rellex theme):
+    // (for example the indicator in the header of the Reslex theme):
     // classes is-online / is-offline, text from data-online / data-offline.
     function presence(online) {
         Array.prototype.forEach.call(document.querySelectorAll('[data-support-presence]'), function (node) {

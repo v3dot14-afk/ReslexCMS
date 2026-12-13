@@ -1,6 +1,6 @@
-# Rellex Gazette — front-end theme of ReslexCMS
+# Reslex Gazette — front-end theme of ReslexCMS
 
-Newspaper-style theme «Реликс · The Rellex Gazette». It is the default public
+Newspaper-style theme «Реслекс · The Reslex Gazette». It is the default public
 theme of a fresh ReslexCMS installation and comes with initial content
 (articles in `articles/`, sections, categories, links and prefs in `data/`).
 
@@ -26,13 +26,13 @@ for registered members only.
 
 ## Assets
 
-`assets/js/rellex.js` (theme script) and `assets/fonts/` (Marck Script,
+`assets/js/reslex.js` (theme script) and `assets/fonts/` (Marck Script,
 SIL Open Font License 1.1, see `assets/fonts/OFL.txt`) are static files,
-served from `themes/rellex/assets/` of the site. The setup copies this
-theme folder to `themes/rellex/`; on an existing site copy the folder there
+served from `themes/reslex/assets/` of the site. The setup copies this
+theme folder to `themes/reslex/`; on an existing site copy the folder there
 yourself and import the theme on the Themes panel. No web fonts CDN and no
 analytics; the only third-party requests are OpenStreetMap tiles of the
 panorama map.
 
-After editing `assets/js/rellex.js` change `rx_version` in the form
+After editing `assets/js/reslex.js` change `rx_version` in the form
 `rx_config`, so that browsers fetch the new file.

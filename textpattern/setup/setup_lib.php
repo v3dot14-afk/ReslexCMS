@@ -22,7 +22,7 @@
  */
 
 // Public theme preselected by the setup (bundled in textpattern/setup/themes).
-defined('TXP_SETUP_PUBLIC_THEME') or define('TXP_SETUP_PUBLIC_THEME', 'rellex');
+defined('TXP_SETUP_PUBLIC_THEME') or define('TXP_SETUP_PUBLIC_THEME', 'reslex');
 
 function setup_db($cfg = array())
 {

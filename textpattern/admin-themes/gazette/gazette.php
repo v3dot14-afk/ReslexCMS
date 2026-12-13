@@ -4,7 +4,7 @@
  * ReslexCMS — Gazette admin-side theme.
  * https://github.com/v3dot14-afk/ReslexCMS
  *
- * The admin side in the style of the "Rellex Gazette" front-end theme:
+ * The admin side in the style of the "Reslex Gazette" front-end theme:
  * white paper, black ink, red accents, serif headlines, small capitals.
  * Built on Hive (its layout, scripts and stylesheet), so everything Hive
  * supports keeps working; assets/css/gazette.css only restyles it.

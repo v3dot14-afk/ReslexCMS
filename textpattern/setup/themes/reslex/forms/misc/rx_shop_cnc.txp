@@ -12,7 +12,7 @@
               <div class="stage-view">
                 <div class="mach-view" id="cncStage">
                   <canvas id="cncCanvas">Canvas не поддерживается.</canvas>
-                  <div class="mach-hud">CNC 3018 MAX 3.0<br><b id="cncJob">Шильдик Rellex</b><br><span id="cncTool">Фреза 3,175 мм</span></div>
+                  <div class="mach-hud">CNC 3018 MAX 3.0<br><b id="cncJob">Шильдик Reslex</b><br><span id="cncTool">Фреза 3,175 мм</span></div>
                   <div class="mach-state" id="cncState">выборка идёт</div>
                   <div class="mach-cap">Симуляция ускорена ×6 · стружка и блеск канавки зависят от оборотов и подачи</div>
                 </div>

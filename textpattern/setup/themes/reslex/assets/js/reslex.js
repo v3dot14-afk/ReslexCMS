@@ -1,5 +1,5 @@
 /*!
- * Rellex Gazette — front-end theme script for ReslexCMS.
+ * Reslex Gazette — front-end theme script for ReslexCMS.
  * Masthead, navigation, drawer, reveal effects, RustDesk session card,
  * FAQ and the interactive workshop (photo, styles, 360°, 3D scan,
  * Gaussian splatting, laser, CNC demos).
@@ -19,7 +19,7 @@ function safe(name,fn){try{fn();}catch(e){if(window.console)console.error('['+na
 function visible(el){return !!(el&&el.offsetParent!==null);}
 var BW=document.documentElement.classList.contains('bw');
 // Telegram user name of the master: <body data-tg="..."> (form rx_config).
-var TG=(document.body&&document.body.getAttribute('data-tg'))||'lyenn';
+var TG=(document.body&&document.body.getAttribute('data-tg'))||'rslx_demo';
 
 function toast(msg,opts){
   opts=opts||{};var root=$('#toasts');if(!root)return;
@@ -104,7 +104,9 @@ function fitCanvas(cv){
 }
 var studioRedraw=null,lbRedraw=null,panoRaster=null,openShop=null;
 safe('bw',function(){
-  var KEY='rellex_bw';
+  // OLD: the key before ReslexCMS 0.4.5 ("rellex_bw"); still written, so
+  // copies of the theme installed earlier and the admin side stay in sync.
+  var KEY='reslex_bw',OLD='rellex_bw';
   function sync(){
     $$('[data-bwbtn]').forEach(function(b){
       b.setAttribute('aria-pressed',BW?'true':'false');
@@ -114,7 +116,7 @@ safe('bw',function(){
   }
   function set(v){
     BW=v;document.documentElement.classList.toggle('bw',v);
-    try{localStorage.setItem(KEY,v?'1':'0');}catch(e){}
+    try{localStorage.setItem(KEY,v?'1':'0');localStorage.setItem(OLD,v?'1':'0');}catch(e){}
     sync();rerenderAll();
     if(studioRedraw)studioRedraw();
     if(lbRedraw)lbRedraw();
@@ -579,7 +581,7 @@ safe('studio',function(){
     setRange('stStroke',1);setRange('stDensity',1);setRange('stWet',0.55);setRange('stGrain',0.45);setRange('stContrast',1);
     $('#stOrig').checked=true;pos=50;studioSheetStyle='water';schedule();if(rebuildStudioSheet)rebuildStudioSheet();
   });
-  on($('#stExport'),'click',function(){try{download(artC.toDataURL('image/png'),'rellex-'+ST.style+'-'+ST.scene+'.png');toast('Оттиск сохранён: '+STYLE_NAMES[ST.style]+'.');}catch(e){toast('Экспорт не удался.');}});
+  on($('#stExport'),'click',function(){try{download(artC.toDataURL('image/png'),'reslex-'+ST.style+'-'+ST.scene+'.png');toast('Оттиск сохранён: '+STYLE_NAMES[ST.style]+'.');}catch(e){toast('Экспорт не удался.');}});
   var drag=false;
   function setFromX(cx){var r=cmp.getBoundingClientRect();pos=clamp((cx-r.left)/r.width*100,0,100);apply();}
   on(cmp,'pointerdown',function(e){drag=true;try{cmp.setPointerCapture(e.pointerId);}catch(err){}setFromX(e.clientX);});
@@ -664,7 +666,7 @@ safe('lightbox',function(){
   rangeBind('lbWet',function(v){P.wet=v;schedule();},function(v){return v.toFixed(2);});
   rangeBind('lbGrain',function(v){P.grain=v;schedule();},function(v){return Math.round(v*100)+'%';});
   on($('#lbSeed'),'click',function(){P.seed=Math.floor(Math.random()*9999);schedule();});
-  on($('#lbExport'),'click',function(){try{download(cv.toDataURL('image/png'),'rellex-'+style+'-'+items[idx].scene+'.png');toast('Кадр сохранён: '+STYLE_NAMES[style]+'.');}catch(e){toast('Экспорт не удался.');}});
+  on($('#lbExport'),'click',function(){try{download(cv.toDataURL('image/png'),'reslex-'+style+'-'+items[idx].scene+'.png');toast('Кадр сохранён: '+STYLE_NAMES[style]+'.');}catch(e){toast('Экспорт не удался.');}});
   on($('#lbToStudio'),'click',function(){
     var it=items[idx];
     ST.style=style;ST.scene=it.scene;ST.palette=P.palette;ST.seed=P.seed;
@@ -760,12 +762,12 @@ safe('pano',function(){
     st.fog=true;$('#pnFogT').checked=true;applyFog();st.refl=true;$('#pnRefl').checked=true;applyRefl();
     $('#pnTime').value='dusk';applyTime('dusk');setRange('pnFov',1);setRange('pnDrift',RM?0:12);draw();panoRaster();});
   on($('#pnShot'),'click',function(){
-    if(BW&&htCv.width>10){download(htCv.toDataURL('image/png'),'rellex-panorama-raster.png');toast('Открытка сохранена растром.');return;}
+    if(BW&&htCv.width>10){download(htCv.toDataURL('image/png'),'reslex-panorama-raster.png');toast('Открытка сохранена растром.');return;}
     var w=Math.max(600,view.clientWidth),h=340;
     toImg(buildSVG(w,h),function(im){
       var c=document.createElement('canvas');c.width=w*2;c.height=h*2;
       var x=c.getContext('2d');x.scale(2,2);x.drawImage(im,0,0,w,h);
-      download(c.toDataURL('image/png'),'rellex-panorama.png');toast('Открытка с набережной сохранена.');});});
+      download(c.toDataURL('image/png'),'reslex-panorama.png');toast('Открытка с набережной сохранена.');});});
   on(window,'resize',function(){panoRaster();});
   applyTime('dusk');applyFog();applyRefl();draw();if(RM)setRange('pnDrift',0);
   var PLANETS=[
@@ -886,7 +888,7 @@ safe('scan',function(){
   on($('#scReset'),'click',function(){
     setRange('scDensity',9000);setRange('scSize',1.6);setRange('scSpeed',RM?0:0.5);setRange('scPitch',12);setRange('scZoom',1);
     $('#scWire').checked=false;st.wire=false;$('#scPal').value='red';st.pal='red';ramp=buildRamp(PALS.red,32);st.yaw=0.6;st.vel=0;rescan();});
-  on($('#scExport'),'click',function(){try{download(cv.toDataURL('image/png'),BW?'rellex-scan-raster.png':'rellex-scan.png');toast(BW?'Облако сохранено растром.':'Облако точек сохранено в PNG.');}catch(e){toast('Экспорт не удался.');}});
+  on($('#scExport'),'click',function(){try{download(cv.toDataURL('image/png'),BW?'reslex-scan-raster.png':'reslex-scan.png');toast(BW?'Облако сохранено растром.':'Облако точек сохранено в PNG.');}catch(e){toast('Экспорт не удался.');}});
   var lxp=0,ltp=0;
   on(stage,'pointerdown',function(e){st.dragging=true;st.vel=0;lxp=e.clientX;ltp=performance.now();stage.classList.add('grabbing');try{stage.setPointerCapture(e.pointerId);}catch(err){}});
   on(stage,'pointermove',function(e){if(!st.dragging)return;var dx=e.clientX-lxp,n=performance.now(),dt=Math.max(8,n-ltp);st.yaw+=dx*0.008;st.vel=dx*0.008/dt*350;lxp=e.clientX;ltp=n;});
@@ -1010,7 +1012,7 @@ safe('splat',function(){
   on($('#spPause'),'change',function(e){st.paused=e.target.checked;var b=$('.splat-hud b');if(b)b.textContent=st.paused?'пауза':'обучается';});
   on($('#spNoise'),'click',function(){scatter();toast('Сфера сброшена в шум — обучение пошло заново.');});
   on($('#spRand'),'click',function(){var a=Math.random()*6.2832,l=[Math.cos(a)*0.7,0.45+Math.random()*0.4,Math.sin(a)*0.7],m=Math.hypot(l[0],l[1],l[2]);st.light=l.map(function(v){return v/m;});toast('Свет переставлен.');});
-  on($('#spExport'),'click',function(){try{download(cv.toDataURL('image/png'),BW?'rellex-splat-raster.png':'rellex-splat.png');toast('Кадр обучения сохранён.');}catch(e){toast('Экспорт не удался.');}});
+  on($('#spExport'),'click',function(){try{download(cv.toDataURL('image/png'),BW?'reslex-splat-raster.png':'reslex-splat.png');toast('Кадр обучения сохранён.');}catch(e){toast('Экспорт не удался.');}});
   var lxp=0,ltp=0;
   on(stage,'pointerdown',function(e){st.dragging=true;st.vel=0;lxp=e.clientX;ltp=performance.now();stage.classList.add('grabbing');try{stage.setPointerCapture(e.pointerId);}catch(err){}});
   on(stage,'pointermove',function(e){if(!st.dragging)return;var dx=e.clientX-lxp,n=performance.now(),dt=Math.max(8,n-ltp);st.yaw+=dx*0.007;st.vel=dx*0.007/dt*300;lxp=e.clientX;ltp=n;});
@@ -1077,7 +1079,7 @@ safe('laser',function(){
       cut:function(){var a=[{pts:roundRectPoly(78,118,244,164,18),closed:true}];
         for(var r=0;r<5;r++)for(var c=0;c<9;c++)a.push({pts:circlePoly(102+c*24,146+r*28,7,16),closed:true});return a;},
       engrave:function(){return [{pts:roundRectPoly(88,128,224,144,12),closed:true}];}},
-    {id:'key',title:'Брелок «Реликс»',no:'LZ·04',meta:['акрил 3 мм','росчерк логотипа','1 проход'],field:[400,400],mat:'acr',
+    {id:'key',title:'Брелок «Реслекс»',no:'LZ·04',meta:['акрил 3 мм','росчерк логотипа','1 проход'],field:[400,400],mat:'acr',
       cut:function(){return [{pts:circlePoly(200,205,82,64),closed:true},{pts:circlePoly(200,112,7,16),closed:true}];},
       engrave:function(){return [{pts:circlePoly(200,205,70,64),closed:true},{pts:keySwash(),closed:false}];}}
   ];
@@ -1203,7 +1205,7 @@ safe('laser',function(){
   function syncRun(){if(runBtn){runBtn.textContent=st.running?'⏸ Пауза':'▶ Пуск';runBtn.classList.toggle('on',st.running);}}
   on(runBtn,'click',function(){st.running=!st.running;syncRun();});
   on($('#lzReset'),'click',function(){loadJob(st.job);st.running=true;syncRun();lastProg=-1;lastLen=-1;toast('Заготовка заменена — рез пошёл заново.');});
-  on($('#lzExport'),'click',function(){try{download(cv.toDataURL('image/png'),BW?'rellex-laser-raster.png':'rellex-laser.png');toast('Кадр реза сохранён.');}catch(e){toast('Экспорт не удался.');}});
+  on($('#lzExport'),'click',function(){try{download(cv.toDataURL('image/png'),BW?'reslex-laser-raster.png':'reslex-laser.png');toast('Кадр реза сохранён.');}catch(e){toast('Экспорт не удался.');}});
   syncRun();
   var host=$('#sheetLaser');
   JOBS.forEach(function(j,i){
@@ -1239,7 +1241,7 @@ safe('cnc',function(){
   };
   var TOOLS={endmill:{w:3.175,name:'Фреза 3,175 мм'},vbit:{w:0.9,name:'V-бит 30°'},engraver:{w:0.3,name:'Гравёр 0,3 мм'}};
   var JOBS=[
-    {id:'plate',title:'Шильдик Rellex',no:'CNC·01',meta:['латунь 2 мм','карман + контур','фреза 3,175'],field:[300,180],mat:'brass',strategy:'pocket',tool:'endmill',
+    {id:'plate',title:'Шильдик Reslex',no:'CNC·01',meta:['латунь 2 мм','карман + контур','фреза 3,175'],field:[300,180],mat:'brass',strategy:'pocket',tool:'endmill',
       contour:function(){return [{pts:roundRectPoly(40,35,220,110,10),closed:true},{pts:circlePoly(56,51,4,16),closed:true},{pts:circlePoly(244,129,4,16),closed:true}];},
       pocket:function(){return [roundRectPoly(54,49,192,82,6)];}},
     {id:'pcb',title:'Плата, изоляционные канавки',no:'CNC·02',meta:['текстолит','изоляция дорожек','гравёр 0,3'],field:[300,180],mat:'pom',strategy:'contour',tool:'engraver',
@@ -1278,7 +1280,7 @@ safe('cnc',function(){
     return paths;
   }
   function genCode(){
-    var lines=['%','O1047 (RELLEX '+JOBS[st.job].id.toUpperCase()+')','G21 G90 G17','G0 Z5.000','M3 S'+st.rpm];
+    var lines=['%','O1047 (RESLEX '+JOBS[st.job].id.toUpperCase()+')','G21 G90 G17','G0 Z5.000','M3 S'+st.rpm];
     for(var p=0;p<st.passes;p++){
       lines.push('G1 Z'+(-(st.depth*(p+1))).toFixed(3)+' F120');
       st.moves.forEach(function(m){lines.push((m.cut?'G1':'G0')+' X'+m.bx.toFixed(2)+' Y'+m.by.toFixed(2)+(m.cut?' F'+st.feed:''));});
@@ -1414,8 +1416,8 @@ safe('cnc',function(){
   function syncRun(){if(runBtn){runBtn.textContent=st.running?'⏸ Пауза':'▶ Пуск';runBtn.classList.toggle('on',st.running);}}
   on(runBtn,'click',function(){st.running=!st.running;syncRun();});
   on($('#cncReset'),'click',function(){buildPath();st.running=true;syncRun();lastProg=-1;lastLine=-1;toast('Заготовка заменена — программа пошла заново.');});
-  on($('#cncExport'),'click',function(){try{download(cv.toDataURL('image/png'),BW?'rellex-cnc-raster.png':'rellex-cnc.png');toast('Кадр выборки сохранён.');}catch(e){toast('Экспорт не удался.');}});
-  on($('#cncSaveCode'),'click',function(){downloadText(st.code.join('\n')+'\n','rellex-'+JOBS[st.job].id+'.nc');toast('G-code сохранён: '+st.code.length+' строк.');});
+  on($('#cncExport'),'click',function(){try{download(cv.toDataURL('image/png'),BW?'reslex-cnc-raster.png':'reslex-cnc.png');toast('Кадр выборки сохранён.');}catch(e){toast('Экспорт не удался.');}});
+  on($('#cncSaveCode'),'click',function(){downloadText(st.code.join('\n')+'\n','reslex-'+JOBS[st.job].id+'.nc');toast('G-code сохранён: '+st.code.length+' строк.');});
   syncRun();
   var host=$('#sheetCnc');
   JOBS.forEach(function(j,i){
@@ -1614,7 +1616,7 @@ safe('session',function(){
       sid.focus();return null;}
     return d.replace(/(\d{3})(?=\d)/g,'$1 ');
   }
-  function msg(id){return 'Заявка на сеанс RustDesk\nID: '+id+'\nПароль: '+(spwd.value.trim()||'скажу в чате')+'\n— из газеты «Реликс»';}
+  function msg(id){return 'Заявка на сеанс RustDesk\nID: '+id+'\nПароль: '+(spwd.value.trim()||'скажу в чате')+'\n— из газеты «Реслекс»';}
   var orig=null;
   on(cb,'click',function(){
     var id=valid();if(!id)return;
@@ -1651,10 +1653,10 @@ safe('misc',function(){
         x.fillStyle=BW?'#111':'#E20612';x.beginPath();x.arc(100,100,96,0,6.2832);x.fill();
         x.save();x.translate(100,112);x.rotate(-4*Math.PI/180);
         x.font='58px "Marck Script","Brush Script MT",cursive';x.textAlign='center';
-        var w=x.measureText('Реликс').width||146;x.scale(146/w,1);
-        x.fillStyle='#fff';x.fillText('Реликс',0,0);x.restore();
+        var w=x.measureText('Реслекс').width||146;x.scale(146/w,1);
+        x.fillStyle='#fff';x.fillText('Реслекс',0,0);x.restore();
         x.fillStyle='#fff';x.fill(new Path2D('M30 128 C 70 146, 130 142, 172 112 C 132 134, 74 138, 30 128 Z'));
-        download(c.toDataURL('image/png'),'rellex-logo.png');toast('Логотип сохранён в PNG.');
+        download(c.toDataURL('image/png'),'reslex-logo.png');toast('Логотип сохранён в PNG.');
       }catch(e){toast('Экспорт логотипа не удался.');}
     }
     if(document.fonts&&document.fonts.load)document.fonts.load('58px "Marck Script"').then(draw,draw);else draw();

@@ -1,2 +1,2 @@
-/admin-themes/gazette/assets/js/gazette.js: fca6a66896f1665c51594b1f61eec8d59a72f18ede98832d
-/admin-themes/gazette/gazette.php: 6ae286e154d37ac947d037c5d784b46cc38ce437a0507a4e
+/admin-themes/gazette/assets/js/gazette.js: f79d08a0aeb7712893a244c85ec364e71675afaa3ebd09d3
+/admin-themes/gazette/gazette.php: 77764330acc7df2222d7f9e1f45ae09a2cd85d17563e1f11

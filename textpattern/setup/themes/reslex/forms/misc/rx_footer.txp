@@ -8,7 +8,7 @@
           <a class="btn" href="https://t.me/<txp:variable name="rx_telegram" />" target="_blank" rel="noopener">Telegram @<txp:variable name="rx_telegram" /></a>
           <a class="btn ghost" href="https://rustdesk.com" target="_blank" rel="noopener">RustDesk ↗</a>
         </div>
-        <div class="foot-logos"><svg viewBox="0 0 200 200" aria-label="<txp:site_name />"><use href="#logoRu"/></svg><svg viewBox="0 0 200 200" aria-label="Rellex"><use href="#logoEn"/></svg><button class="btn-s" id="logoPng" type="button">Логотип PNG</button></div>
+        <div class="foot-logos"><svg viewBox="0 0 200 200" aria-label="<txp:site_name />"><use href="#logoRu"/></svg><svg viewBox="0 0 200 200" aria-label="Reslex"><use href="#logoEn"/></svg><button class="btn-s" id="logoPng" type="button">Логотип PNG</button></div>
       </div>
       <div><div class="foot-t">Выходные данные</div><ul class="foot-list">
         <li><b>Издатель</b><span><txp:variable name="rx_telegram" />, он же редактор, он же мастер</span></li>
@@ -27,6 +27,6 @@
         <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="cnc">Гравировка на ЧПУ</button><txp:else /><a href="<txp:variable name="rx_home" />#cnc" data-shop-link="cnc">Гравировка на ЧПУ</a></txp:if_variable></li>
       </ul></div>
     </div>
-    <div class="foot-bar"><span>© <txp:variable name="rx_year" /> <txp:site_name /> · Rellex. Перепечатка приветствуется.</span><span><a href="#" id="printLink">Версия для печати</a> · <a href="#top">К первой полосе ↑</a></span></div>
+    <div class="foot-bar"><span>© <txp:variable name="rx_year" /> <txp:site_name /> · Reslex. Перепечатка приветствуется.</span><span><a href="#" id="printLink">Версия для печати</a> · <a href="#top">К первой полосе ↑</a></span></div>
   </div>
 </footer>

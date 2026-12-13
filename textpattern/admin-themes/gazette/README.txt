@@ -1,7 +1,7 @@
 Gazette admin-side theme for ReslexCMS
 
-The admin side in the style of the "Rellex Gazette" front-end theme
-(textpattern/setup/themes/rellex): white paper, black ink, red accents,
+The admin side in the style of the "Reslex Gazette" front-end theme
+(textpattern/setup/themes/reslex): white paper, black ink, red accents,
 serif headlines, small letter-spaced capitals, square corners and double
 rules. The control panel and the visitor's cabinet on the site look the same.
 
@@ -20,8 +20,10 @@ installed. Its own files only restyle Hive:
     assets/img/favicon.svg   the red "R" mark of the site
 
 There is no dark mode. Instead the header has a "B/W" switch: the black and
-white mode of the site. Both use the same localStorage key (rellex_bw), so
-the choice is shared by the site and the admin side in the same browser.
+white mode of the site. Both use the same localStorage key (reslex_bw), so
+the choice is shared by the site and the admin side in the same browser. The
+key used before 0.4.5 (rellex_bw) is still read and written, so the choice
+survives the update.
 
 
 == Installation ==
