@@ -1,12 +1,13 @@
 ReslexCMS Release Notes
 
-ReslexCMS 0.6.0 (not released yet)
+ReslexCMS 0.6.0 (2026-12-15), pre-release
 
 Upgrade: replace the files and open the admin side once (new preferences
 and the table txp_splat are added by themselves). For the live weather
 in the masthead take the form rx_masthead, assets/js/reslex.js and
 styles/default.css from the new theme, and set the coordinates in
-Preferences > Weather.
+Preferences > Weather. Install the new APKs (reslexcms-app-0.6.0 with
+"Media > Splats", reslex-member-0.6.0 - only the version changed).
 
 * New: Gaussian splats. Files with the .ply, .compressed.ply, .sog or .spz
   extension uploaded in Content > Files are splats: the file editor gets a
