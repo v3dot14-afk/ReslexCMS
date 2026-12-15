@@ -709,6 +709,12 @@ function api_op_files()
     list($limit, $offset, $page) = api_paging(40);
 
     $where = api_search(array('filename', 'title', 'description'));
+
+    // kind=splat: only Gaussian splats (.ply, .compressed.ply, .sog, .spz).
+    if (gps('kind') === 'splat') {
+        $where .= ' AND '.\Textpattern\Splat\Splat::where();
+    }
+
     $rows = safe_rows(
         api_file_columns(),
         'txp_file',
@@ -750,6 +756,7 @@ function api_file_export($row)
         'date'        => api_time($row['uCreated']),
         'url'         => html_entity_decode(filedownloadurl($row['id'], $row['filename']), ENT_QUOTES, 'UTF-8'),
         'tag'         => '<txp:file_download_link id="'.(int) $row['id'].'">'.txpspecialchars($row['title'] !== '' && $row['title'] !== null ? $row['title'] : $row['filename']).'</txp:file_download_link>',
+        'splat'       => \Textpattern\Splat\Splat::export($row),
     );
 }
 

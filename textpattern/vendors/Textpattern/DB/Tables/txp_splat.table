@@ -1,0 +1,8 @@
+file_id       INT              NOT NULL,
+scene_url     VARCHAR(255)     NOT NULL DEFAULT '',
+poster        INT              NOT NULL DEFAULT '0',
+fit           VARCHAR(16)      NOT NULL DEFAULT 'object',
+settings      MEDIUMTEXT       NOT NULL,
+modified      DATETIME         NOT NULL,
+
+PRIMARY KEY      (file_id)

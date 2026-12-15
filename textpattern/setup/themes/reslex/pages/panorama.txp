@@ -44,7 +44,7 @@
   </div>
   <txp:evaluate test="panoramas">
     <txp:panoramas limit="24" pageby="24" wraptag="ul" break="li" class="rx-pano-list rx-pano-grid">
-      <a href="<txp:section url="1" />?pano=<txp:panorama_info type="id" />"><txp:panorama_thumbnail /><span><txp:panorama_info type="title" /></span></a>
+      <a href="<txp:page_url context="s, pano" s="panorama" pano='<txp:panorama_info type="id" />' />"><txp:panorama_thumbnail /><span><txp:panorama_info type="title" /></span></a>
     </txp:panoramas>
     <txp:evaluate test="panorama_map">
     <div class="rx-pano-map">

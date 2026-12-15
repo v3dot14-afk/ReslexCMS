@@ -1,0 +1,97 @@
+/*
+ * ReslexCMS — Gaussian splats (<txp:splat />): the SuperSplat Viewer in a frame.
+ * https://github.com/v3dot14-afk/ReslexCMS
+ */
+
+.splat-embed {
+    position: relative;
+    width: 100%;
+    height: 480px;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+}
+
+.splat-embed iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.splat-poster {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(.85) brightness(.75);
+}
+
+/* Not started: the whole area starts the viewer. */
+.splat-start {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .35em;
+    width: 100%;
+    margin: 0;
+    padding: 1em;
+    border: 0;
+    background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, .08), rgba(0, 0, 0, .55));
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.splat-start-ic {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.2em;
+    height: 3.2em;
+    padding-left: .2em;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    font-size: 1.1em;
+    transition: transform .15s;
+}
+
+.splat-start-l {
+    font-weight: 700;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+}
+
+.splat-start-m {
+    font-size: .8em;
+    opacity: .8;
+}
+
+.splat-start:hover .splat-start-ic,
+.splat-start:focus-visible .splat-start-ic {
+    transform: scale(1.08);
+}
+
+.splat-start:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -6px;
+}
+
+.splat-link {
+    position: absolute;
+    bottom: 1em;
+    left: 1em;
+    color: #fff;
+}
+
+.splat-loaded .splat-poster,
+.splat-loaded .splat-start {
+    display: none;
+}

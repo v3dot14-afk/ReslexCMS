@@ -12,6 +12,8 @@ theme of a fresh ReslexCMS installation and comes with initial content
 | Notes, FAQ, workshop and support articles; search | `pages/archive.txp`, `forms/article/*` |
 | Members' account: tickets, chat, profile, log in, registration | `pages/account.txp` (`<txp:member_account />`) |
 | 360° panoramas (`/panorama/`, `/panorama/?pano=ID`) | `pages/panorama.txp` |
+| Gaussian splats (`/splat/`, `/splat/?splat=ID`), workshop strip | `pages/splat.txp`, form `rx_splat_strip` |
+| Live weather in the masthead (Open-Meteo, Preferences > Weather) | form `rx_masthead` (`<txp:weather />`), `reslex.js` |
 | Masthead, navigation, drawer, footer | forms `rx_top`, `rx_masthead`, `rx_navigation`, `rx_drawer`, `rx_footer` |
 | Settings: Telegram name, city, issue number | form `rx_config` |
 
@@ -32,7 +34,8 @@ served from `themes/reslex/assets/` of the site. The setup copies this
 theme folder to `themes/reslex/`; on an existing site copy the folder there
 yourself and import the theme on the Themes panel. No web fonts CDN and no
 analytics; the only third-party requests are OpenStreetMap tiles of the
-panorama map.
+panorama map (and superspl.at scenes, when a splat links to one). The
+weather is fetched by the site itself, not by the visitors' browsers.
 
 After editing `assets/js/reslex.js` change `rx_version` in the form
 `rx_config`, so that browsers fetch the new file.

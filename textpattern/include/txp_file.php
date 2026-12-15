@@ -417,6 +417,16 @@ function file_list($message = '', $ids = array())
                     $name = txpspecialchars($filename);
                 }
 
+                // Gaussian splats: a mark and the viewer.
+                if ($file_exists && \Textpattern\Splat\Splat::is($filename)) {
+                    $name .= sp.href('3DGS', \Textpattern\Splat\Splat::viewerUrl($id, $status != STATUS_LIVE), array(
+                        'class'  => 'splat-mark',
+                        'target' => '_blank',
+                        'rel'    => 'noopener',
+                        'title'  => gTxt('splat_open_viewer'),
+                    ));
+                }
+
                 if ($can_edit) {
                     $id_column = href($id, $edit_url, array('title' => gTxt('edit')));
                     $multi_edit = '<label for="bulk_select-' . $id . '" class="txp-accessibility">' . gTxt('bulk_select_row', array('{id}' => $id)) .
@@ -803,6 +813,7 @@ function file_edit($message = '', $id = '')
                     '<textarea id="file_description" name="description" cols="' . INPUT_LARGE . '" rows="' . TEXTAREA_HEIGHT_SMALL . '">' . htmlspecialchars($description, ENT_NOQUOTES) . '</textarea>',
                     'description', '', array('class' => 'txp-form-field txp-form-field-textarea edit-file-description')
                 ) .
+                file_splat_fields($rs, $file_exists) .
                 pluggable_ui('file_ui', 'extend_detail_form', '', $rs) .
                 \Textpattern\Meta\FieldSet::of('file')->render(\Textpattern\Meta\FieldSet::of('file')->values($id)) .
                 $created .
@@ -1301,6 +1312,23 @@ function file_save()
         $message = gTxt('file_updated', array('{name}' => $filename));
     }
 
+    // Gaussian splat: link to superspl.at, poster, camera, settings.
+    if (\Textpattern\Splat\Splat::is($filename) && ps('splat_form')) {
+        $splatErrors = array();
+        \Textpattern\Splat\Splat::save($id, array(
+            'scene_url' => (string) ps('splat_scene_url'),
+            'poster'    => (string) ps('splat_poster'),
+            'fit'       => (string) ps('splat_fit'),
+            'settings'  => (string) ps('splat_settings'),
+        ), $splatErrors);
+
+        if ($splatErrors) {
+            $message = array(gTxt('splat_invalid', array('{list}' => implode(', ', array_map(function ($f) {
+                return gTxt('splat_'.$f);
+            }, $splatErrors)))), E_WARNING);
+        }
+    }
+
     update_lastmod('file_saved', compact('id', 'filename', 'title', 'category', 'description', 'status', 'size'));
     now('created', true);
     file_list($message);
@@ -1343,6 +1371,7 @@ function file_delete($ids = array())
 
                 if ($rsd) {
                     \Textpattern\Meta\FieldSet::of('file')->delete($id);
+                    \Textpattern\Splat\Splat::delete($id);
                 }
 
                 if ($rsd && !$ul) {
@@ -1428,4 +1457,75 @@ function file_change_pageby()
 {
     Txp::get('\Textpattern\Admin\Paginator')->change();
     file_list();
+}
+
+// -------------------------------------------------------------
+
+/**
+ * Fields of a Gaussian splat (.ply, .compressed.ply, .sog, .spz) on the
+ * file edit form: viewer, superspl.at link, poster, camera, settings.
+ *
+ * @param  array  $rs          File row
+ * @param  bool   $file_exists
+ * @return string HTML
+ */
+
+function file_splat_fields($rs, $file_exists)
+{
+    if (!\Textpattern\Splat\Splat::is($rs['filename'])) {
+        return '';
+    }
+
+    $meta = \Textpattern\Splat\Splat::meta($rs['id']);
+    $live = (int) $rs['status'] === STATUS_LIVE;
+    $viewer = $file_exists
+        ? href(gTxt('splat_open_viewer').' ↗', \Textpattern\Splat\Splat::viewerUrl($rs['id'], !$live), array(
+            'target' => '_blank',
+            'rel'    => 'noopener',
+            'class'  => 'txp-button',
+        ))
+        : span(gTxt('status_missing'), array('class' => 'error'));
+    $poster = \Textpattern\Splat\Splat::posterUrl($meta['poster'], true);
+
+    return hed(gTxt('splat_heading'), 3, array('class' => 'txp-summary')).
+        hInput('splat_form', '1').
+        inputLabel(
+            'splat_viewer',
+            $viewer.n.tag(txpspecialchars(\Textpattern\Splat\Splat::format($rs['filename'])).' · '.format_filesize($rs['size']), 'span', array('class' => 'txp-form-field-instructions')).
+            n.tag(txpspecialchars('<txp:splat id="'.(int) $rs['id'].'" />'), 'code'),
+            'splat_viewer', '', array('class' => 'txp-form-field edit-file-splat-viewer')
+        ).
+        inputLabel(
+            'splat_scene_url',
+            Txp::get('\Textpattern\UI\Input', 'splat_scene_url', 'text', $meta['scene_url'])->setAtts(array(
+                'id'          => 'splat_scene_url',
+                'size'        => INPUT_REGULAR,
+                'inputmode'   => 'url',
+                'placeholder' => 'https://superspl.at/s?id=…',
+            )),
+            'splat_scene_url', array('', 'instructions_splat_scene_url'), array('class' => 'txp-form-field edit-file-splat-scene')
+        ).
+        inputLabel(
+            'splat_poster',
+            Txp::get('\Textpattern\UI\Number', 'splat_poster', $meta['poster'] ? $meta['poster'] : '')->setAtts(array(
+                'id'    => 'splat_poster',
+                'class' => 'input-small',
+                'min'   => 0,
+            ), array('strip' => TEXTPATTERN_STRIP_NONE)).
+            ($poster !== '' ? n.'<img src="'.txpspecialchars($poster).'" alt="" style="display:block;max-width:12rem;margin-top:.5em" />' : ''),
+            'splat_poster', array('', 'instructions_splat_poster'), array('class' => 'txp-form-field edit-file-splat-poster')
+        ).
+        inputLabel(
+            'splat_fit',
+            selectInput('splat_fit', array(
+                'object'      => gTxt('splat_fit_object'),
+                'environment' => gTxt('splat_fit_environment'),
+            ), $meta['fit'], false, '', 'splat_fit'),
+            'splat_fit', array('', 'instructions_splat_fit'), array('class' => 'txp-form-field edit-file-splat-fit')
+        ).
+        inputLabel(
+            'splat_settings',
+            '<textarea id="splat_settings" name="splat_settings" cols="'.INPUT_LARGE.'" rows="'.TEXTAREA_HEIGHT_SMALL.'" spellcheck="false" style="font-family:monospace">'.txpspecialchars($meta['settings']).'</textarea>',
+            'splat_settings', array('', 'instructions_splat_settings'), array('class' => 'txp-form-field txp-form-field-textarea edit-file-splat-settings')
+        );
 }

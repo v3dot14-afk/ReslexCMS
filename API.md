@@ -182,10 +182,10 @@ POST op=login   user=<логин>  pass=<пароль>  device=<название
 | `image_save`      | POST  | `id`, `name`, `alt`, `caption`, `category`, `latitude`, `longitude`, `altitude` | `message`, `image` |
 | `image_geo_exif`  | POST  | `id` | `message`, `image` (404, если в EXIF нет координат) |
 | `image_delete`    | POST  | `id` | `message` |
-| `files`           | GET   | `q`, `page`, `limit` | `items[]`: `id`, `filename`, `title`, `category`, `description`, `downloads`, `status`, `label`, `size`, `author`, `date`, `url`, `tag`, `editable`, `deletable` |
+| `files`           | GET   | `q`, `page`, `limit`, `kind=splat` | `items[]`: `id`, `filename`, `title`, `category`, `description`, `downloads`, `status`, `label`, `size`, `author`, `date`, `url`, `tag`, `editable`, `deletable`, `splat` |
 | `file`            | GET   | `id` | `file` |
 | `file_upload`     | POST  | `file`, `title`, `description`, `category` | `message`, `file` (если имя занято — 409) |
-| `file_save`       | POST  | `id`, `title`, `description`, `category`, `status` | `message`, `file` |
+| `file_save`       | POST  | `id`, `title`, `description`, `category`, `status`, `splat_scene_url`, `splat_poster`, `splat_fit`, `splat_settings` | `message`, `file` |
 | `file_delete`     | POST  | `id` | `message` |
 | `panoramas`       | GET   | `q`, `page`, `limit`, `geo=1` | `items[]`: `id`, `name`, `title`, `caption`, `category`, `w`, `h`, `size`, `status`, `label`, `author`, `date`, `url`, `thumb`, `tag`, `geo`, `editable`, `deletable` |
 | `panorama`        | GET   | `id` | `panorama` |
@@ -196,6 +196,19 @@ POST op=login   user=<логин>  pass=<пароль>  device=<название
 `tag` — готовый тег для статьи: `<txp:image id="5" />`,
 `<txp:file_download_link id="3">…</txp:file_download_link>`,
 `<txp:panorama id="2" />`.
+
+**Gaussian Splat (0.6.0).** Сплаты — это обычные файлы (`.ply`,
+`.compressed.ply`, `.sog`, `.spz`), поэтому отдельных операций нет:
+`files&kind=splat` отдаёт только их, а у каждого файла-сплата есть объект
+`splat` (у остальных файлов — `null`): `format` (`PLY`, `SOG`, `SPZ`…),
+`viewer` (страница просмотра `?reslex_splat=ID`), `preview` (то же с
+ключом на 12 часов — открывается и для неопубликованных), `scene_url`
+(сцена на superspl.at), `poster` (ID изображения), `poster_url`, `fit`
+(`object`, `environment`), `settings` (JSON настроек SuperSplat или пусто),
+`tag` (`<txp:splat id="…" />`). В `file_save` поля `splat_*` меняют эти
+данные; неверная ссылка, несуществующий постер или испорченный JSON — 422
+`invalid`. Возможность `caps.splats` есть у ролей с правом
+`file.edit.own`.
 
 - **Изменение.** В `*_save` меняются только переданные поля. Права те же,
   что в админке: свои элементы — по `*.edit.own`, чужие — по `*.edit`

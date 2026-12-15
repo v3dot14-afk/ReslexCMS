@@ -30,6 +30,7 @@ described in Russian and English; attributes and defaults are taken from the sou
 - [Комментарии / Comments](#group-comments) — [`comments_invite`](#txp-comments-invite), [`comments_count`](#txp-comments-count), [`comments_help`](#txp-comments-help), [`comment_name_input`](#txp-comment-name-input), [`comment_email_input`](#txp-comment-email-input), [`comment_web_input`](#txp-comment-web-input), [`comment_message_input`](#txp-comment-message-input), [`comment_remember`](#txp-comment-remember), [`comment_preview`](#txp-comment-preview), [`comment_submit`](#txp-comment-submit), [`comments_form`](#txp-comments-form), [`comments_error`](#txp-comments-error), [`comments`](#txp-comments), [`comments_preview`](#txp-comments-preview), [`comment_permlink`](#txp-comment-permlink), [`comment_id`](#txp-comment-id), [`comment_name`](#txp-comment-name), [`comment_email`](#txp-comment-email), [`comment_web`](#txp-comment-web), [`comment_message`](#txp-comment-message), [`comment_anchor`](#txp-comment-anchor), [`comment_time`](#txp-comment-time), [`recent_comments`](#txp-recent-comments), [`if_comments`](#txp-if-comments), [`if_comments_preview`](#txp-if-comments-preview), [`if_comments_error`](#txp-if-comments-error), [`if_comments_allowed`](#txp-if-comments-allowed), [`if_comments_disallowed`](#txp-if-comments-disallowed)
 - [Изображения / Images](#group-images) — [`image`](#txp-image), [`thumbnail`](#txp-thumbnail), [`image_index`](#txp-image-index), [`image_display`](#txp-image-display), [`images`](#txp-images), [`image_info`](#txp-image-info), [`image_url`](#txp-image-url), [`image_author`](#txp-image-author), [`image_date`](#txp-image-date), [`if_thumbnail`](#txp-if-thumbnail), [`if_image_geo`](#txp-if-image-geo), [`image_map`](#txp-image-map), [`if_first_image`](#txp-if-first-image), [`if_last_image`](#txp-if-last-image)
 - [Панорамы (ReslexCMS) / Panoramas (ReslexCMS)](#group-panoramas) — [`panorama`](#txp-panorama), [`panorama_spot`](#txp-panorama-spot), [`panoramas`](#txp-panoramas), [`panorama_info`](#txp-panorama-info), [`panorama_thumbnail`](#txp-panorama-thumbnail), [`if_panorama_geo`](#txp-if-panorama-geo), [`panorama_map`](#txp-panorama-map), [`if_first_panorama`](#txp-if-first-panorama), [`if_last_panorama`](#txp-if-last-panorama)
+- [Gaussian Splat и погода (ReslexCMS) / Gaussian splats and weather (ReslexCMS)](#group-splats) — [`splat`](#txp-splat), [`splats`](#txp-splats), [`splat_info`](#txp-splat-info), [`splat_poster`](#txp-splat-poster), [`if_splat`](#txp-if-splat), [`weather`](#txp-weather), [`if_weather`](#txp-if-weather)
 - [Участники и поддержка (ReslexCMS) / Members and support (ReslexCMS)](#group-support) — [`member_account`](#txp-member-account), [`member_bar`](#txp-member-bar), [`support_messages`](#txp-support-messages), [`if_member`](#txp-if-member), [`if_support_online`](#txp-if-support-online), [`member_info`](#txp-member-info), [`wiki_url`](#txp-wiki-url), [`register_button`](#txp-register-button), [`login_button`](#txp-login-button), [`account_button`](#txp-account-button), [`ticket_button`](#txp-ticket-button), [`member_logout`](#txp-member-logout), [`member_register_form`](#txp-member-register-form), [`member_login_form`](#txp-member-login-form), [`member_reset_form`](#txp-member-reset-form), [`member_resend_form`](#txp-member-resend-form), [`member_profile_form`](#txp-member-profile-form), [`ticket_form`](#txp-ticket-form), [`ticket_list`](#txp-ticket-list), [`ticket_view`](#txp-ticket-view), [`ticket_lookup_form`](#txp-ticket-lookup-form), [`chat_button`](#txp-chat-button), [`chat_widget`](#txp-chat-widget)
 - [Поиск / Search](#group-search) — [`search_input`](#txp-search-input), [`search_term`](#txp-search-term), [`search_result_title`](#txp-search-result-title), [`search_result_excerpt`](#txp-search-result-excerpt), [`search_result_url`](#txp-search-result-url), [`search_result_date`](#txp-search-result-date), [`search_result_count`](#txp-search-result-count), [`if_search`](#txp-if-search), [`if_search_results`](#txp-if-search-results)
 - [Файлы / Files](#group-files) — [`file_download_list`](#txp-file-download-list), [`file_download`](#txp-file-download), [`file_download_info`](#txp-file-download-info), [`file_download_link`](#txp-file-download-link), [`file_download_size`](#txp-file-download-size), [`file_download_id`](#txp-file-download-id), [`file_download_name`](#txp-file-download-name), [`file_download_category`](#txp-file-download-category), [`file_download_author`](#txp-file-download-author), [`file_download_downloads`](#txp-file-download-downloads), [`file_download_description`](#txp-file-download-description), [`file_download_created`](#txp-file-download-created), [`file_download_modified`](#txp-file-download-modified), [`if_first_file`](#txp-if-first-file), [`if_last_file`](#txp-if-last-file)
@@ -3047,6 +3048,148 @@ Page <txp:pages /> of <txp:pages total />
 ```html
 <txp:if_last_panorama><hr></txp:if_last_panorama>
 ```
+
+<a id="group-splats"></a>
+
+## Gaussian Splat и погода (ReslexCMS) / Gaussian splats and weather (ReslexCMS)
+
+Сплаты — файлы раздела «Файлы» с расширением `.ply`, `.compressed.ply`, `.sog`, `.spz`; показываются во встроенном SuperSplat Viewer (`?reslex_splat=ID`) или с superspl.at. Без `id`/`name` теги берут текущий файл `<txp:splats>`.
+
+Splats are files of the Files panel with the `.ply`, `.compressed.ply`, `.sog` or `.spz` extension, shown in the bundled SuperSplat Viewer (`?reslex_splat=ID`) or from superspl.at. Without `id`/`name` the tags use the current file of `<txp:splats>`.
+
+<a id="txp-splat"></a>
+
+### `<txp:splat />` — ReslexCMS
+
+*одиночный / single*
+
+**RU.** Встраивает 3D-сцену: постер и кнопка запуска, по щелчку — iframe вьюера.
+
+**EN.** Embeds a 3D scene: a poster with a start button; a click loads the viewer frame.
+
+| Атрибут / Attribute | По умолчанию / Default | Описание | Description |
+|---|---|---|---|
+| `id` |  | ID файла; по умолчанию — текущий элемент. | File ID; defaults to the current item. |
+| `name` |  | Имя файла. | File name. |
+| `width` |  | Ширина (`100%`, `640px`, `640`). | Width. |
+| `height` | `480px` | Высота (`70vh`, `480px`). | Height. |
+| `start` | `click` | `click` — по щелчку, `auto` — сразу. | `click` — on click, `auto` — at once. |
+| `source` | `auto` | `auto` (= `superspl`) — superspl.at, если указана сцена, иначе свой вьюер; `site` — всегда свой. | `auto` (= `superspl`) — superspl.at when a scene is set, else the own viewer; `site` — always the own one. |
+| `poster` | `1` | Показывать постер до запуска. | Show the poster before start. |
+| `start_label` |  | Текст кнопки (по умолчанию «Смотреть 3D-сцену»). | Button text. |
+| `class` | `splat` | CSS-класс обёртки. | CSS class of the wrapper. |
+| `html_id` |  | Атрибут `id` обёртки. | The `id` attribute of the wrapper. |
+| `assets` | `1` | Подключить `splatview.css/js` (один раз на страницу). | Include `splatview.css/js` (once per page). |
+
+```html
+<txp:splat id="12" height="70vh" />
+```
+
+<a id="txp-splats"></a>
+
+### `<txp:splats />` — ReslexCMS
+
+*одиночный или парный / single or container*
+
+**RU.** Список опубликованных сплатов; одиночный выводит `<txp:splat />` для каждого.
+
+**EN.** Lists published splats; the single tag outputs `<txp:splat />` for each.
+
+| Атрибут / Attribute | По умолчанию / Default | Описание | Description |
+|---|---|---|---|
+| `id` |  | Список ID (в этом порядке). | List of IDs (in this order). |
+| `category` |  | Категории файлов (`*` — маска). | File categories (`*` — wildcard). |
+| `author`, `realname` |  | Авторы. | Authors. |
+| `month`, `time` | `past` | Как в `<txp:article_custom>`. | As in `<txp:article_custom>`. |
+| `sort` | `created DESC` | Сортировка. | Sort order. |
+| `limit`, `offset`, `pageby` | `10` | Количество, смещение, разбивка на страницы. | Count, offset, paging. |
+| `form`, `break`, `wraptag`, `class`, `html_id` |  | Как у списков. | As for lists. |
+
+```html
+<txp:splats limit="6" wraptag="ul" break="li">
+  <a href="<txp:splat_info type="viewer_url" />"><txp:splat_poster /><txp:splat_info /></a>
+</txp:splats>
+```
+
+<a id="txp-splat-info"></a>
+
+### `<txp:splat_info />` — ReslexCMS
+
+*одиночный / single*
+
+**RU.** Поля сплата. `type` (через запятую): `id`, `title`, `description`, `filename`, `format`, `ext`, `size`, `bytes`, `category`, `category_title`, `author`, `realname`, `created`, `modified`, `downloads`, `viewer_url`, `scene_url`, `poster_url`, `thumbnail_url`, `download_url`.
+
+**EN.** Splat fields; `type` takes a comma-separated list of the names above.
+
+| Атрибут / Attribute | По умолчанию / Default | Описание | Description |
+|---|---|---|---|
+| `id`, `name` |  | Файл; по умолчанию — текущий. | File; defaults to the current one. |
+| `type` | `title` | Поля. | Fields. |
+| `format` |  | Формат даты для `created`/`modified`. | Date format. |
+| `escape` | `1` | Экранировать HTML. | Escape HTML. |
+| `wraptag`, `break`, `class` |  | Обёртка. | Wrapper. |
+
+<a id="txp-splat-poster"></a>
+
+### `<txp:splat_poster />` — ReslexCMS
+
+*одиночный / single*
+
+**RU.** Постер сплата (`<img>`), миниатюра по умолчанию; пусто, если постера нет.
+
+**EN.** The splat poster (`<img>`), the thumbnail by default; empty without a poster.
+
+| Атрибут / Attribute | По умолчанию / Default | Описание | Description |
+|---|---|---|---|
+| `id`, `name` |  | Файл. | File. |
+| `thumbnail` | `1` | `0` — полноразмерное изображение. | `0` — the full image. |
+| `alt` |  | По умолчанию — заголовок. | Defaults to the title. |
+| `class` | `splat-thumb` | CSS-класс. | CSS class. |
+| `html_id`, `loading` | `lazy` | `id`, `loading`. | `id`, `loading`. |
+
+<a id="txp-if-splat"></a>
+
+### `<txp:if_splat />` — ReslexCMS
+
+*парный / container*
+
+**RU.** Условие: файл — опубликованный сплат; `poster="1"` — есть постер, `superspl="1"` — есть сцена на superspl.at (`0` — наоборот).
+
+**EN.** Conditional: the file is a published splat; `poster`, `superspl` also test the poster and the superspl.at scene.
+
+```html
+<txp:if_splat superspl="1"><a href="<txp:splat_info type="scene_url" />">superspl.at</a></txp:if_splat>
+```
+
+<a id="txp-weather"></a>
+
+### `<txp:weather />` — ReslexCMS
+
+*одиночный / single*
+
+**RU.** Текущая погода (Open-Meteo, кэш сайта; Настройки → Погода). `type` через запятую: `main` (`−2°, снег`), `title`, `temp`, `feels`, `summary`, `wind`, `note`, `line`, `humidity`, `updated`, `code`, `state` (`ok`, `stale`, `empty`), `age`, `ttl`, `url` (JSON `?reslex_weather=1` для обновления скриптом).
+
+**EN.** Current weather (Open-Meteo, cached by the site; Preferences → Weather); `type` takes the names above.
+
+| Атрибут / Attribute | По умолчанию / Default | Описание | Description |
+|---|---|---|---|
+| `type` | `main` | Поля. | Fields. |
+| `escape` | `1` | Экранировать HTML. | Escape HTML. |
+| `wraptag`, `break`, `class` |  | Обёртка. | Wrapper. |
+
+```html
+<txp:if_weather><p><txp:weather type="title" />: <txp:weather /> · <txp:weather type="line" /></p></txp:if_weather>
+```
+
+<a id="txp-if-weather"></a>
+
+### `<txp:if_weather />` — ReslexCMS
+
+*парный / container*
+
+**RU.** Условие: погода включена и заданы координаты; `data="1"` — уже есть сохранённая погода.
+
+**EN.** Conditional: the weather is on and has coordinates; `data="1"` — stored weather exists.
 
 <a id="group-support"></a>
 

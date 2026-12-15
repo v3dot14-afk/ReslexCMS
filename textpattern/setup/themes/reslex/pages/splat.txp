@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="<txp:lang />">
+<head>
+<txp:output_form form="rx_config" />
+<txp:variable name="rx_splat" value='<txp:page_url type="splat" escape="integer" />' />
+<txp:output_form form="rx_head" />
+<txp:meta_description type="section" />
+</head>
+<body class="rx-inner rx-section-splat" data-tg="<txp:variable name="rx_telegram" />">
+<txp:output_form form="rx_top" />
+<main id="rx-main">
+<section class="sect container rx-page">
+<txp:if_request name="splat" type="get">
+  <txp:evaluate test="splats">
+  <txp:splats id='<txp:variable name="rx_splat" />' limit="1">
+  <article class="rx-pano-one rx-splat-one">
+    <div class="kicker"><span><a href="<txp:section url="1" />">Gaussian Splat</a></span><span class="folio"><txp:splat_info type="format" /> · <txp:splat_info type="size" /></span></div>
+    <h1 class="headline"><txp:splat_info type="title" /></h1>
+    <txp:evaluate test="splat_info"><p class="sect-sub"><txp:splat_info type="description" /></p></txp:evaluate>
+    <div class="rx-pano-stage">
+      <txp:splat height="70vh" />
+    </div>
+    <p class="rx-back">
+      <a class="btn-s" href="<txp:section url="1" />">← Все сцены</a>
+      <a class="btn-s" href="<txp:splat_info type="viewer_url" />" target="_blank" rel="noopener">Во весь экран ↗</a>
+      <txp:if_splat superspl="1"><a class="btn-s" href="<txp:splat_info type="scene_url" />" target="_blank" rel="noopener">superspl.at ↗</a></txp:if_splat>
+    </p>
+  </article>
+  </txp:splats>
+  <txp:else />
+  <div class="rx-error">
+    <div class="kicker"><span>Gaussian Splat</span><span class="folio">не найдено</span></div>
+    <h1 class="headline">Такой сцены <em>нет в архиве</em></h1>
+    <p class="rx-back"><a class="btn-s" href="<txp:section url="1" />">← Все сцены</a></p>
+  </div>
+  </txp:evaluate>
+<txp:else />
+  <div class="sect-head rv">
+    <div class="kicker"><span>Цех VI · Gaussian Splat</span><span class="folio">3D-сцены</span></div>
+    <h1 class="h2"><txp:section title /></h1>
+    <p class="sect-sub">Фотограмметрия нового поколения: сотни снимков превращаются в облако гауссианов, по которому можно ходить. Откройте сцену — вращайте мышью или пальцем.</p>
+  </div>
+  <txp:evaluate test="splats">
+    <txp:splats limit="24" pageby="24" wraptag="ul" break="li" class="rx-pano-list rx-pano-grid rx-splat-list">
+      <a href="<txp:page_url context="s, splat" s="splat" splat='<txp:splat_info type="id" />' />"><txp:if_splat poster="1"><txp:splat_poster /><txp:else /><b class="rx-splat-ph" aria-hidden="true">3DGS</b></txp:if_splat><span><txp:splat_info type="title" /></span></a>
+    </txp:splats>
+  <txp:else />
+    <p class="rx-empty">Архив пока пуст: сплаты (.ply, .compressed.ply, .sog, .spz) загружаются в админке, в разделе «Файлы».</p>
+  </txp:evaluate>
+</txp:if_request>
+</section>
+</main>
+<txp:output_form form="rx_bottom" />
+</body>
+</html>

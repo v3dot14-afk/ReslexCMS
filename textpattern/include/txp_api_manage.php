@@ -473,6 +473,25 @@ function api_op_file_save()
         $set['status'] = $status;
     }
 
+    // Gaussian splat: splat_scene_url, splat_poster, splat_fit, splat_settings.
+    $splat = array();
+
+    foreach (array('scene_url', 'poster', 'fit', 'settings') as $field) {
+        if (isset($_POST['splat_'.$field])) {
+            $splat[$field] = (string) ps('splat_'.$field);
+        }
+    }
+
+    if ($splat && \Textpattern\Splat\Splat::is($row['filename'])) {
+        $errors = array();
+
+        if (!\Textpattern\Splat\Splat::save($id, $splat, $errors) || $errors) {
+            api_error('invalid', api_txt('splat_invalid', array('{list}' => implode(', ', array_map(function ($f) {
+                return api_txt('splat_'.$f);
+            }, $errors ? $errors : array('heading'))))));
+        }
+    }
+
     if ($set) {
         if (!safe_update('txp_file', join_qs(quote_list($set), ',').', modified = NOW()', "id = $id")) {
             api_error('save_failed', api_txt('file_not_updated', array('{name}' => $row['filename'])), '500 Internal Server Error');
@@ -517,6 +536,7 @@ function api_op_file_delete()
 
     if ($ok) {
         \Textpattern\Meta\FieldSet::of('file')->delete($id);
+        \Textpattern\Splat\Splat::delete($id);
 
         if (is_file($path)) {
             $ok = unlink(realpath($path));

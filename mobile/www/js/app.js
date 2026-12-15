@@ -182,6 +182,7 @@
         camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
         image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
         globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/>',
+        splat: '<circle cx="8" cy="9" r="3.5"/><circle cx="16" cy="8" r="2.5"/><circle cx="14" cy="16" r="4"/><circle cx="6.5" cy="17" r="2"/>',
         file: '<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 2v7h7"/>',
         more: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
         external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/>',
@@ -1437,6 +1438,7 @@
         return h('div.segmented',
             caps.images ? h('a' + (active === 'images' ? '.is-active' : ''), {href: '#/media/images'}, t('media_images')) : null,
             caps.panoramas ? h('a' + (active === 'panoramas' ? '.is-active' : ''), {href: '#/media/panoramas'}, t('media_panoramas')) : null,
+            caps.splats ? h('a' + (active === 'splats' ? '.is-active' : ''), {href: '#/media/splats'}, t('media_splats')) : null,
             caps.links || siteTooOld() ? h('a' + (active === 'links' ? '.is-active' : ''), {href: '#/media/links'}, t('media_links')) : null,
             caps.files ? h('a' + (active === 'files' ? '.is-active' : ''), {href: '#/media/files'}, t('media_files')) : null
         );
@@ -1445,7 +1447,7 @@
     route(/^#\/media$/, function () {
         var caps = state.me.caps;
 
-        window.history.replaceState(null, '', caps.images ? '#/media/images' : caps.panoramas ? '#/media/panoramas' : caps.links ? '#/media/links' : '#/media/files');
+        window.history.replaceState(null, '', caps.images ? '#/media/images' : caps.panoramas ? '#/media/panoramas' : caps.splats ? '#/media/splats' : caps.links ? '#/media/links' : '#/media/files');
         render();
     });
 
@@ -1730,6 +1732,8 @@
             preview = h('img.sheet-img', {src: item.url, alt: item.alt || ''});
         } else if (kind === 'panorama' && item.thumb) {
             preview = h('img.sheet-img', {src: item.thumb, alt: ''});
+        } else if (item.splat && item.splat.poster_url) {
+            preview = h('img.sheet-img', {src: item.splat.poster_url, alt: ''});
         }
 
         var fields = [];
@@ -1750,6 +1754,30 @@
 
             status = select('status', statusOptions(opt.statuses, item.status, mayPublish), item.status, {disabled: ro || (kind === 'panorama' && !mayPublish)});
             fields.push(field(t('status'), status, mayPublish ? null : t('status_need_publisher')));
+        }
+
+        // Gaussian splat: viewer, superspl.at scene, poster, camera, settings.
+        var splatNodes = null;
+
+        if (kind === 'file' && item.splat) {
+            var sp = item.splat;
+
+            inputs.splat_scene_url = h('input', {type: 'text', inputmode: 'url', id: 'm-splat_scene_url', value: sp.scene_url || '', placeholder: 'https://superspl.at/s?id=…', disabled: ro});
+            inputs.splat_poster = h('input', {type: 'number', min: 0, inputmode: 'numeric', id: 'm-splat_poster', value: sp.poster || '', disabled: ro});
+            inputs.splat_fit = select('splat_fit', [{value: 'object', label: t('splat_fit_object')}, {value: 'environment', label: t('splat_fit_environment')}], sp.fit, {disabled: ro});
+            inputs.splat_settings = h('textarea', {id: 'm-splat_settings', rows: 4, spellcheck: 'false', disabled: ro, style: 'font-family:monospace'}, sp.settings || '');
+            splatNodes = [
+                h('h3.sheet-sub', 'Gaussian Splat · ' + sp.format),
+                h('div.upload-row', h('button.btn', {type: 'button', onclick: function () {
+                    openExternal(sp.preview || sp.viewer);
+                }}, icon('splat'), t('splat_open_viewer')), sp.scene_url ? h('button.btn.btn-ghost', {type: 'button', onclick: function () {
+                    openExternal(sp.scene_url);
+                }}, 'superspl.at ↗') : null),
+                field(t('splat_scene_url'), inputs.splat_scene_url, t('splat_scene_hint')),
+                field(t('splat_poster'), inputs.splat_poster, t('splat_poster_hint')),
+                field(t('splat_fit'), inputs.splat_fit),
+                field(t('splat_settings'), inputs.splat_settings, t('splat_settings_hint'))
+            ];
         }
 
         if (kind !== 'file') {
@@ -1791,8 +1819,9 @@
             extra.fresh && geo ? geo.node : null,
             fields,
             !extra.fresh && geo ? geo.node : null,
+            splatNodes,
             h('h3.sheet-sub', t('use_on_site')),
-            copyRows([[t('link'), item.url], [t('tag'), item.tag], ['ID', String(item.id)]]),
+            copyRows([[t('link'), item.url], [t('tag'), item.splat ? item.splat.tag : item.tag], ['ID', String(item.id)]]),
             h('div.sheet-actions', del, h('span.spacer'), save)
         ], true, extra.onClose);
 
@@ -1866,7 +1895,7 @@
         return item.label ? h('span.chip.status-' + item.status, item.label) : null;
     }
 
-    route(/^#\/media\/(images|panoramas|files)(\/upload)?$/, function (kind, doUpload) {
+    route(/^#\/media\/(images|panoramas|splats|files)(\/upload)?$/, function (kind, doUpload) {
         var caps = state.me.caps,
             limits = state.me.upload || {},
             pl;
@@ -1907,6 +1936,23 @@
                         p.thumb ? h('img.row-thumb', {src: p.thumb, alt: '', loading: 'lazy'}) : h('span.row-icon', icon('globe')),
                         h('span.row-main', h('strong', p.title || p.name), h('span.row-sub', [p.w + '×' + p.h, fmtSize(p.size), fmtDate(p.date), p.geo ? '⌖' : ''].filter(Boolean).join(' · '))),
                         statusChip(p)
+                    ));
+                }
+            });
+        } else if (kind === 'splats') {
+            pl = pagedList({
+                loader: function (page, q) {
+                    return api('files', {page: page, q: q, kind: 'splat'});
+                },
+                row: function (f) {
+                    var sp = f.splat || {};
+
+                    return h('li', h('button.row', {type: 'button', onclick: function () {
+                        mediaEditor('file', f, reload);
+                    }},
+                        sp.poster_url ? h('img.row-thumb', {src: sp.poster_url, alt: '', loading: 'lazy'}) : h('span.row-icon', icon('splat')),
+                        h('span.row-main', h('strong', f.title || f.filename), h('span.row-sub', [sp.format, fmtSize(f.size), fmtDate(f.date), sp.scene_url ? 'superspl.at' : ''].filter(Boolean).join(' · '))),
+                        statusChip(f)
                     ));
                 }
             });
@@ -1955,7 +2001,7 @@
             }}, icon('camera'), t('camera'))
         ) : h('div.upload-row', h('button.btn.btn-primary', {type: 'button', onclick: function () {
             startUpload(false);
-        }}, icon('plus'), t(kind === 'panoramas' ? 'upload_panorama' : 'upload_file')));
+        }}, icon('plus'), t(kind === 'panoramas' ? 'upload_panorama' : kind === 'splats' ? 'upload_splat' : 'upload_file')));
 
         screen({
             title: t('tab_media'),
@@ -1965,6 +2011,7 @@
                 mediaTabs(kind),
                 buttons,
                 kind === 'images' ? h('p.muted.upload-note', t('upload_original', {size: fmtSize(limits.image || 0)})) : null,
+                kind === 'splats' ? h('p.muted.upload-note', t('splat_hint', {size: fmtSize(limits.file || 0)})) : null,
                 pl.nodes
             ]
         });
@@ -1984,7 +2031,8 @@
     function uploadDialog(kind, onDone) {
         var limits = state.me.upload || {},
             chosen = [],
-            pano = kind === 'panoramas';
+            pano = kind === 'panoramas',
+            splat = kind === 'splats';
 
         var name = h('span.muted', '');
         var titleInput = h('input', {type: 'text', id: 'u-title'});
@@ -2001,15 +2049,16 @@
                     submit.disabled = false;
 
                     if (!titleInput.value) {
-                        titleInput.value = files[0].name.replace(/\.[^.]+$/, '');
+                        titleInput.value = files[0].name.replace(/(\.compressed)?\.[^.]+$/, '');
                     }
                 }
             });
         };
 
-        dialog = sheet(pano ? t('upload_panorama') : t('upload_file'), [
+        dialog = sheet(pano ? t('upload_panorama') : splat ? t('upload_splat') : t('upload_file'), [
             pano ? h('p.muted', t('panorama_hint')) : null,
-            h('div.upload-row', h('button.btn', {type: 'button', onclick: choose}, icon(pano ? 'globe' : 'file'), t('choose_file')), name),
+            splat ? h('p.muted', t('splat_hint', {size: fmtSize(limits.file || 0)})) : null,
+            h('div.upload-row', h('button.btn', {type: 'button', onclick: choose}, icon(pano ? 'globe' : splat ? 'splat' : 'file'), t('choose_file')), name),
             field(t('title'), titleInput),
             field(pano ? t('caption') : t('excerpt'), captionInput),
             publish ? h('label.check', publish, h('span', t('publish_now'))) : null,
@@ -2029,6 +2078,11 @@
 
             uploadFiles(pano ? 'panorama_upload' : 'file_upload', chosen, fields, pano ? limits.panorama : limits.file, function (r) {
                 onDone(r);
+
+                // A new splat opens in the editor: poster, superspl.at, camera.
+                if (splat && r.file && r.file.splat) {
+                    mediaEditor('file', r.file, onDone);
+                }
 
                 if (placeNew) {
                     placeNew(r.panorama);

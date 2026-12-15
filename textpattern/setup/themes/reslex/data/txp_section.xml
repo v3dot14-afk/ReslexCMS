@@ -57,6 +57,17 @@
             <title>Панорамы 360°</title>
         </item>
         <item>
+            <name>splat</name>
+            <page>splat</page>
+            <css>default</css>
+            <permlink_mode></permlink_mode>
+            <description>3D-сцены Gaussian Splat из архива редакции.</description>
+            <in_rss>0</in_rss>
+            <on_frontpage>0</on_frontpage>
+            <searchable>0</searchable>
+            <title>Gaussian Splat</title>
+        </item>
+        <item>
             <name>account</name>
             <page>account</page>
             <css>default</css>

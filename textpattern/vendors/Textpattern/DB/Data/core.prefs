@@ -840,5 +840,40 @@
         "event": "support",
         "html": "yesnoradio",
         "position": "140"
+    },
+    "weather_on": {
+        "val": "1",
+        "type": "0",
+        "event": "weather",
+        "html": "yesnoradio",
+        "position": "10"
+    },
+    "weather_title": {
+        "val": "",
+        "type": "0",
+        "event": "weather",
+        "html": "text_input",
+        "position": "20"
+    },
+    "weather_latitude": {
+        "val": "",
+        "type": "0",
+        "event": "weather",
+        "html": "text_input",
+        "position": "30"
+    },
+    "weather_longitude": {
+        "val": "",
+        "type": "0",
+        "event": "weather",
+        "html": "text_input",
+        "position": "40"
+    },
+    "weather_cache": {
+        "val": "30",
+        "type": "0",
+        "event": "weather",
+        "html": "number",
+        "position": "50"
     }
 }

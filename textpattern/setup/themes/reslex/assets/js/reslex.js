@@ -1565,6 +1565,29 @@ safe('nav',function(){
   on(window,'scroll',function(){if(!tick){tick=true;requestAnimationFrame(upd);}},{passive:true});
   upd();
 });
+safe('weather',function(){
+  /* The masthead weather is rendered by the server from its cache; when that
+     is stale (or empty) the site refreshes it from Open-Meteo. */
+  var box=$('#mastWeather');
+  if(!box||!box.dataset.weatherUrl||!window.fetch)return;
+  var ttl=Math.max(600,+box.dataset.weatherTtl||1800)*1000,busy=false,last=box.dataset.weatherState==='ok'?Date.now():0;
+  function put(k,v){var el=box.querySelector('[data-w="'+k+'"]');if(el&&v!=null)el.textContent=v;}
+  function load(){
+    if(busy||document.hidden||Date.now()-last<ttl-5000)return;busy=true;last=Date.now();box.classList.add('w-busy');
+    fetch(box.dataset.weatherUrl,{credentials:'omit',headers:{'Accept':'application/json'}})
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(d){
+        if(!d||!d.enabled)return;
+        box.dataset.weatherState=d.state;
+        if(d.state!=='ok')last=Date.now()-ttl+300000;
+        if(d.main){put('main',d.main);put('line',d.line);put('updated',d.updated?' · '+d.updated:'');box.dataset.weatherCode=d.code;}
+      })['catch'](function(){})
+      .then(function(){busy=false;box.classList.remove('w-busy');});
+  }
+  load();
+  setInterval(load,60000);
+  on(document,'visibilitychange',load);
+});
 safe('reveal',function(){
   if(!('IntersectionObserver' in window)){$$('.rv').forEach(function(e){e.classList.add('in');});return;}
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:0.08});

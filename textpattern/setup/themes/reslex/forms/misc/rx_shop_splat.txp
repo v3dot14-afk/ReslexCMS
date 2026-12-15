@@ -23,6 +23,7 @@
             </div>
           </div>
           <div class="sheet" id="sheetSplat"></div>
+          <txp:output_form form="rx_splat_strip" />
         </div>
       </div>
     </div>

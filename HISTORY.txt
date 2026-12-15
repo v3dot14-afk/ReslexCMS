@@ -1,5 +1,34 @@
 ReslexCMS Release Notes
 
+ReslexCMS 0.6.0 (not released yet)
+
+Upgrade: replace the files and open the admin side once (new preferences
+and the table txp_splat are added by themselves). For the live weather
+in the masthead take the form rx_masthead, assets/js/reslex.js and
+styles/default.css from the new theme, and set the coordinates in
+Preferences > Weather.
+
+* New: Gaussian splats. Files with the .ply, .compressed.ply, .sog or .spz
+  extension uploaded in Content > Files are splats: the file editor gets a
+  "Gaussian Splat" block (viewer, link to a superspl.at scene or its
+  iframe code, poster image, scene type, SuperSplat settings.json), the
+  list marks them 3DGS. They are shown by the bundled SuperSplat Viewer
+  1.44.0 (PlayCanvas, MIT; vendors/playcanvas/supersplat-viewer, npm run
+  copy:supersplat) on the page ?reslex_splat=ID, unpublished ones through
+  a 12-hour preview key.
+* New: tags <txp:splat />, <txp:splats>, <txp:splat_info />,
+  <txp:splat_poster />, <txp:if_splat>; theme section "splat" and the
+  "Splats from the archive" strip in the workshop.
+* New: live weather from Open-Meteo: Preferences > Weather (on/off, title,
+  latitude, longitude, refresh period), tags <txp:weather /> and
+  <txp:if_weather>, JSON ?reslex_weather=1. The site asks the service at
+  most every 30 minutes and keeps the answer; visitors never contact it.
+  The theme masthead shows the real weather and refreshes it by itself.
+* New: API - files&kind=splat, the splat object of files, splat_* fields
+  in file_save, caps.splats; the editor app has "Media > Splats".
+* Fixed: theme links to a panorama (?pano=ID) were broken without clean
+  URLs; they are built with <txp:page_url> now.
+
 ReslexCMS 0.5.0 (2026-12-13), pre-release
 
 Upgrade: replace the files (keep textpattern/config.php, files/, images/,

@@ -102,6 +102,7 @@ $txp_permissions = array(
     'prefs.mail'                 => '1,2',
     'prefs.feeds'                => '1,2',
     'prefs.support'              => '1,2',
+    'prefs.weather'              => '1,2',
 //    'prefs.comments'             => '1,2',
 //    'prefs.advanced_options'     => '1,2',
     'section'                    => '1,2,      6',

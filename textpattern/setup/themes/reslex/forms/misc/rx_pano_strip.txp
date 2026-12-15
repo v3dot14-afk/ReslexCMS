@@ -2,7 +2,7 @@
 <div class="rx-pano-strip">
   <div class="kicker"><span>Сферы из архива редакции</span><span class="folio"><a href="<txp:section name="panorama" url="1" />">все панорамы →</a></span></div>
   <txp:panoramas limit="4" wraptag="ul" break="li" class="rx-pano-list">
-    <a href="<txp:section name="panorama" url="1" />?pano=<txp:panorama_info type="id" />"><txp:panorama_thumbnail /><span><txp:panorama_info type="title" /></span></a>
+    <a href="<txp:page_url context="s, pano" s="panorama" pano='<txp:panorama_info type="id" />' />"><txp:panorama_thumbnail /><span><txp:panorama_info type="title" /></span></a>
   </txp:panoramas>
 </div>
 </txp:evaluate>

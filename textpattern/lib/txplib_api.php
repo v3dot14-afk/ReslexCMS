@@ -271,6 +271,7 @@ function api_me()
             'images'           => has_privs('image.edit.own'),
             'files'            => has_privs('file.edit.own'),
             'panoramas'        => has_privs('panorama.edit.own'),
+            'splats'           => has_privs('file.edit.own'),
             'panorama_publish' => has_privs('panorama.publish'),
             'file_publish'     => has_privs('file.publish'),
             'links'            => has_privs('link'),

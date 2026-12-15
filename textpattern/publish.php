@@ -252,6 +252,10 @@ if ($status == '200' && !empty($feed) && in_array($feed, array('atom', 'rss'), t
 // Members, tickets and chat: form actions, email links, the chat endpoint.
 \Textpattern\Support\Front::dispatch();
 
+// Gaussian splats (?reslex_splat=ID) and the weather (?reslex_weather=1).
+\Textpattern\Splat\Splat::dispatch();
+\Textpattern\Weather\Weather::dispatch();
+
 if (gps('parentid')) {
     if (ps('submit')) {
         saveComment();

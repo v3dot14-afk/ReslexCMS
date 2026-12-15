@@ -11,10 +11,13 @@
       <txp:if_variable name="rx_front" value="1"><h1 class="mast-name"><txp:else /><p class="mast-name"></txp:if_variable><span class="flank">●</span><txp:site_name /><span class="flank">●</span><txp:if_variable name="rx_front" value="1"></h1><txp:else /></p></txp:if_variable>
       <div class="mast-sub"><txp:site_slogan /></div>
     </div>
-    <div class="mast-weather boot d3" id="mastWeather">
-      <div class="w-title">Погода в Петербурге</div>
-      <div class="w-main">−2°, мокрый снег</div>
-      <div class="w-note">Ветер З, 4 м/с. Свет мягкий — снимайте.</div>
+    <txp:if_weather>
+    <div class="mast-weather boot d3" id="mastWeather" data-weather-url="<txp:weather type="url" />" data-weather-state="<txp:weather type="state" />" data-weather-ttl="<txp:weather type="ttl" />" data-weather-code="<txp:weather type="code" />">
+      <div class="w-title"><txp:weather type="title" /></div>
+      <div class="w-main" data-w="main" aria-live="polite"><txp:if_weather data="1"><txp:weather type="main" /><txp:else />…</txp:if_weather></div>
+      <div class="w-note" data-w="line"><txp:weather type="line" /></div>
+      <div class="w-src"><a href="https://open-meteo.com/" rel="noopener nofollow" target="_blank">Open-Meteo</a><span data-w="updated"><txp:if_weather data="1"> · <txp:weather type="updated" /></txp:if_weather></span></div>
     </div>
+    </txp:if_weather>
   </div>
 </header>

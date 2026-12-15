@@ -509,6 +509,9 @@ footer{background:var(--paper);color:var(--ink2);border-top:3px solid var(--ink)
   .w-title{font-size:9px;letter-spacing:2px;color:var(--red2);border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:5px}
   .w-main{font:700 17px var(--serif)}
   .w-note{font:italic 11.5px/1.45 var(--serif);color:var(--ink2);margin-top:3px}
+  .w-src{font-size:9px;letter-spacing:.5px;color:var(--ink2);margin-top:5px;opacity:.75}
+  .w-src a{color:inherit}
+  .mast-weather.w-busy .w-main{opacity:.55;transition:opacity .3s}
   .front{padding:48px 0 36px}
   .front-grid{grid-template-columns:minmax(0,1fr) 320px;gap:34px}
   .sidebar{position:sticky;top:calc(var(--navh) + 20px)}
@@ -744,6 +747,8 @@ html .support-chat-head{background:var(--ink);color:#fff}
 .rx-pano-list img{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover;filter:saturate(.9)}
 .rx-pano-list span{display:block;padding:8px 10px;font:700 14px/1.3 var(--serif)}
 .rx-pano-grid{margin-bottom:26px}
+.rx-splat-ph{display:flex;align-items:center;justify-content:center;aspect-ratio:2/1;background:radial-gradient(circle at 40% 40%,#5a1018,#111 70%);color:#f6efe4;font:700 22px var(--mono,monospace);letter-spacing:4px}
+.rx-splat-one .rx-back .btn-s{margin-right:6px}
 .rx-pano-stage{border:1px solid var(--ink);background:var(--night);margin:16px 0}
 .rx-pano-map{margin-top:22px}
 .rx-pano-map .leaflet-container,.rx-pano-map>div:last-child{min-height:320px}

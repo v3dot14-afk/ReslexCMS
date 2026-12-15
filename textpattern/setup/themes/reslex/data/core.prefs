@@ -33,5 +33,26 @@
     "event": "comments",
     "html": "dateformats",
     "position": "140"
+  },
+  "weather_title": {
+    "val": "Погода в Петербурге",
+    "type": "0",
+    "event": "weather",
+    "html": "text_input",
+    "position": "20"
+  },
+  "weather_latitude": {
+    "val": "59.9386",
+    "type": "0",
+    "event": "weather",
+    "html": "text_input",
+    "position": "30"
+  },
+  "weather_longitude": {
+    "val": "30.3141",
+    "type": "0",
+    "event": "weather",
+    "html": "text_input",
+    "position": "40"
   }
 }
