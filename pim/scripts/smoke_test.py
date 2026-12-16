@@ -303,6 +303,21 @@ if tap("Добавить сайт") or tap("Подключить сайт"):
                           + " ".join(txt.split())[:300])
         else:
             print("::warning title=Сайты::Форма входа в WebView не распознана (проверьте скриншот 25c): " + txt[:200])
+        # кнопка ☰ веб-приложения открывает боковое меню Reslex PIM
+        hide_keyboard()
+        if tap(L("Меню", "Menu"), timeout=4):
+            time.sleep(1); shot("25e_site_menu")
+            menu_txt = screen_text()
+            if "Календарь" in menu_txt and "Сайты" in menu_txt:
+                print("::notice title=Сайты::Кнопка ☰ в окне сайта открывает боковое меню PIM")
+            else:
+                failures.append("site menu")
+                print("::error title=Сайты::Кнопка ☰ не открыла боковое меню (25e): " + " ".join(menu_txt.split())[:200])
+            back(); time.sleep(1)
+            if "Календарь" in screen_text():
+                print("::warning title=Сайты::«Назад» не закрыл боковое меню окна сайта")
+        else:
+            print("::warning title=Сайты::Кнопка ☰ в окне сайта не найдена")
     hide_keyboard()
     back(); time.sleep(2)
     if "SiteActivity" in focus():
