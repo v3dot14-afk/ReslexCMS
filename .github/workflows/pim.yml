@@ -128,8 +128,14 @@ jobs:
           echo "APK=dist/${name}" >> "${GITHUB_ENV}"
           BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
           certs=$("$ANDROID_HOME/build-tools/$BT/apksigner" verify --verbose --print-certs "../dist/${name}")
-          echo "${certs}" | grep -E "Verified using|Signer #1 certificate (DN|SHA-256)"
-          sha=$(echo "${certs}" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
+          echo "${certs}" | grep -E "Verified using|certificate (DN|SHA-256)" || true
+          # newer apksigner versions prefix the line differently ("Signer #1", "Signer (minSdkVersion=…)")
+          sha=$(echo "${certs}" | sed -n 's/^.*certificate SHA-256 digest: *//p' | head -n 1 | tr -d ' :' | tr 'A-F' 'a-f')
+          if [ -z "${sha}" ]; then
+            echo "::error title=Подпись::не удалось прочитать сертификат APK"
+            echo "${certs}"
+            exit 1
+          fi
           expected=$(echo "${RESLEX_CERT_SHA256}" | tr -d ' ')
           if [ "${SIGNED}" = 1 ] && [ -z "${RESLEX_KEYSTORE:-}" ] && [ "${sha}" != "${expected}" ]; then
             echo "::error title=Подпись::сертификат ${sha}, ожидался ${expected}"
