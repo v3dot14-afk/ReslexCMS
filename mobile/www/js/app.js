@@ -660,7 +660,8 @@
         var siteInput = h('input', {type: 'url', id: 'site', required: true, autocomplete: 'url', inputmode: 'url', placeholder: 'https://example.com', autocapitalize: 'off', spellcheck: 'false'});
         var userInput = h('input', {type: 'text', id: 'user', required: true, autocomplete: 'username', autocapitalize: 'off', spellcheck: 'false'});
         var passInput = h('input', {type: 'password', id: 'pass', required: true, autocomplete: 'current-password'});
-        var warn = h('p.note.note-warning', {hidden: true}, t('http_warning'));
+        var httpsOnly = !!(window.ReslexHost && window.ReslexHost.httpsOnly);
+        var warn = h('p.note.note-warning', {hidden: true}, t(httpsOnly ? 'https_required' : 'http_warning'));
         var button = h('button.btn.btn-primary.btn-block', {type: 'submit'}, t('sign_in'));
         var error = h('p.form-error', {role: 'alert', hidden: !message}, message || '');
 
@@ -688,6 +689,13 @@
 
             if (!siteInput.value.trim() || !userInput.value.trim() || !passInput.value) {
                 error.textContent = t('login_hint');
+                error.hidden = false;
+
+                return;
+            }
+
+            if (httpsOnly && /^http:\/\//i.test(siteInput.value.trim())) {
+                error.textContent = t('https_required');
                 error.hidden = false;
 
                 return;
@@ -744,7 +752,10 @@
             h('label.field', {for: 'user'}, h('span', t('user_name')), userInput),
             h('label.field', {for: 'pass'}, h('span', t('password')), passInput),
             error,
-            button
+            button,
+            window.ReslexHost ? h('button.btn.btn-block', {type: 'button', onclick: function () {
+                window.ReslexHost.sites();
+            }}, t('all_sites')) : null
         );
 
         app.textContent = '';
@@ -756,7 +767,7 @@
         var ua = navigator.userAgent || '',
             m = ua.match(/Android [\d.]+;\s*([^;)]+?)(?:\sBuild|\))/);
 
-        return (m ? m[1] : (native ? 'Android' : 'Browser')) + ' · ReslexCMS ' + VERSION;
+        return (m ? m[1] : (native ? 'Android' : 'Browser')) + (window.ReslexHost ? ' · Reslex PIM' : ' · ReslexCMS ' + VERSION);
     }
 
     function signedOut() {
@@ -3208,6 +3219,9 @@
                 permNote,
                 native ? h('button.btn', {type: 'button', onclick: requestNotifications}, t('allow_notifications')) : null,
                 h('div.stack',
+                    window.ReslexHost ? h('button.btn.btn-block', {type: 'button', onclick: function () {
+                        window.ReslexHost.sites();
+                    }}, icon('globe'), t('all_sites')) : null,
                     h('button.btn.btn-block', {type: 'button', onclick: function () {
                         openExternal(state.api.replace(/\?.*$/, ''));
                     }}, icon('external'), t('open_admin')),
@@ -3255,6 +3269,11 @@
 
         return api('me').then(function (me) {
             state.me = me;
+
+            // The Android host app keeps a list of sites: name, address, user.
+            if (window.ReslexHost) {
+                window.ReslexHost.site(me.site.name, me.site.url, me.user.realname || me.user.name);
+            }
             state.counts = me.counts || {};
             state.presence = me.presence || null;
             mediaCache = null;

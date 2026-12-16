@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Reslex PIM</string>
+    <!-- пункт в меню «Поделиться» других приложений -->
+    <string name="share_label">Reslex</string>
+    <string name="sites_label">Сайты Reslex</string>
+    <!-- пункт в меню выделенного текста -->
+    <string name="process_text_label">В Reslex</string>
+    <!-- виджеты рабочего стола -->
+    <string name="widget_agenda_label">Reslex · Сегодня</string>
+    <string name="widget_agenda_desc">События на неделю и задачи на сегодня с отметкой выполнения</string>
+    <string name="widget_tasks_label">Reslex · Задачи</string>
+    <string name="widget_tasks_desc">Открытые задачи: просроченные, на сегодня и по приоритету</string>
+    <string name="widget_sticky_label">Reslex · Стикеры</string>
+    <string name="widget_sticky_desc">Закреплённые заметки на рабочем столе</string>
+    <string name="widget_quick_label">Reslex · Быстрые действия</string>
+    <string name="widget_quick_desc">Новая заметка, задача, событие или карта мыслей одним нажатием</string>
+    <string name="widget_mindmap_label">Reslex · Карта мыслей</string>
+    <string name="widget_mindmap_desc">Живое изображение карты мыслей; стрелки листают карты</string>
+</resources>

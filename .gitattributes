@@ -13,3 +13,5 @@
 
 # The Android app is built separately and attached to releases as an APK.
 /mobile export-ignore
+/mobile-member export-ignore
+/pim export-ignore

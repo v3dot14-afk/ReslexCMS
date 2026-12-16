@@ -1,0 +1,22 @@
+{
+  "name": "reslex-pim-web",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Reslex PIM — веб-версия: работа с файлами баз .epim (SQLite / SQLCipher 4) через браузер",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "user": "node server.js user",
+    "test": "node test/api.test.js",
+    "stress": "node test/stress.test.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "better-sqlite3-multiple-ciphers": "^13.2.0",
+    "express": "^4.22.3"
+  }
+}

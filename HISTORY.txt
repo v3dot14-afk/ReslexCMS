@@ -1,5 +1,29 @@
 ReslexCMS Release Notes
 
+Unreleased
+
+* Changed: the editor app joined Reslex PIM (pim/, Kotlin + Jetpack
+  Compose, Android 8.0+, APK reslex-pim-<version>.apk, workflow pim.yml).
+  Its section "Sites" manages any number of ReslexCMS sites: each has its
+  own access key, notifications come from all of them, a tap opens the
+  event on the right site. The editor web app stays in mobile/www and is
+  packed into the APK; the Capacitor shell (mobile/android) and the
+  reslexcms-app APK are gone.
+* Security: site access keys are encrypted with an Android Keystore key
+  (they were in plain CapacitorStorage); sites only over HTTPS (mixed
+  content was allowed); the web view bridge is a WebMessageListener for
+  the app's own origin and main frame only.
+* Security: Reslex PIM had its signing key and password in a public
+  repository. New key pim/keystore/reslex-release.p12 (RSA 4096, alias
+  reslex), unlocked by the secret RESLEX_KEYSTORE_PASSWORD; the new app id
+  io.github.reslex.pim installs next to the old one (move the data with a
+  .epim file). Reslex кабинет is signed with the same key when the secret
+  is set.
+* Security: Reslex PIM Wi-Fi sync adds an ECDH key exchange (protocol 2),
+  so a PIN can no longer be brute-forced from captured traffic; autofill
+  no longer suggests passwords to apps by look-alike package names.
+* pim/ and mobile-member/ are excluded from the release archives.
+
 ReslexCMS 0.6.0 (2026-12-15), pre-release
 
 Upgrade: replace the files and open the admin side once (new preferences

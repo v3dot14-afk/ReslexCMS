@@ -1,17 +1,19 @@
-# Builds the Android apps and attaches the APKs to the release:
-#   mobile/        ReslexCMS, the editor app    reslexcms-app-<version>.apk
+# Builds the Capacitor Android app and attaches the APK to the release:
 #   mobile-member/ Reslex кабинет, for members  reslex-member-<version>.apk
+#
+# The editor app (mobile/www) is part of Reslex PIM now, section «Сайты»:
+# see pim.yml.
 #
 # Runs when a release is published, by hand for a tag or branch, and on
 # pushes and pull requests that change an app (then the APKs are kept only
 # as workflow artifacts).
 #
-# Signing: with the repository secrets RESLEX_KEYSTORE_BASE64 (a base64
-# encoded keystore), RESLEX_KEYSTORE_PASSWORD, RESLEX_KEY_ALIAS and,
-# optionally, RESLEX_KEY_PASSWORD, a signed release APK is built. Without
-# them the debug APK (signed with a throwaway debug key) is shipped instead;
-# it installs fine, but updates need the same key, so set the secrets before
-# handing the app out widely.
+# Signing: the shared Reslex release key pim/keystore/reslex-release.p12
+# (alias «reslex»), unlocked by the repository secret RESLEX_KEYSTORE_PASSWORD.
+# Another key: RESLEX_KEYSTORE_BASE64 (a base64 encoded keystore),
+# RESLEX_KEY_ALIAS and, optionally, RESLEX_KEY_PASSWORD. Without the password
+# the debug APK (signed with a throwaway debug key) is shipped instead; it
+# installs fine, but updates need the same key.
 
 name: Android app
 
@@ -25,9 +27,9 @@ on:
         required: true
   push:
     branches-ignore: [main]
-    paths: ['mobile/**', 'mobile-member/**', '.github/workflows/android.yml']
+    paths: ['mobile-member/**', '.github/workflows/android.yml']
   pull_request:
-    paths: ['mobile/**', 'mobile-member/**', '.github/workflows/android.yml']
+    paths: ['mobile-member/**', '.github/workflows/android.yml']
 
 permissions:
   contents: write
@@ -40,9 +42,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - dir: mobile
-            apk: reslexcms-app
-            sums: SHA256SUMS-app
           - dir: mobile-member
             apk: reslex-member
             sums: SHA256SUMS-member
@@ -92,10 +91,15 @@ jobs:
       - name: Prepare signing
         env:
           KEYSTORE_BASE64: ${{ secrets.RESLEX_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RESLEX_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "${KEYSTORE_BASE64}" ]; then
+          if [ -n "${KEYSTORE_BASE64}" ] && [ -n "${KEYSTORE_PASSWORD}" ]; then
             echo "${KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/reslex.keystore"
             echo "RESLEX_KEYSTORE=${RUNNER_TEMP}/reslex.keystore" >> "${GITHUB_ENV}"
+            echo "BUILD=release" >> "${GITHUB_ENV}"
+          elif [ -n "${KEYSTORE_PASSWORD}" ]; then
+            # the shared Reslex key from the repository
+            echo "RESLEX_KEYSTORE=${GITHUB_WORKSPACE}/pim/keystore/reslex-release.p12" >> "${GITHUB_ENV}"
             echo "BUILD=release" >> "${GITHUB_ENV}"
           else
             echo "No signing key in the secrets: building the debug APK."
@@ -106,7 +110,7 @@ jobs:
         working-directory: ${{ matrix.dir }}/android
         env:
           RESLEX_KEYSTORE_PASSWORD: ${{ secrets.RESLEX_KEYSTORE_PASSWORD }}
-          RESLEX_KEY_ALIAS: ${{ secrets.RESLEX_KEY_ALIAS }}
+          RESLEX_KEY_ALIAS: ${{ secrets.RESLEX_KEY_ALIAS || 'reslex' }}
           RESLEX_KEY_PASSWORD: ${{ secrets.RESLEX_KEY_PASSWORD }}
         run: |
           chmod +x gradlew

@@ -1,7 +1,10 @@
-# ReslexCMS для Android
+# ReslexCMS для Android: приложение редакции
 
-Приложение для редакции сайта на ReslexCMS. Для читателей есть отдельное
-приложение «Reslex кабинет» — [mobile-member/](../mobile-member/README.md).
+Веб-приложение для редакции сайта на ReslexCMS. На телефоне оно работает
+внутри **Reslex PIM** — раздел «Сайты» ([pim/](../pim/README.md#сайты-reslexcms)):
+можно подключить несколько сайтов, у каждого свой ключ доступа, уведомления
+приходят со всех. Отдельного APK `reslexcms-app` больше нет. Для читателей
+есть отдельное приложение «Reslex кабинет» — [mobile-member/](../mobile-member/README.md).
 
 Возможности:
 
@@ -62,97 +65,55 @@
 Интерфейс на русском и английском (по языку телефона). Оформление в стиле
 Gazette, как у темы сайта «Реслекс» и одноимённой темы админки: белая бумага,
 чёрный шрифт, красные акценты, заголовки с засечками, капитель, квадратные
-углы и двойные линейки. Нужен Android 7.0 или новее.
+углы и двойные линейки. Нужен Android 8.0 или новее (как для Reslex PIM).
 
-Разрешение на местоположение (`ACCESS_FINE_LOCATION`) запрашивается при
-первом нажатии «Моё место». Карта использует OpenStreetMap или тайлы,
-заданные на сайте (`map_tile_url`). Leaflet лежит в `www/vendor/leaflet`.
+Разрешение на местоположение запрашивается при первом нажатии «Моё место».
+Карта использует OpenStreetMap или тайлы, заданные на сайте (`map_tile_url`).
+Leaflet лежит в `www/vendor/leaflet`.
 
 ## Установка и вход
 
-1. Скачайте `reslexcms-app-<версия>.apk` со страницы
-   [релизов](https://github.com/v3dot14-afk/ReslexCMS/releases) и установите
-   (разрешите установку из этого источника).
-2. Введите адрес сайта (`https://example.com`), логин и пароль админки.
-   Приложение само найдёт `textpattern/index.php`. Если админка лежит в
-   другом месте, укажите полный адрес до `index.php`.
+1. Скачайте `reslex-pim-<версия>.apk` со страницы
+   [релизов](https://github.com/v3dot14-afk/ReslexCMS/releases) (или артефакт
+   сборки «Reslex PIM» в Actions) и установите.
+2. Меню → «Сайты» → «Добавить сайт». Введите адрес сайта
+   (`https://example.com`), логин и пароль админки. Приложение само найдёт
+   `textpattern/index.php`; если админка лежит в другом месте, укажите полный
+   адрес до `index.php`. Нужен **HTTPS**: адреса `http://` не принимаются.
 3. Приложение получает личный ключ доступа, пароль не сохраняется. Ключи
-   видны и отзываются в админке: «Администрирование → Приложение». Кнопка
-   «Выйти» в настройках приложения тоже отзывает ключ.
+   видны и отзываются в админке: «Администрирование → Приложение». «Выйти» и
+   «Удалить» в списке сайтов и «Выйти» в настройках сайта тоже отзывают ключ.
+4. Следующий сайт добавляется так же. Переключение — через список «Сайты»
+   или кнопку «Все сайты» в настройках сайта.
 
 Сайт должен работать на ReslexCMS 0.4.0 или новее (с 0.3.x работают
 статьи, загрузка, чат и заявки, но не управление медиа, ссылками и
-категориями): API описано в
-[API.md](../API.md). Используйте HTTPS: по HTTP ключ уходит открытым
-текстом, и приложение об этом предупреждает.
+категориями): API описано в [API.md](../API.md).
 
 ## Устройство
 
-Приложение построено на [Capacitor](https://capacitorjs.com/) 8:
-
 - `www/` — само приложение. Обычные HTML, CSS и JavaScript без сборки:
   `js/app.js` (экраны и клиент API), `js/i18n.js` (строки ru и en),
-  `css/app.css`.
-- `android/` — проект Android Studio. Свой код:
-  `app/src/main/java/io/github/reslexcms/app/`.
-  - `MainActivity` — окно с WebView.
-  - `ActivityWorker` — фоновая проверка через WorkManager и уведомления.
-  - Иконка уведомлений: `res/drawable/ic_stat_reslex.xml`.
-- Настройки (адрес API `rx_api`, ключ `rx_key`, курсор событий `rx_cursor`,
-  фоновые уведомления `rx_bg`) лежат в Capacitor Preferences, то есть в
-  SharedPreferences `CapacitorStorage`. Отсюда их читает и фоновая проверка.
-  Курсор общий, поэтому одно событие не приходит дважды.
+  `css/app.css`, `js/native.js` (мост к Android).
+- При сборке Reslex PIM задача Gradle `copyReslexWww` кладёт `www/` в
+  `assets/www` APK. Окно сайта (`pim/…/sites/SiteActivity.kt`) открывает
+  `https://appassets.androidplatform.net/assets/www/index.html` через
+  `WebViewAssetLoader`; доступ к `file://` и `content://` выключен, внешние
+  ссылки открываются в браузере.
+- `js/native.js` — мост через `WebMessageListener` (`RxHost`): он доступен
+  только страницам из APK и только главному фрейму. Мост повторяет нужную
+  часть API Capacitor (`Preferences`, `App`, `LocalNotifications`), поэтому
+  `app.js` не различает оболочки. Настройки (`rx_api`, `rx_key`,
+  `rx_cursor`, `rx_bg`) у каждого сайта свои и хранятся в `SiteStore`,
+  зашифрованные AES-256-GCM ключом из Android Keystore.
+- Фоновая проверка (`SitesWorker`, WorkManager, раз в 15 минут) обходит все
+  сайты с включёнными уведомлениями; нажатие на уведомление открывает событие
+  на нужном сайте (после разблокировки базы, если она под паролем).
 
-Плагины: `@capacitor/app` (кнопка «Назад», открытие из уведомления),
-`@capacitor/preferences`, `@capacitor/local-notifications` (разрешение на
-уведомления в Android 13+).
+Без Android веб-часть можно проверить в браузере: раздайте `www/` любым
+статическим сервером (`python3 -m http.server -d www`) и войдите на сайт.
+CORS для API открыт. В браузере настройки лежат в `localStorage`, а HTTP
+разрешён (с предупреждением).
 
-## Сборка
-
-Нужны Node.js 22, JDK 21 и Android SDK (платформа 36).
-
-```sh
-cd mobile
-npm ci
-npx cap sync android          # копирует www/ в android/app/src/main/assets
-cd android
-./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
-```
-
-Для release-сборки задайте переменные окружения `RESLEX_KEYSTORE` (путь к
-хранилищу ключей), `RESLEX_KEYSTORE_PASSWORD`, `RESLEX_KEY_ALIAS` и
-`RESLEX_KEY_PASSWORD` (если пароль ключа отличается от пароля хранилища).
-Затем выполните `./gradlew assembleRelease`.
-
-Без Android SDK веб-часть можно проверить в браузере: раздайте `www/`
-любым статическим сервером (`python3 -m http.server -d www`) и войдите на
-сайт. CORS для API открыт.
-
-### GitHub Actions
-
-`.github/workflows/android.yml` собирает APK:
-
-- при публикации релиза — и прикладывает APK к релизу;
-- при push в ветки (кроме `main`) и в pull request с изменениями в
-  `mobile/` — APK сохраняется как артефакт сборки;
-- вручную — для указанного тега или ветки.
-
-Чтобы получить подписанный release-APK, добавьте в секреты репозитория:
-
-| секрет                     | значение                                    |
-|----------------------------|---------------------------------------------|
-| `RESLEX_KEYSTORE_BASE64`   | `base64 -w0 reslex.keystore`                |
-| `RESLEX_KEYSTORE_PASSWORD` | пароль хранилища                            |
-| `RESLEX_KEY_ALIAS`         | имя ключа                                   |
-| `RESLEX_KEY_PASSWORD`      | пароль ключа (если отличается)              |
-
-Хранилище можно создать так:
-`keytool -genkeypair -v -keystore reslex.keystore -alias reslex -keyalg RSA -keysize 4096 -validity 10000`.
-
-Без секретов собирается debug-APK (`…-debug.apk`), подписанный временным
-ключом сборки. Он устанавливается, но новую версию поверх него можно
-поставить только с тем же ключом, а ключ в каждой сборке CI новый. Поэтому
-перед раздачей приложения настройте постоянный ключ.
-
-При сборке тега версия сверяется в трёх местах: `package.json`,
-`versionName` в `android/app/build.gradle` и `VERSION` в `www/js/app.js`.
+Сборка APK, ключ подписи и GitHub Actions — в
+[pim/README.md](../pim/README.md#сборка).
