@@ -68,7 +68,7 @@ def dismiss_anr(root):
     return False
 
 
-def tap(label, exact=True, timeout=8):
+def tap(label, exact=True, timeout=8, ci=False):
     end = time.time() + timeout
     while time.time() < end:
         root = dump()
@@ -76,7 +76,11 @@ def tap(label, exact=True, timeout=8):
             found = None
             for n in root.iter("node"):
                 t, d = n.get("text", ""), n.get("content-desc", "")
-                if t == label or d == label or (not exact and (label in t or label in d)):
+                if ci:  # без учёта регистра (в WebView подписи часто в верхнем регистре через CSS)
+                    t, d, lb = t.casefold(), d.casefold(), label.casefold()
+                else:
+                    lb = label
+                if t == lb or d == lb or (not exact and (lb in t or lb in d)):
                     found = n  # берём последний (верхний слой, например боковое меню)
             if found is not None:
                 x1, y1, x2, y2 = map(int, re.findall(r"\d+", found.get("bounds")))
@@ -269,21 +273,24 @@ if tap("Добавить сайт") or tap("Подключить сайт"):
         print("::error title=Сайты::Окно сайта не открылось: " + focus().strip()[:200])
     else:
         txt = screen_text()
-        if "Вход на сайт" in txt or "Адрес сайта" in txt:
-            print("::notice title=Сайты::Окно сайта открыто, форма входа веб-приложения видна")
+        # язык веб-части — как в системе (на эмуляторе обычно английский)
+        en = "site address" in txt.casefold() and "адрес сайта" not in txt.casefold()
+        L = (lambda ru, eng: eng if en else ru)
+        if "адрес сайта" in txt.casefold() or "site address" in txt.casefold():
+            print("::notice title=Сайты::Окно сайта открыто, форма входа веб-приложения видна (%s)" % ("en" if en else "ru"))
             # HTTP-адрес отклоняется: веб-приложение получает флаг httpsOnly через мост
-            if tap("Адрес сайта", exact=False):
+            if tap(L("Адрес сайта", "Site address"), exact=False, ci=True):
                 adb("shell input text 'http://example.org'"); time.sleep(0.5)
-                if tap("Логин", exact=False):
+                if tap(L("Логин", "User name"), exact=False, ci=True):
                     adb("shell input text 'editor'"); time.sleep(0.5)
-                if tap("Пароль", exact=False):
+                if tap(L("Пароль", "Password"), exact=False, ci=True):
                     adb("shell input text 'secret12'"); time.sleep(0.5)
                 hide_keyboard()
-                tap("Войти"); time.sleep(2); shot("25d_site_https_only")
-                if "Нужен адрес с HTTPS" in screen_text():
+                tap(L("Войти", "Sign in"), ci=True); time.sleep(2); shot("25d_site_https_only")
+                if L("Нужен адрес с HTTPS", "An HTTPS address is required").casefold() in screen_text().casefold():
                     print("::notice title=Сайты::HTTP-адрес отклонён: нужен HTTPS")
                 else:
-                    print("::warning title=Сайты::Не видно сообщения «Нужен адрес с HTTPS» (проверьте скриншот 25d)")
+                    print("::warning title=Сайты::Не видно сообщения о том, что нужен HTTPS (проверьте скриншот 25d)")
         else:
             print("::warning title=Сайты::Форма входа в WebView не распознана (проверьте скриншот 25c): " + txt[:200])
     hide_keyboard()
@@ -546,7 +553,7 @@ open("/tmp/stress.ics", "w", encoding="utf-8", newline="").write(stress_data.ics
 # так же, как их передал бы файловый менеджер; общий /sdcard приложению без разрешений недоступен
 adb("root"); time.sleep(4); adb("wait-for-device")
 uid = adb(f"shell stat -c %u /data/data/{PKG}").strip()
-files_dir = f"/data/data/{PKG}/files/stress"
+files_dir = f"/data/data/{PKG}/files/inbox"  # единственная папка приложения, из которой «Поделиться» принимает file://
 for f in ["stress.vcf", "stress.ics"]:
     adb(f"push /tmp/{f} /data/local/tmp/{f}")
 adb(f"shell 'mkdir -p {files_dir} && cp /data/local/tmp/stress.vcf /data/local/tmp/stress.ics {files_dir}/ && chown -R {uid}:{uid} {files_dir} && restorecon -R {files_dir}'")

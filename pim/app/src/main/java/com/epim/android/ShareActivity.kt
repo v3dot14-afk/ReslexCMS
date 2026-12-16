@@ -89,6 +89,8 @@ class ShareActivity : ComponentActivity() {
      * `file://` из чужого намерения не должен указывать внутрь каталога самого приложения:
      * иначе другое приложение может «поделиться» нашей же базой и вынести её как вложение.
      * `content://` от своего FileProvider тоже отсекается — наружу он отдаёт только экспорт.
+     * Исключение — папка `files/inbox`: приложение само туда ничего не пишет, её заполняют снаружи
+     * (`adb root` в стресс-тесте), поэтому вынести через неё данные приложения нельзя.
      */
     private fun safeUri(u: Uri): Boolean = runCatching {
         when (u.scheme?.lowercase()) {
@@ -97,7 +99,8 @@ class ShareActivity : ComponentActivity() {
                 val f = java.io.File(u.path ?: return false).canonicalFile
                 val own = listOfNotNull(applicationInfo.dataDir, filesDir.parent)
                     .map { java.io.File(it).canonicalPath + java.io.File.separator }
-                own.none { (f.path + java.io.File.separator).startsWith(it) }
+                val inbox = java.io.File(filesDir, "inbox").canonicalPath + java.io.File.separator
+                f.path.startsWith(inbox) || own.none { (f.path + java.io.File.separator).startsWith(it) }
             }
             else -> false
         }

@@ -141,6 +141,7 @@ jobs:
           name: ${{ matrix.apk }}
           path: dist/*
           if-no-files-found: error
+          retention-days: 7
 
       - name: Attach to the release
         if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && startsWith(inputs.ref, 'v'))
