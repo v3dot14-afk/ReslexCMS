@@ -505,7 +505,6 @@ object Repo {
     fun wipe() {
         closeStore()
         PimDatabase.deleteFiles(currentFile)
-        if (legacyEncryptedPending(currentName.value)) legacyFile.delete()
         createFile(currentName.value, Db(), "")
         openByName(currentName.value)
     }
