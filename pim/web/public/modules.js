@@ -908,7 +908,7 @@
           <div>События: ${info.counts.events}, задачи: ${info.counts.tasks}, заметки: ${info.counts.notes}</div><div>Контакты: ${info.counts.contacts}, пароли: ${info.counts.passwords}</div>
         </div>
         <div class="row wrap">
-          <button class="btn outline" data-s="download">${ic('download')}Скачать файл .epim</button>
+          <button class="btn outline" data-s="download">${ic('download')}Скачать файл .rpim</button>
           <button class="btn outline" data-s="pw">${ic('lock')}${info.encrypted ? 'Сменить пароль файла' : 'Зашифровать паролем'}</button>
           ${info.encrypted ? '<button class="btn danger" data-s="nopw">Снять шифрование</button>' : ''}
           <button class="btn outline" data-s="check">${ic('check')}Проверить целостность</button>
@@ -919,7 +919,7 @@
         <button class="btn sm" data-s="cats" style="margin-top:10px">Сохранить названия</button></div></div>
       <div class="sec"><h3>Учётная запись</h3><div class="card row wrap"><div class="grow">Вы вошли как <b>${esc(S.user)}</b>${S.admin ? ' (администратор)' : ''}</div>
         <button class="btn outline" data-s="mypw">Сменить пароль</button>${S.admin ? '<button class="btn outline" data-s="users">Пользователи</button>' : ''}</div></div>
-      <div class="sec small muted">Reslex PIM Web · сеанс завершается через 30 минут бездействия · файлы баз совместимы с Reslex PIM / EPIM Mobile для Android</div>
+      <div class="sec small muted">Reslex PIM Web · сеанс завершается через 30 минут бездействия · файлы баз совместимы с Reslex PIM для Android</div>
     </div></div>`;
     $('#edmode').onchange = e => { S.editorMode = e.target.value; localStorage.setItem('reslex.editor', S.editorMode); R.toast('Сохранено'); };
     c.onclick = async e => {
@@ -928,7 +928,7 @@
       const b = e.target.closest('[data-s]'); if (!b) return;
       try {
         switch (b.dataset.s) {
-          case 'download': { const r = await api('GET', R.dbsu(S.db.scope, S.db.name) + '/download', undefined, { raw: true }); R.saveBlob(await r.blob(), S.db.name + '.epim'); break; }
+          case 'download': { const r = await api('GET', R.dbsu(S.db.scope, S.db.name) + '/download', undefined, { raw: true }); R.saveBlob(await r.blob(), S.db.name + '.rpim'); break; }
           case 'pw': {
             const v = await R.dialog({ title: info.encrypted ? 'Новый пароль файла' : 'Зашифровать базу', ok: 'Применить', html: '<p class="small muted">Запомните пароль: без него файл не открыть ни на сервере, ни на телефоне.</p>',
               fields: [{ name: 'password', label: 'Пароль (от 4 символов)', type: 'password', autocomplete: 'new-password' }, { name: 'password2', label: 'Повторите', type: 'password', autocomplete: 'new-password' }],

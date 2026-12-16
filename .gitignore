@@ -30,3 +30,7 @@ Thumbs.db
 .github/index
 .nova
 .vscode
+
+# Python bytecode #
+__pycache__/
+*.pyc

@@ -119,7 +119,7 @@ test('шифрование: пароль, повторное открытие, �
   assert.equal((await call('POST', D + '/password', { password: '123' })).status, 400);
   assert.equal((await call('POST', D + '/password', { password: 'secret-pw' })).body.encrypted, true);
   const dir = path.join(DATA, 'users');
-  const file = fs.readdirSync(dir).map(d => path.join(dir, d, 'Рабочая.epim')).find(f => fs.existsSync(f));
+  const file = fs.readdirSync(dir).map(d => path.join(dir, d, 'Рабочая.rpim')).find(f => fs.existsSync(f));
   assert.notEqual(fs.readFileSync(file).subarray(0, 15).toString(), 'SQLite format 3');
   if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o077, 0, 'файл базы доступен только владельцу');
 
@@ -139,24 +139,42 @@ test('загрузка и скачивание файла базы', async () =>
   const name = encodeURIComponent('Рабочая');
   const dl = await call('GET', `/dbs/own/${name}/download`);
   assert.equal(dl.status, 200);
-  const up = await call('POST', '/dbs/upload', dl.body, { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent('Рабочая.epim') });
+  const up = await call('POST', '/dbs/upload', dl.body, { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent('Рабочая.rpim') });
   assert.equal(up.body.name, 'Рабочая (2)');
-  const bad = await call('POST', '/dbs/upload', Buffer.from('not a database'), { 'Content-Type': 'application/octet-stream', 'X-File-Name': 'x.epim' });
+  const bad = await call('POST', '/dbs/upload', Buffer.from('not a database'), { 'Content-Type': 'application/octet-stream', 'X-File-Name': 'x.rpim' });
   assert.equal(bad.status, 400);
   const list = (await call('GET', '/dbs')).body.map(d => d.name);
   assert.deepEqual(list.sort(), ['Рабочая', 'Рабочая (2)'].sort());
 });
 
+test('файлы версий до 2.1: старое расширение и метка формата', async () => {
+  const { open } = require('../lib/pimdb');
+  const dir = path.join(DATA, 'users');
+  const userDirPath = fs.readdirSync(dir).map(d => path.join(dir, d)).find(d => fs.existsSync(path.join(d, 'Рабочая.rpim')));
+  const old = path.join(userDirPath, 'Старая.epim');
+  const e = open(old, '', { create: true });
+  e.setMeta('format', 'EPIM-Mobile');
+  e.close();
+  const list = (await call('GET', '/dbs')).body.map(d => d.name);
+  assert.ok(list.includes('Старая'));
+  assert.ok(!fs.existsSync(old));
+  assert.ok(fs.existsSync(path.join(userDirPath, 'Старая.rpim')));
+  assert.equal((await call('POST', `/dbs/own/${encodeURIComponent('Старая')}/open`, {})).status, 200);
+  assert.equal((await call('GET', `/db/own/${encodeURIComponent('Старая')}/info`)).body.format, 'Reslex-PIM');
+  await call('POST', `/dbs/own/${encodeURIComponent('Старая')}/close`);
+  assert.equal((await call('DELETE', `/dbs/own/${encodeURIComponent('Старая')}`)).status, 200);
+});
+
 test('совместимость с телефоном: карты мыслей (K:) и версия схемы', async () => {
-  const { open } = require('../lib/epimdb');
-  const file = path.join(os.tmpdir(), `reslex-mm-${process.pid}.epim`);
+  const { open } = require('../lib/pimdb');
+  const file = path.join(os.tmpdir(), `reslex-mm-${process.pid}.rpim`);
   const e = open(file, '', { create: true });
   e.db.prepare("INSERT INTO mindmaps (id, title, nodes, modified) VALUES ('m1', 'Проект', ?, 1)")
     .run(JSON.stringify([{ id: 'r', p: '', t: 'Проект' }, { id: 'a', p: 'r', t: 'Цели', c: 2, r: 'T:t1' }, { id: 'b', p: 'r', t: 'Риски', i: '⚠️' }]));
   e.db.prepare("INSERT INTO item_tags (item_ref, tag, pos) VALUES ('K:m1', 'Альфа', 0)").run();
   e.setMeta('schema_version', '5'); // файл от более новой версии приложения
   e.close();
-  const up = await call('POST', '/dbs/upload', fs.readFileSync(file), { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent('Телефон.epim') });
+  const up = await call('POST', '/dbs/upload', fs.readFileSync(file), { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent('Телефон.rpim') });
   fs.rmSync(file, { force: true });
   assert.equal(up.status, 200);
   const D = '/db/own/' + encodeURIComponent(up.body.name);

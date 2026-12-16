@@ -1,3 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <autofill-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:settingsActivity="com.epim.android.MainActivity" />
+    android:settingsActivity="io.github.reslex.pim.MainActivity" />

@@ -2112,3 +2112,509 @@ textarea:disabled {
     border: 0;
     border-top: 1px solid var(--line2);
 }
+
+/* ===================================================================
+ * Reslex PIM: inside the PIM app (html.pim, set by js/native.js) the
+ * editor takes the look of the app — the Inter font of the app, sentence
+ * case headings, 4px corners, thin dividers, no newspaper serif or double
+ * rules. Colours come from the app theme (CSS variables set by native.js,
+ * light and dark), sections are in the app's side menu, so the bottom
+ * tabs are hidden. The standalone mobile app keeps the Gazette look.
+ * ================================================================ */
+
+@font-face {
+    font-family: "Inter";
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/inter_regular.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-weight: 500;
+    font-display: swap;
+    src: url("../fonts/inter_medium.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-weight: 600;
+    font-display: swap;
+    src: url("../fonts/inter_semibold.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-weight: 700;
+    font-display: swap;
+    src: url("../fonts/inter_bold.ttf") format("truetype");
+}
+
+html.pim {
+    --accent: #C21020;
+    --accent2: #C21020;
+    --accent-ink: #fff;
+    --bg: #fff;
+    --surface: #fff;
+    --paper2: #F3F3F6;
+    --ink: #16171A;
+    --muted: #55575E;
+    --line: #DCDDE1;
+    --line2: #C6C7CC;
+    --danger: #B3261E;
+    --radius: 4px;
+    --sans: "Inter", Roboto, "Noto Sans", sans-serif;
+    --serif: var(--sans);
+    --tabs: 0px;
+    --pim-bar: #fff;
+    --pim-bar-ink: #16171A;
+    --pim-low: #F7F7F9;
+    --pim-high: #ECECF0;
+    --pim-variant: #E4E4E8;
+    --pim-sel: #E6E5EA;
+    --pim-on-sel: #1B1B20;
+    --pim-pc: #FFDAD6;
+    --pim-on-pc: #410004;
+    --pim-err-c: #F9DEDC;
+    --pim-on-err-c: #410E0B;
+}
+
+html.pim,
+html.pim body {
+    font: 15px/1.45 var(--sans);
+    letter-spacing: 0.1px;
+}
+
+html.pim ::selection {
+    background: var(--pim-pc);
+    color: var(--pim-on-pc);
+}
+
+html.pim a {
+    color: var(--accent);
+}
+
+/* Header: like the top bar of the app (title 20px SemiBold, menu button on the left). */
+html.pim .bar {
+    min-height: var(--bar);
+    padding: 0 4px 0 4px;
+    border: 0;
+    background: var(--pim-bar);
+    color: var(--pim-bar-ink);
+    box-shadow: none;
+}
+
+html.pim .bar .icon-btn {
+    width: 48px;
+    height: 48px;
+    color: inherit;
+}
+
+html.pim .bar .icon-btn:first-child {
+    margin-left: 0;
+}
+
+html.pim .bar-title {
+    margin-left: 4px;
+    font: 600 20px/26px var(--sans);
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+html.pim .bar > .bar-title:first-child {
+    margin-left: 12px;
+}
+
+html.pim .bar .presence {
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+html.pim .content {
+    background: var(--bg);
+}
+
+html.pim .tabs {
+    display: none;
+}
+
+html.pim .layout .content {
+    padding-bottom: calc(24px + var(--bottom));
+}
+
+html.pim .icon-btn {
+    border-radius: 50%;
+}
+
+html.pim .icon-btn:active {
+    background: var(--pim-high);
+}
+
+html.pim .icon-btn .badge,
+html.pim .menu-btn .badge {
+    top: 6px;
+    right: 4px;
+}
+
+/* Buttons: sentence case, 4px corners, like the buttons of the app. */
+html.pim .btn {
+    border-color: var(--line2);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.1px;
+    text-transform: none;
+}
+
+html.pim .btn-small {
+    font-size: 13px;
+}
+
+html.pim .btn-primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+html.pim .btn-primary:active {
+    background: var(--accent);
+    filter: brightness(0.9);
+}
+
+html.pim .btn-danger,
+html.pim .btn-primary.btn-danger {
+    border-color: var(--danger);
+    background: transparent;
+    color: var(--danger);
+}
+
+html.pim .btn-ghost {
+    border-color: transparent;
+    background: transparent;
+}
+
+html.pim .badge {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+html.pim .chip {
+    border-color: var(--line2);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+html.pim .segmented {
+    padding: 2px;
+    border: 1px solid var(--line2);
+    border-radius: 4px;
+    background: transparent;
+}
+
+html.pim .segmented a,
+html.pim .segmented-buttons button {
+    border-radius: 3px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+html.pim .segmented a + a {
+    border-left: 0;
+}
+
+html.pim .segmented a.is-active,
+html.pim .segmented-buttons button.is-active {
+    background: var(--pim-sel);
+    color: var(--pim-on-sel);
+    font-weight: 600;
+    box-shadow: none;
+}
+
+/* Fields: labels like the app (small, muted, sentence case), outlined inputs. */
+html.pim .field > span:first-child,
+html.pim .field > label:first-child,
+html.pim .field-head > label {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+    text-transform: none;
+}
+
+html.pim input[type="text"],
+html.pim input[type="url"],
+html.pim input[type="password"],
+html.pim input[type="search"],
+html.pim input[type="email"],
+html.pim input[type="number"],
+html.pim input[type="date"],
+html.pim input[type="datetime-local"],
+html.pim select,
+html.pim textarea {
+    border-color: var(--line2);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--ink);
+}
+
+html.pim input:focus,
+html.pim select:focus,
+html.pim textarea:focus {
+    border-color: var(--accent);
+    outline: none;
+    box-shadow: 0 0 0 1px var(--accent);
+}
+
+html.pim input:disabled,
+html.pim select:disabled,
+html.pim textarea:disabled {
+    background: var(--paper2);
+    color: var(--muted);
+}
+
+/* Headings: section titles like SectionTitle of the app — accent colour, sentence case. */
+html.pim .hello {
+    color: var(--ink);
+    font: 600 20px/26px var(--sans);
+}
+
+html.pim .section-title {
+    margin: 22px 0 8px;
+    padding: 0;
+    border: 0;
+    color: var(--accent);
+    font: 600 14px/20px var(--sans);
+    letter-spacing: 0.1px;
+    text-transform: none;
+}
+
+html.pim .card,
+html.pim .action,
+html.pim .list,
+html.pim .stat {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+}
+
+html.pim .stat.is-hot {
+    border-color: var(--accent);
+}
+
+html.pim .stat-n {
+    font: 600 28px/1.1 var(--sans);
+}
+
+html.pim .stat-label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+html.pim .action {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+html.pim .row-main strong {
+    font: 500 16px/1.3 var(--sans);
+}
+
+html.pim .row-icon,
+html.pim .avatar {
+    background: var(--pim-sel);
+    color: var(--pim-on-sel);
+}
+
+html.pim .fab {
+    bottom: calc(var(--bottom) + 18px);
+    border: 0;
+    border-radius: 16px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+}
+
+html.pim .sheet {
+    border-top: 0;
+    border-radius: 12px 12px 0 0;
+    background: var(--pim-low);
+}
+
+html.pim .sheet-head {
+    border-bottom: 1px solid var(--line);
+}
+
+html.pim .sheet-head strong {
+    font: 600 20px/26px var(--sans);
+}
+
+html.pim .sheet-sub,
+html.pim .geo legend {
+    border-bottom-color: var(--line);
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.1px;
+    text-transform: none;
+}
+
+html.pim .sheet-actions {
+    border-top: 1px solid var(--line);
+}
+
+html.pim .geo {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+}
+
+html.pim .map-full,
+html.pim .map-box {
+    border-color: var(--line);
+    border-radius: 4px;
+}
+
+html.pim .map-pop strong,
+html.pim .presence-text strong {
+    font: 600 16px/1.25 var(--sans);
+}
+
+html.pim .toast {
+    border-left: 0;
+    border-radius: 4px;
+}
+
+html.pim .toast:not(.toast-success):not(.toast-error) {
+    background: #2F3036;
+}
+
+html.pim .note {
+    border-left: 0;
+    border-radius: 4px;
+    background: var(--pim-err-c);
+    color: var(--pim-on-err-c);
+}
+
+html.pim .switch-ui {
+    border-radius: 12px;
+    background: var(--pim-variant);
+    outline: 2px solid var(--line2);
+    outline-offset: -2px;
+}
+
+html.pim .switch-ui::after {
+    border-radius: 50%;
+    background: var(--line2);
+    box-shadow: none;
+}
+
+html.pim .switch input:checked + .switch-ui {
+    background: var(--accent);
+    outline-color: var(--accent);
+}
+
+html.pim .switch input:checked + .switch-ui::after {
+    background: var(--accent-ink);
+}
+
+html.pim .presence.switch-row {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+}
+
+html.pim .presence.switch-row.is-online {
+    border-color: var(--ok);
+}
+
+html.pim .msg,
+html.pim .post,
+html.pim .chat-input,
+html.pim .sheet-img,
+html.pim .tile-btn,
+html.pim .row-thumb,
+html.pim .attachment {
+    border-radius: 4px;
+}
+
+html.pim .msg-staff {
+    background: var(--pim-pc);
+    color: var(--pim-on-pc);
+}
+
+html.pim .msg-staff a {
+    color: inherit;
+}
+
+html.pim .tile-pin {
+    border-radius: 4px;
+    background: var(--surface);
+}
+
+html.pim .login-layout.has-bar .content {
+    padding-top: 24px;
+}
+
+html.pim .login h1 {
+    padding: 0;
+    border: 0;
+    font: 600 24px/30px var(--sans);
+}
+
+html.pim .logo-mark {
+    border-radius: 50%;
+}
+
+html.pim .wiki-content h1,
+html.pim .wiki-content h2,
+html.pim .wiki-content h3,
+html.pim .wiki-content h4 {
+    font-family: var(--sans);
+    font-weight: 600;
+}
+
+html.pim .wiki-content a {
+    color: var(--accent);
+}
+
+html.pim .wiki-preview {
+    border-color: var(--line);
+    border-radius: 4px;
+}
+
+html.pim .leaflet-bar a,
+html.pim .leaflet-popup-content-wrapper,
+html.pim .leaflet-popup-tip {
+    border-radius: 4px !important;
+}
+
+/* Dark theme of the app: images and maps keep their colours, borders get softer. */
+html.pim.pim-dark .toast:not(.toast-success):not(.toast-error) {
+    background: #E3E3E8;
+    color: #1B1B20;
+}
+
+html.pim.pim-dark .leaflet-container {
+    background: var(--paper2);
+}
+
+html.pim .layout:has(.fab) .toasts {
+    bottom: calc(var(--bottom) + 88px);
+}

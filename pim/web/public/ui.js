@@ -20,7 +20,7 @@
         ${setup ? `<label class="field"><span>Повторите пароль</span><input class="input" name="password2" type="password" autocomplete="new-password"></label>` : ''}
         <div class="error">${esc(msg || '')}</div>
         <button class="btn">${setup ? 'Создать и войти' : 'Войти'}</button>
-        <p class="small muted" style="text-align:center;margin:6px 0 0">Файлы баз .epim — те же, что в приложении Reslex PIM для Android</p>
+        <p class="small muted" style="text-align:center;margin:6px 0 0">Файлы баз .rpim — те же, что в приложении Reslex PIM для Android</p>
       </form></div>`;
     const f = $('form', app());
     setTimeout(() => (f.elements.code || f.elements.username).focus(), 30);
@@ -55,14 +55,14 @@
     S.data = null;
     app().innerHTML = `<div class="lib">
       <div class="lib-head"><img src="logo.png" alt=""><div class="grow"><h1>Базы данных</h1>
-        <div class="muted">Файлы .epim с телефона: загрузите, работайте в браузере, скачайте обратно</div></div>
+        <div class="muted">Файлы .rpim с телефона: загрузите, работайте в браузере, скачайте обратно</div></div>
         <button class="btn outline" data-a="user">${ic('contact')}<span>${esc(S.user)}</span></button></div>
       <div class="row wrap" style="margin-bottom:14px">
         <button class="btn" data-a="create">${ic('add')}Новая база</button>
-        <label class="btn outline">${ic('upload')}Загрузить файл .epim<input type="file" accept=".epim,application/octet-stream" hidden></label>
+        <label class="btn outline">${ic('upload')}Загрузить файл .rpim<input type="file" accept=".rpim,application/octet-stream" hidden></label>
       </div>
       <div id="dbs"><div class="muted">Загрузка…</div></div>
-      <div class="dropzone">Перетащите сюда файл базы (.epim) — он загрузится в вашу папку на сервере</div>
+      <div class="dropzone">Перетащите сюда файл базы (.rpim) — он загрузится в вашу папку на сервере</div>
     </div>`;
     const root = $('.lib', app());
     $('input[type=file]', root).onchange = e => { if (e.target.files[0]) upload(e.target.files[0]); e.target.value = ''; };
@@ -91,7 +91,7 @@
         openDb(scope, name, pw);
       }
       if (a === 'download') {
-        try { const r = await api('GET', R.dbsu(scope, name) + '/download', undefined, { raw: true }); R.saveBlob(await r.blob(), name + '.epim'); } catch (ex) { R.toast(ex.message); }
+        try { const r = await api('GET', R.dbsu(scope, name) + '/download', undefined, { raw: true }); R.saveBlob(await r.blob(), name + '.rpim'); } catch (ex) { R.toast(ex.message); }
       }
       if (a === 'more') {
         R.popupMenu(b, [
@@ -100,7 +100,7 @@
             if (v) try { await api('POST', R.dbsu(scope, name) + '/rename', v); loadDbs(); } catch (ex) { R.toast(ex.message); }
           } },
           { label: 'Удалить с сервера', icon: 'delete', run: async () => {
-            if (await R.confirmDlg('Удалить базу?', `Файл «${name}.epim» будет перемещён в удалённые на сервере. Скачайте копию, если она нужна.`)) {
+            if (await R.confirmDlg('Удалить базу?', `Файл «${name}.rpim» будет перемещён в удалённые на сервере. Скачайте копию, если она нужна.`)) {
               try { await api('DELETE', R.dbsu(scope, name)); loadDbs(); } catch (ex) { R.toast(ex.message); }
             }
           } },
@@ -117,12 +117,12 @@
       box.innerHTML = dbs.length ? dbs.map(d => `
         <div class="db-row" data-scope="${d.scope}" data-name="${esc(d.name)}" data-enc="${d.encrypted ? 1 : 0}">
           <div class="ic">${ic(d.encrypted ? 'lock' : 'storage')}</div>
-          <div class="grow"><div class="ellipsis" style="font-weight:600">${esc(d.name)}.epim</div>
+          <div class="grow"><div class="ellipsis" style="font-weight:600">${esc(d.name)}.rpim</div>
           <div class="small muted">${R.fmtSize(d.size)} · изменена ${R.fmtDateTime(d.modified)}${d.encrypted ? ' · зашифрована' : ''}${d.scope === 'shared' ? ' · общая папка сервера' : ''}</div></div>
           <button class="btn sm" data-a="open">Открыть</button>
           <button class="icon-btn" data-a="download" title="Скачать файл">${ic('download')}</button>
           ${d.scope === 'own' ? `<button class="icon-btn" data-a="more" title="Ещё">${ic('more')}</button>` : ''}
-        </div>`).join('') : '<div class="card muted">Баз пока нет. Создайте новую или загрузите файл .epim, сохранённый на телефоне («База данных → Сохранить копию»).</div>';
+        </div>`).join('') : '<div class="card muted">Баз пока нет. Создайте новую или загрузите файл .rpim, сохранённый на телефоне («База данных → Сохранить копию»).</div>';
     } catch (ex) { box.innerHTML = `<div class="error">${esc(ex.message)}</div>`; }
   }
 
@@ -131,7 +131,7 @@
     R.toast('Загрузка…');
     try {
       const r = await api('POST', '/dbs/upload', file, { headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) } });
-      R.toast(`Загружено: ${r.name}.epim`);
+      R.toast(`Загружено: ${r.name}.rpim`);
       loadDbs();
     } catch (ex) { R.toast(ex.message); }
   }

@@ -176,6 +176,7 @@
         members: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 11l2 2 4-4"/>',
         settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
         back: '<path d="M15 18 9 12l6-6"/>',
+        menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
         plus: '<path d="M12 5v14M5 12h14"/>',
         refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
         send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
@@ -493,6 +494,93 @@
         return list;
     }
 
+    // Inside Reslex PIM: the site sections are listed in the app's side menu
+    // (under "Сайты"), together with the wiki and the site settings.
+    var pim = !!(window.ReslexHost && window.ReslexHost.pim);
+    var lastSections = '';
+
+    function pimSections(active) {
+        if (!pim || !state.me) {
+            return;
+        }
+
+        var list = tabs().map(function (tab) {
+            return {id: tab[0], title: t(tab[1]), href: tab[2]};
+        });
+
+        if (state.me.caps.members && state.me.caps.tickets) {
+            list.push({id: 'members', title: t('tab_members'), href: '#/members'});
+        }
+
+        if (state.me.caps.wiki) {
+            list.push({id: 'wiki', title: t('wiki'), href: '#/wiki'});
+        }
+
+        list.push({id: 'settings', title: t('site_settings'), href: '#/settings'});
+
+        var items = list.map(function (s) {
+            return {id: s.id, title: s.title, badge: badgeFor(s.id) || 0, active: s.id === active};
+        });
+        var key = JSON.stringify(items);
+
+        if (key !== lastSections) {
+            lastSections = key;
+            window.ReslexHost.sections(items);
+        }
+    }
+
+    function sectionHref(id) {
+        var map = {home: '#/home', articles: '#/articles', media: '#/media', chat: '#/chats', tickets: '#/tickets', members: '#/members', wiki: '#/wiki', settings: '#/settings'};
+
+        return map[id] || null;
+    }
+
+    // The menu button of Reslex PIM: opens the app's side menu. The bottom
+    // tabs are hidden there, so their counters are summed on this button.
+    function menuButton() {
+        var btn = h('button.icon-btn.menu-btn', {type: 'button', 'aria-label': t('menu'), onclick: function () {
+            window.ReslexHost.menu();
+        }}, icon('menu'));
+
+        setMenuBadge(btn);
+
+        return btn;
+    }
+
+    function setMenuBadge(btn) {
+        var n = 0,
+            b = btn.querySelector('.badge');
+
+        if (state.me) {
+            ['chat', 'tickets', 'members'].forEach(function (id) {
+                n += +badgeFor(id) || 0;
+            });
+        }
+
+        if (!n) {
+            if (b) {
+                b.remove();
+            }
+
+            return;
+        }
+
+        if (!b) {
+            b = h('span.badge');
+            btn.appendChild(b);
+        }
+
+        b.textContent = n > 99 ? '99+' : n;
+    }
+
+    // The current section by the address (for the side menu).
+    function sectionOf(hash) {
+        var m = /^#\/(\w+)/.exec(hash || '');
+        var first = m ? m[1] : 'home';
+
+        return {article: 'articles', chats: 'chat', chat: 'chat', ticket: 'tickets', links: 'media', categories: 'media'}[first] || first;
+    }
+
     function badgeFor(name) {
         var c = state.counts || {};
 
@@ -504,7 +592,7 @@
         var header = h('header.bar',
             opts.back ? h('button.icon-btn', {type: 'button', 'aria-label': t('back'), onclick: function () {
                 goBack();
-            }}, icon('back')) : null,
+            }}, icon('back')) : (pim ? menuButton() : null),
             h('h1.bar-title', opts.title),
             h('div.bar-actions', opts.actions || [])
         );
@@ -527,11 +615,14 @@
         app.textContent = '';
         append(app, [header, main, opts.footer || null, nav, toasts]);
         app.className = 'layout' + (opts.noTabs ? ' no-tabs' : '') + (opts.footer ? ' has-footer' : '');
+        pimSections(opts.tab || sectionOf(window.location.hash));
 
         return main;
     }
 
     function updateTabBadges() {
+        pimSections(sectionOf(window.location.hash));
+        Array.prototype.forEach.call(app.querySelectorAll('.menu-btn'), setMenuBadge);
         Array.prototype.forEach.call(app.querySelectorAll('.tab'), function (a) {
             var n = badgeFor(a.getAttribute('data-tab')),
                 b = a.querySelector('.badge');
@@ -759,8 +850,12 @@
         );
 
         app.textContent = '';
-        app.className = 'layout login-layout no-tabs';
-        append(app, [h('main.content', form), toasts]);
+        app.className = 'layout login-layout no-tabs' + (pim ? ' has-bar' : '');
+        append(app, [pim ? h('header.bar', menuButton(), h('h1.bar-title', t('app_name'))) : null, h('main.content', form), toasts]);
+        if (pim) {
+            lastSections = '';
+            window.ReslexHost.sections([]);
+        }
     }
 
     function deviceName() {
@@ -3340,6 +3435,24 @@
 
         Plugins.App.addListener('appUrlOpen', function (e) {
             openUrl(e.url);
+        });
+
+        // A site section chosen in the side menu of Reslex PIM.
+        Plugins.App.addListener('navigate', function (e) {
+            var href = sectionHref(e.section);
+
+            if (!href || !state.key || !state.me || (state.dirty && !window.confirm(t('unsaved')))) {
+                return;
+            }
+
+            var open = document.querySelector('.sheet-backdrop');
+
+            if (open) {
+                open.rxClose ? open.rxClose() : open.remove();
+            }
+
+            state.dirty = false;
+            go(href);
         });
 
         Plugins.App.getLaunchUrl().then(function (r) {

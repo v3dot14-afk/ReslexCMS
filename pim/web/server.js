@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Reslex PIM — веб-версия.
- * Сервер хранит файлы баз .epim пользователей и открывает их (SQLite / SQLCipher 4) по запросу браузера.
+ * Сервер хранит файлы баз .rpim пользователей и открывает их (SQLite / SQLCipher 4) по запросу браузера.
  *
  * Переменные окружения:
  *   PORT (3000), HOST (0.0.0.0), RESLEX_DATA (./data) — папка с пользователями и их базами;
@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
-const epim = require('./lib/epimdb');
+const pimdb = require('./lib/pimdb');
 const { Users, Sessions, RateLimiter } = require('./lib/auth');
 
 process.umask(0o077); // базы, пользователи и временные файлы — только для владельца процесса
@@ -80,24 +80,35 @@ function checkName(name) {
 /** Путь к файлу базы: own — личная папка пользователя, shared — папка сервера (только админ). */
 function dbFile(req, scope, name) {
   const n = checkName(name);
-  if (scope === 'own') return path.join(userDir(req.user), n + '.epim');
+  if (scope === 'own') return withOldName(path.join(userDir(req.user), n + pimdb.EXT));
   if (scope === 'shared') {
     if (!req.isAdmin) throw new HttpError(403, 'Только для администратора');
     if (!SHARED) throw new HttpError(404, 'Общая папка не настроена');
-    const f = path.resolve(SHARED, n + '.epim');
+    const f = path.resolve(SHARED, n + pimdb.EXT);
     if (path.dirname(f) !== SHARED) throw new HttpError(400, 'Недопустимое имя базы');
-    return f;
+    return withOldName(f);
   }
   throw new HttpError(400, 'Неизвестное расположение');
 }
 
+/** Файл версии до 2.1 (старое расширение) получает новое имя, если файла с новым именем ещё нет. */
+function withOldName(f) {
+  const old = f.slice(0, -pimdb.EXT.length) + pimdb.OLD_EXT;
+  if (!fs.existsSync(f) && fs.existsSync(old)) {
+    try { fs.renameSync(old, f); } catch { /* останется под старым именем до следующей попытки */ }
+  }
+  return f;
+}
+
 function listDir(dir, scope, session) {
   if (!dir || !fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter(f => f.endsWith('.epim') && !f.startsWith('.')).map(f => {
+  fs.readdirSync(dir).filter(f => f.endsWith(pimdb.OLD_EXT) && !f.startsWith('.'))
+    .forEach(f => withOldName(path.join(dir, f.slice(0, -pimdb.OLD_EXT.length) + pimdb.EXT)));
+  return fs.readdirSync(dir).filter(f => f.endsWith(pimdb.EXT) && !f.startsWith('.')).map(f => {
     const full = path.join(dir, f);
     const st = fs.statSync(full);
-    const name = f.slice(0, -5);
-    return { scope, name, size: st.size, modified: st.mtimeMs, encrypted: !epim.isPlainSqlite(full), open: session.dbs.has(scope + '/' + name) };
+    const name = f.slice(0, -pimdb.EXT.length);
+    return { scope, name, size: st.size, modified: st.mtimeMs, encrypted: !pimdb.isPlainSqlite(full), open: session.dbs.has(scope + '/' + name) };
   }).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 }
 
@@ -110,7 +121,7 @@ function openDb(req) {
 }
 
 function typeOf(t) {
-  if (!epim.TYPES[t]) throw new HttpError(400, 'Неизвестный модуль');
+  if (!pimdb.TYPES[t]) throw new HttpError(400, 'Неизвестный модуль');
   return t;
 }
 
@@ -252,21 +263,21 @@ api.post('/dbs', json, wrap(async (req, res) => {
   if (fs.existsSync(f)) throw new HttpError(409, 'База с таким именем уже есть');
   const pw = String(req.body.password || '');
   if (pw && pw.length < 4) throw new HttpError(400, 'Пароль базы — не короче 4 символов');
-  const db = epim.open(f, pw, { create: true });
-  db.setMeta('categories', JSON.stringify(epim.DEFAULT_CATEGORIES));
+  const db = pimdb.open(f, pw, { create: true });
+  db.setMeta('categories', JSON.stringify(pimdb.DEFAULT_CATEGORIES));
   db.close();
   res.json({ ok: true });
 }));
 
 api.post('/dbs/upload', wrap(async (req, res) => {
-  const raw = headerName(req, 'База').replace(/\.epim$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 80) || 'База';
+  const raw = headerName(req, 'База').replace(/\.[re]pim$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 80) || 'База';
   let name = raw;
   const dir = userDir(req.user);
-  for (let i = 2; fs.existsSync(path.join(dir, name + '.epim')); i++) name = `${raw} (${i})`;
+  for (let i = 2; fs.existsSync(path.join(dir, name + pimdb.EXT)); i++) name = `${raw} (${i})`;
   const f = dbFile(req, 'own', name);
   const { tmp, size } = await receiveToFile(req, f, MAX_UPLOAD);
   try {
-    if (epim.isPlainSqlite(tmp)) epim.open(tmp, '', {}).close(); // проверка: это база Reslex / EPIM Mobile
+    if (pimdb.isPlainSqlite(tmp)) pimdb.open(tmp, '', {}).close(); // проверка: это база Reslex PIM
     else if (size < 1024 || size % 512 !== 0) throw new HttpError(400, 'Файл не является базой Reslex PIM');
     fs.renameSync(tmp, f);
   } finally {
@@ -285,7 +296,7 @@ api.post('/dbs/:scope/:name/open', json, wrap(async (req, res) => {
   if (old) { old.db.close(); req.session.dbs.delete(key); }
   let db;
   try {
-    db = epim.open(f, String(req.body.password || ''), {});
+    db = pimdb.open(f, String(req.body.password || ''), {});
   } catch (e) {
     if (e.status === 401 && req.body.password) limiter.fail(ip, '#db:' + key);
     throw e;
@@ -331,7 +342,7 @@ api.delete('/dbs/:scope/:name', (req, res) => {
   // не удаляем сразу: переносим в «корзину» папки пользователя
   const trash = path.join(userDir(req.user), '.deleted');
   fs.mkdirSync(trash, { recursive: true });
-  fs.renameSync(f, path.join(trash, `${req.params.name}-${Date.now()}.epim`));
+  fs.renameSync(f, path.join(trash, `${req.params.name}-${Date.now()}${pimdb.EXT}`));
   res.json({ ok: true });
 });
 

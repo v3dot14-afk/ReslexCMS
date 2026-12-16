@@ -5,17 +5,17 @@ plugins {
 }
 
 android {
-    namespace = "com.epim.android"
+    namespace = "io.github.reslex.pim"
     compileSdk = 34
 
     defaultConfig {
-        // новый ключ подписи → новый идентификатор: ставится рядом со старой сборкой (com.epim.android),
+        // с 2.0 новый ключ подписи и новый идентификатор: ставится рядом со сборками 1.x,
         // данные переносятся через «База данных → Экспорт / Открыть файл»
         applicationId = "io.github.reslex.pim"
         minSdk = 26
         targetSdk = 34
-        versionCode = 200
-        versionName = "2.0.0"
+        versionCode = 210
+        versionName = "2.1.0"
         // SQLCipher содержит нативные библиотеки: оставляем актуальные архитектуры
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
@@ -83,11 +83,16 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
-// Веб-приложение редакции ReslexCMS (../../mobile/www) — в assets/www APK.
+// Веб-приложение редакции ReslexCMS (../../mobile/www) — в assets/www APK,
+// вместе со шрифтом Inter приложения (res/font → assets/www/fonts): окно сайта набрано тем же шрифтом.
 abstract class CopyReslexWww : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val source: DirectoryProperty
+
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val fonts: DirectoryProperty
 
     @get:OutputDirectory
     abstract val output: DirectoryProperty
@@ -98,10 +103,17 @@ abstract class CopyReslexWww : DefaultTask() {
     @TaskAction
     fun copy() {
         val src = source
+        val fnt = fonts
         val dst = output.dir("www")
         fs.sync(object : Action<CopySpec> {
             override fun execute(spec: CopySpec) {
                 spec.from(src)
+                spec.from(fnt, object : Action<CopySpec> {
+                    override fun execute(f: CopySpec) {
+                        f.include("inter_*.ttf")
+                        f.into("fonts")
+                    }
+                })
                 spec.into(dst)
                 spec.exclude("**/.DS_Store")
             }
@@ -111,6 +123,7 @@ abstract class CopyReslexWww : DefaultTask() {
 
 val copyReslexWww = tasks.register<CopyReslexWww>("copyReslexWww") {
     source.set(rootProject.layout.projectDirectory.dir("../mobile/www"))
+    fonts.set(layout.projectDirectory.dir("src/main/res/font"))
 }
 
 androidComponents {

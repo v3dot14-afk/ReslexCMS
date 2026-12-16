@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 
 APK, OUT = sys.argv[1], sys.argv[2]
 PKG = "io.github.reslex.pim"
-NS = "com.epim.android"  # пакет классов (namespace) — отличается от applicationId
+NS = "io.github.reslex.pim"  # пакет классов (namespace), с 2.1 совпадает с applicationId
 os.makedirs(OUT, exist_ok=True)
 failures = []
 
@@ -824,7 +824,7 @@ tick = any("TICK" in l or "WidgetTick" in l for l in soft_al)
 dl = alarm_dump.splitlines()
 ctx_lines = [x for i, l in enumerate(dl) if PKG in l for x in dl[max(0, i - 1):i + 2]]
 # прямой вызов часов виджетов (adb root включён в стресс-тесте): журнал и будильник должны появиться сразу
-adb(f"shell am broadcast -n {PKG}/{NS}.widget.WidgetTickReceiver -a com.epim.android.widget.TICK"); time.sleep(3)
+adb(f"shell am broadcast -n {PKG}/{NS}.widget.WidgetTickReceiver -a io.github.reslex.pim.widget.TICK"); time.sleep(3)
 alarm_dump2 = adb("shell dumpsys alarm")
 tick_after = [l.strip() for l in alarm_dump2.splitlines() if "tag=" in l and PKG in l and "*walarm*" not in l]
 wlog = adb("logcat -d -v brief ReslexWidgets:V ReslexAlarms:V *:S")

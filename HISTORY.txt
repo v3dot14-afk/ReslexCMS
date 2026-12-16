@@ -1,5 +1,29 @@
 ReslexCMS Release Notes
 
+Unreleased
+
+* Reslex PIM 2.1.0: the site window looks and works like the rest of the
+  app. The menu button (top left) opens the same side menu as in PIM, the
+  sections of the open site are listed under "Sites" with their counters,
+  the PIM sections lead back to the main window. The editor web app takes
+  the app theme inside PIM (colours, light and dark, the Inter font,
+  sentence-case headings, 4px corners, no bottom tabs); the standalone
+  look of mobile/www is unchanged.
+* Reslex PIM: "Settings > ReslexCMS sites" hides or shows the "Sites" item
+  of the menu; connected sites and their notifications stay.
+* Reslex PIM: no third-party product names in the code and the docs. The
+  code moved to the io.github.reslex.pim namespace (the app id is the same),
+  database files are *.rpim (old files in the app folders are renamed on
+  start, old files from elsewhere still open), JSON export format
+  "reslex-pim".
+  - Wi-Fi sync uses the protocol RPIMSYNC3: 2.1 syncs only with 2.1.
+  - Widgets and the autofill service have new component names: add the
+    widgets again and choose Reslex PIM in "Autofill service" once more.
+  - The JSON database of 1.0 (before the SQLite file) is no longer
+    migrated: open it in 2.0 first.
+  - pim/web: the same *.rpim names, old files in the data folder are
+    renamed on start.
+
 ReslexCMS 0.7.0 (2026-12-16), pre-release
 
 Upgrade: replace the files and open the admin side once (no database
@@ -8,7 +32,7 @@ assets/js/reslex.js (--mono, splat cloud fix). Apps:
 - Reslex PIM 2.0.0 (reslex-pim-2.0.0.apk) replaces the editor app
   reslexcms-app: install it, open "Sites" and sign in to each site again.
   It has a new app id (io.github.reslex.pim) and installs next to Reslex
-  PIM 1.x; move the organiser data with a .epim file ("Database > Send").
+  PIM 1.x; move the organiser data with a database file ("Database > Send").
 - reslex-member-0.7.0 is signed with the new release key; 0.6.0 and older
   were signed with a throwaway key, so uninstall the old one first and sign
   in again. Sites must use HTTPS.
@@ -28,7 +52,7 @@ assets/js/reslex.js (--mono, splat cloud fix). Apps:
   repository. New key pim/keystore/reslex-release.p12 (RSA 4096, alias
   reslex), unlocked by the secret RESLEX_KEYSTORE_PASSWORD; the new app id
   io.github.reslex.pim installs next to the old one (move the data with a
-  .epim file). Reslex кабинет is signed with the same key when the secret
+  database file). Reslex кабинет is signed with the same key when the secret
   is set.
 * Security: Reslex PIM Wi-Fi sync adds an ECDH key exchange (protocol 2),
   so a PIN can no longer be brute-forced from captured traffic; autofill

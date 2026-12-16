@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Epim" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.Reslex" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#FFFFFFFF</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <!-- Окно сайта ReslexCMS: строка состояния в цвете веб-приложения редакции -->
-    <style name="Theme.Epim.Site" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- Окно сайта ReslexCMS: оформление и системные панели — как в остальном приложении (тема Reslex PIM) -->
+    <style name="Theme.Reslex.Site" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#FFFFFFFF</item>
-        <item name="android:statusBarColor">#FFE20612</item>
-        <item name="android:navigationBarColor">#FF000000</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
     <!-- Окно «Сохранить в Reslex» поверх приложения, из которого делятся -->
-    <style name="Theme.Epim.Share" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.Reslex.Share" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowNoTitle">true</item>

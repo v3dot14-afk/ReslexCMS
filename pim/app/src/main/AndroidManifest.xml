@@ -38,14 +38,14 @@
     </queries>
 
     <application
-        android:name=".EpimApp"
+        android:name=".ReslexPimApp"
         android:allowBackup="false"
         android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Epim">
+        android:theme="@style/Theme.Reslex">
 
         <activity
             android:name=".MainActivity"
@@ -56,14 +56,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Открытие файла базы данных *.epim из файлового менеджера / почты -->
+            <!-- Открытие файла базы данных *.rpim из файлового менеджера / почты -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" />
                 <data android:mimeType="application/vnd.sqlite3" />
                 <data android:mimeType="application/x-sqlite3" />
-                <data android:mimeType="application/x-epim" />
+                <data android:mimeType="application/x-reslex-pim" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
@@ -74,18 +74,18 @@
             android:name=".sites.SiteActivity"
             android:exported="false"
             android:label="@string/sites_label"
-            android:theme="@style/Theme.Epim.Site"
+            android:theme="@style/Theme.Reslex.Site"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- «Поделиться» → EPIM: текст, ссылки, фото и файлы из любого приложения;
-             «В EPIM» в меню выделенного текста -->
+        <!-- «Поделиться» → Reslex: текст, ссылки, фото и файлы из любого приложения;
+             «В Reslex» в меню выделенного текста -->
         <activity
             android:name=".ShareActivity"
             android:exported="true"
             android:label="@string/share_label"
             android:icon="@mipmap/ic_launcher"
-            android:theme="@style/Theme.Epim.Share"
+            android:theme="@style/Theme.Reslex.Share"
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:windowSoftInputMode="adjustResize">
@@ -108,7 +108,7 @@
 
         <!-- Автозаполнение логинов и паролей в других приложениях и браузерах -->
         <service
-            android:name=".autofill.EpimAutofillService"
+            android:name=".autofill.ReslexAutofillService"
             android:exported="true"
             android:label="Reslex PIM"
             android:permission="android.permission.BIND_AUTOFILL_SERVICE">
@@ -122,7 +122,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.Epim"
+            android:theme="@style/Theme.Reslex"
             android:windowSoftInputMode="adjustResize" />
 
         <provider
