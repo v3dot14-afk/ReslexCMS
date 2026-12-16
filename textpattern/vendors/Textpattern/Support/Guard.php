@@ -332,6 +332,30 @@ class Guard
     }
 
     /**
+     * Checks a link that may lead to another site (e.g. the terms of use from
+     * the preferences): only http(s) addresses and paths from the site root;
+     * javascript:, data: and the like are dropped.
+     *
+     * @param  string $url
+     * @return string The URL, or '' when it is not allowed
+     */
+
+    public static function linkUrl($url)
+    {
+        $url = trim((string) $url);
+
+        if ($url === '' || strlen($url) > 2048 || preg_match('/[\x00-\x20\x7f\\\\<>"\']/', $url)) {
+            return '';
+        }
+
+        if (preg_match('#^https?://[^/?\#@]+(?:[/?\#]|$)#i', $url)) {
+            return $url;
+        }
+
+        return ($url[0] === '/' && (!isset($url[1]) || $url[1] !== '/')) ? $url : '';
+    }
+
+    /**
      * Cleans a single-line value: no control characters, limited length.
      *
      * @param  string $value

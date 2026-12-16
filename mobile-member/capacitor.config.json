@@ -3,7 +3,7 @@
   "appName": "Reslex кабинет",
   "webDir": "www",
   "android": {
-    "allowMixedContent": true
+    "allowMixedContent": false
   },
   "plugins": {
     "LocalNotifications": {

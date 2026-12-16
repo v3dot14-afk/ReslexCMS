@@ -53,13 +53,14 @@
 Нужен сайт на ReslexCMS 0.4.4 или новее с включённой регистрацией
 участников. API описано в разделе
 [«API личного кабинета»](../API.md#api-личного-кабинета-участники).
-Используйте HTTPS: по HTTP пароль уходит открытым текстом, и приложение об
-этом предупреждает.
+Сайт должен работать по HTTPS: адрес с `http://` приложение не принимает
+(без шифрования пароль и сеанс можно перехватить). Сеанс, сохранённый
+прежней версией для HTTP-сайта, сбрасывается — войдите заново по HTTPS.
 
 ## Устройство
 
-Приложение построено на [Capacitor](https://capacitorjs.com/) 8, как и
-приложение редакции:
+Приложение построено на [Capacitor](https://capacitorjs.com/) 8 (приложение
+редакции теперь входит в [Reslex PIM](../pim/README.md#сайты-reslexcms)):
 
 - `www/` — само приложение: обычные HTML, CSS и JavaScript без сборки.
   - `js/app.js` — экраны и клиент API: `index.php?reslex_support=app`,
@@ -68,19 +69,26 @@
   - `css/app.css` — стили приложения редакции и в конце — экраны кабинета.
   - HTML страниц wiki перед показом очищается: без скриптов, обработчиков
     событий, стилей и ссылок `javascript:`. В `index.html` задана
-    Content-Security-Policy.
+    Content-Security-Policy: скрипты только свои, сеть и картинки — только
+    HTTPS, без фреймов, `object`, `base` и отправки форм наружу.
+  - Смешанное содержимое и открытый HTTP запрещены и в оболочке
+    (`allowMixedContent: false`, `usesCleartextTraffic="false"`).
 - `android/` — проект Android Studio. Свой код —
   `app/src/main/java/io/github/reslexcms/member/`:
   - `MainActivity` — окно с WebView;
+  - `Vault` и `VaultPlugin` — хранилище токена сеанса: AES-256-GCM, ключ в
+    Android Keystore (не извлекается из телефона), имя записи привязано к
+    значению; из веб-части доступно только имя `rc_token`;
   - `CabinetWorker` — фоновая проверка `op=activity` и уведомления (канал
-    «Ответы поддержки»).
+    «Ответы поддержки»), только по HTTPS и без перехода по редиректам.
 
-  Пакет: `io.github.reslexcms.member`. Оба приложения можно поставить на
-  один телефон.
-- Настройки лежат в Capacitor Preferences (SharedPreferences
+  Пакет: `io.github.reslexcms.member`. Ставится рядом с Reslex PIM.
+- Токен сеанса `rc_token` — в `Vault` (SharedPreferences `ReslexVault`, в
+  зашифрованном виде). Токен, сохранённый прежней версией открытым текстом,
+  при первом запуске переносится туда.
+- Остальные настройки лежат в Capacitor Preferences (SharedPreferences
   `CapacitorStorage`), оттуда их читает и фоновая проверка:
   - `rc_api` — адрес сайта;
-  - `rc_token` — токен;
   - `rc_cursor` — курсор событий, общий с фоновой проверкой, поэтому одно
     сообщение не приходит дважды;
   - `rc_bg` — фоновая проверка;
@@ -89,7 +97,9 @@
   `reslexcabinet://open?type=ticket_reply|chat_message&ref=…`.
 
 Плагины: `@capacitor/app`, `@capacitor/preferences`,
-`@capacitor/local-notifications` (разрешение на уведомления в Android 13+).
+`@capacitor/local-notifications` (разрешение на уведомления в Android 13+) и
+свой `Vault`. Уязвимая версия `tar` в `@capacitor/cli` заменена на 8.x через
+`overrides` в `package.json` (`npm audit` — 0 уязвимостей).
 
 ## Сборка
 
@@ -103,16 +113,18 @@ cd android
 ./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Release-сборка и подпись устроены так же, как у приложения редакции:
-переменные `RESLEX_KEYSTORE`, `RESLEX_KEYSTORE_PASSWORD`, `RESLEX_KEY_ALIAS`,
-`RESLEX_KEY_PASSWORD`, затем `./gradlew assembleRelease`. В GitHub Actions
-(`.github/workflows/android.yml`) оба приложения собираются параллельно с
-одними и теми же секретами. Файлы на выходе: `reslex-member-<версия>.apk`
+Release-сборка: переменные `RESLEX_KEYSTORE`, `RESLEX_KEYSTORE_PASSWORD`,
+`RESLEX_KEY_ALIAS`, `RESLEX_KEY_PASSWORD`, затем `./gradlew assembleRelease`.
+В GitHub Actions (`.github/workflows/android.yml`) приложение подписывается
+ключом из секрета `RESLEX_KEYSTORE_BASE64`, а без него — ключом Reslex PIM
+`pim/keystore/reslex-release.p12` с паролем из секрета
+`RESLEX_KEYSTORE_PASSWORD`. Файлы на выходе: `reslex-member-<версия>.apk`
 и `SHA256SUMS-member`.
 
 Веб-часть можно проверить в браузере без Android SDK:
-`python3 -m http.server -d www 8096`, затем войти на сайт (CORS для API
-открыт).
+`python3 -m http.server -d www 8096`, затем войти на сайт по HTTPS (CORS для
+API открыт). Для локального тестового сайта в браузере допускается
+`http://localhost` и `http://127.0.0.1`.
 
 При сборке тега версия сверяется в трёх местах: `package.json`,
 `versionName` в `android/app/build.gradle` и `VERSION` в `www/js/app.js`.

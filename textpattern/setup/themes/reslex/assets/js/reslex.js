@@ -981,8 +981,8 @@ safe('splat',function(){
       var X=sx[i]*cy+sz[i]*syw,Z=-sx[i]*syw+sz[i]*cy,Y=sy[i],s=3.6/(3.6-Z);
       var tx=cx+X*s*S,ty=cyp-Y*s*S,tr=S*0.052*(0.7+jit[i]*0.6)*st.sigma*s,ti;
       if(band[i])ti=24;
-      else{var d=Math.max(0,X*L[0]+Y*L[1]+Z*L[2]),spec=Math.pow(Math.max(0,X*Hn[0]+Y*Hn[1]+Z*Hn[2]),36),rim=Math.pow(1-Math.abs(Z),2.6);
-        ti=spec>0.55?24:(rim>0.6&&d<0.3?25:Math.round(d*23));}
+      else{var dif=Math.max(0,X*L[0]+Y*L[1]+Z*L[2]),spec=Math.pow(Math.max(0,X*Hn[0]+Y*Hn[1]+Z*Hn[2]),36),rim=Math.pow(1-Math.abs(Z),2.6);
+        ti=spec>0.55?24:(rim>0.6&&dif<0.3?25:Math.round(dif*23));}
       px[i]+=(tx-px[i])*k;py[i]+=(ty-py[i])*k;pr[i]+=(tr-pr[i])*k;pi[i]+=(ti-pi[i])*k;
       ls+=Math.abs(tx-px[i])+Math.abs(ty-py[i]);
     }

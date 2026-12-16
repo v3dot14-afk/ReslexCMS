@@ -12,7 +12,7 @@
 /include/txp_dashboard.php: 1cb047cb599b91046afe6ffb0e90b1eb4520761c41fc6bf2
 /include/txp_diag.php: fb7227d33b44c8ca21d2a3410c8f58d70b74e7d1d5d7c729
 /include/txp_discuss.php: f9a5eee8e2da651f23a59ad5befc4c65195bece5feae3bde
-/include/txp_file.php: dadfc67ca6cb193bb1a0bdb721787a504ed3be1a66db504c
+/include/txp_file.php: 0ab88336b4351fd542ff59ec4432bab49aeca50fa1ae4524
 /include/txp_form.php: 28f42b40c606f407e8bc8ee509d66a922713e3714d36f48a
 /include/txp_image.php: d5bafce6c0c516caab9064f1087eafcda52a4e4c500614fd
 /include/txp_lang.php: 2a09dffe32d517c7f22f4f6c731d0a88aa76b7316722f9cb
@@ -39,7 +39,7 @@
 /lib/class.thumb.php: 04ce5a203cb2a20b84fcf06aac73b01260116f8d5ef7cbd0
 /lib/class.trace.php: 7abf0d49c3bd42bf7b4ea6df5e51619fd7e0d51492336d79
 /lib/constants.php: 343182cdf3a344dec1ac16dfb0d3b45ded3fbd74f34070ae
-/lib/txplib_admin.php: 92e513e2e79c0f96131d0ff98130c8e572d6f4bbc8ce2c7e
+/lib/txplib_admin.php: d23afd58f4f41f1056696d25483992839556c59449ff0f1f
 /lib/txplib_api.php: 08350ef71d04110f11b726f6cf18ab54f8d0cfd78d7cc363
 /lib/txplib_db.php: ff59534556f62cb4c14208025b9b680df15b3f29dd4f8a18
 /lib/txplib_forms.php: 403586b7a5ba8042fce1c34757fac72f98cfdded40ab4b1a
@@ -135,10 +135,10 @@
 /vendors/Textpattern/Support/AppKey.php: 20aff7fc2df3323399e402ae57e805ad2589f0e09c599497
 /vendors/Textpattern/Support/Attachment.php: f7f11a4f31c18208d26ee8881cee13e582015d4149a064c4
 /vendors/Textpattern/Support/Chat.php: 9f36fc2181899d796bbd1ac1a206b0868d945431f9d0c84c
-/vendors/Textpattern/Support/Front.php: bace9b600a2d17d3c261a6a8eb75353c79d0b48ce7e5ef7f
-/vendors/Textpattern/Support/Guard.php: 0766324792b28f6ff14221b5bb53155262a05390198f4684
+/vendors/Textpattern/Support/Front.php: 5289533e9437cfaf870ae37825540293da60fa12aea82259
+/vendors/Textpattern/Support/Guard.php: 74ba8bd959f834cd829e03fa5bf64fefadc0be20f27af20d
 /vendors/Textpattern/Support/Member.php: b05ae9629fbcdcb161e3dd96a507cbb25eee212a6946add7
-/vendors/Textpattern/Support/MemberApi.php: b700b29c60b95fd007a95f3435e8cbc588465b45b1d3c36a
+/vendors/Textpattern/Support/MemberApi.php: f290fb78a47fa036875cdfa79455ee1a413632577a5a8507
 /vendors/Textpattern/Support/Notify.php: 717b5cf89f2447b72d0e29a6a2655f35160a8d7ae6be4190
 /vendors/Textpattern/Support/Schema.php: 7db6829e58688906c3972383dc824e117be6c52cacfdce4b
 /vendors/Textpattern/Support/Ticket.php: 3e841caee48446d74427a45f5ab54b093541e08305374b97
@@ -154,7 +154,7 @@
 /vendors/Textpattern/Tag/Syntax/Privacy.php: 01320a0f9f74c993fffc1c3ddd77b94f5462793ffca187aa
 /vendors/Textpattern/Tag/Syntax/Search.php: 6e78a8edbbf512d7adb0574880df8ea86449ed4ed2cf8cb2
 /vendors/Textpattern/Tag/Syntax/Splat.php: 8a1168d1e2d84cb8d180e0c9495588f092f9fc3d84d9aca2
-/vendors/Textpattern/Tag/Syntax/Support.php: 78f525658e7b9af5c7c602f446f222b7cabf54fbcdd21a91
+/vendors/Textpattern/Tag/Syntax/Support.php: 0392a18fe620a0a78307565adb8355d18e54b22f53e7803e
 /vendors/Textpattern/Tag/Syntax/Weather.php: f3953fc70a3ce8daf2d9f49a04394cfec9effd5bd1a9fee5
 /vendors/Textpattern/Textfilter/Base.php: e9045ea12803103b5486a293c934dc88c29578be4e18dfd2
 /vendors/Textpattern/Textfilter/Constraint.php: 15b779cd445661449415d7fb995d1e475b9feacde4ef2670

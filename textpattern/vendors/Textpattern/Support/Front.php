@@ -333,7 +333,7 @@ class Front
             $errors['password_confirm'] = 'member_password_mismatch';
         }
 
-        if (get_pref('member_terms_url') && !ps('agree')) {
+        if (Guard::linkUrl(get_pref('member_terms_url')) !== '' && !ps('agree')) {
             $errors['agree'] = 'member_terms_required';
         }
 

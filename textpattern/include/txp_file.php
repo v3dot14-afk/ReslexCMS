@@ -921,26 +921,31 @@ function file_create()
 
     foreach ($filename as $file) {
         $safe_filename = sanitizeForFile($file);
-        if ($safe_filename != $file) {
+
+        // The same rule as for uploads and renames: no scripts or server
+        // configuration files in the file list (they would be served as
+        // downloads, or run by a misconfigured server).
+        if ($safe_filename != $file || is_unsafe_filename($safe_filename)) {
             $invalid[] = $file;
             continue;
         }
 
-        $size = filesize(build_file_path($file_base_path, $safe_filename));
-        $id = file_db_add($safe_filename, $category, $permissions, $description, $size, $title);
+        $newpath = build_file_path($file_base_path, $safe_filename);
+
+        // Check the file first: no database rows for files that are not there.
+        if (!is_file($newpath)) {
+            $notFound[] = $safe_filename;
+            continue;
+        }
+
+        $id = file_db_add($safe_filename, $category, $permissions, $description, filesize($newpath), $title);
 
         if ($id === false) {
             $failed[] = $safe_filename;
         } else {
-            $newpath = build_file_path($file_base_path, $safe_filename);
-
-            if (is_file($newpath)) {
-                file_set_perm($newpath);
-                $ids[] = $id;
-                $success[] = $safe_filename;
-            } else {
-                $notFound[] = $safe_filename;
-            }
+            file_set_perm($newpath);
+            $ids[] = $id;
+            $success[] = $safe_filename;
         }
     }
 
@@ -1094,7 +1099,7 @@ function file_replace()
 
     $id = assert_int(gps('id'));
 
-    $newfile = sanitizeForFile(gps('newfile')) and $new_path = build_file_path($file_base_path, $newfile) and is_file($new_path) or $new_path = false;
+    $newfile = sanitizeForFile(gps('newfile')) and !is_unsafe_filename($newfile) and $new_path = build_file_path($file_base_path, $newfile) and is_file($new_path) or $new_path = false;
 
     if (empty($new_path) && !isset($_FILES['thefile'])) {
         return file_edit('', $id);

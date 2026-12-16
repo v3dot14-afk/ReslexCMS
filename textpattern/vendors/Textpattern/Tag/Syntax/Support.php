@@ -732,8 +732,8 @@ class Support
             '<p class="support-hint">'.gTxt('member_password_hint', array('{min}' => $min)).'</p>'.
             self::input('password_confirm', gTxt('member_password_confirm'), '', 'password', $errors, array('required' => true, 'minlength' => $min, 'autocomplete' => 'new-password'));
 
-        if ($terms = get_pref('member_terms_url')) {
-            $content .= self::checkbox('agree', gTxt('member_terms_agree', array('{url}' => Guard::safeUrl($terms, $terms))), false, $errors);
+        if ($terms = Guard::linkUrl(get_pref('member_terms_url'))) {
+            $content .= self::checkbox('agree', gTxt('member_terms_agree', array('{url}' => $terms)), false, $errors);
         }
 
         $content .= self::submit(gTxt('member_register_button')).

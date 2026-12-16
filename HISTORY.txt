@@ -23,6 +23,15 @@ Unreleased
   so a PIN can no longer be brute-forced from captured traffic; autofill
   no longer suggests passwords to apps by look-alike package names.
 * pim/ and mobile-member/ are excluded from the release archives.
+* Security: Reslex кабинет works over HTTPS only (no cleartext, no mixed
+  content), keeps the session token in an Android Keystore vault (moved
+  there from plain CapacitorStorage on first start) and has a tighter CSP.
+  tar in @capacitor/cli is overridden to 8.1.9 (npm audit: 0).
+* Security: the member API limits ticket replies per member (30/hour) and
+  per IP (120/hour) before looking at attachments; files with script or
+  server configuration names can no longer be linked from files/; the
+  terms of use link only accepts http(s) and site paths (Guard::linkUrl).
+* Fixed: undeclared --mono in the Reslex theme; ESLint error in reslex.js.
 
 ReslexCMS 0.6.0 (2026-12-15), pre-release
 

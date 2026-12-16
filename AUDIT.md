@@ -546,9 +546,8 @@ Chromium (пароля нет в HTML, сохранение не стирает 
 
 ### Рекомендации
 
-- Как и в приложении редакции, по HTTP пароль и токен уходят открытым
-  текстом (`usesCleartextTraffic` нужен для сайтов без HTTPS); приложение
-  предупреждает об этом на экране входа.
+- ~~По HTTP пароль и токен уходят открытым текстом.~~ Закрыто: только HTTPS,
+  токен в Android Keystore (см. «Закрытие хвостов после 0.6.0»).
 - Тексты wiki пишут роли с правом «Wiki» (издатель, управляющий, редактор);
   HTML в Markdown разрешён, как и в статьях, — это доверенные роли.
 
@@ -569,6 +568,28 @@ Capacitor (`mobile/android`) удалена. Подробный разбор —
   подписывается «Reslex кабинет», если секрета `RESLEX_KEYSTORE_BASE64` нет.
 - **Серверная сторона API** (ключи, вход, CORS) перепроверена — без замечаний.
 - `/pim` и `/mobile-member` исключены из архивов релиза (`export-ignore`).
+
+## Закрытие хвостов после 0.6.0
+
+| # | Было | Где | Стало |
+|---|---|---|---|
+| 1 | «Reslex кабинет» принимал сайты по HTTP (`usesCleartextTraffic`, `allowMixedContent: true`), токен сеанса лежал открытым текстом в `CapacitorStorage` | `mobile-member/` | Только HTTPS (в браузере для теста — `http://localhost`); смешанное содержимое и cleartext запрещены; токен — в `Vault` (AES-256-GCM, ключ Android Keystore, имя записи как AAD), старый токен при запуске переносится; фоновая проверка — только HTTPS, без редиректов. Сеанс прежней версии для HTTP-сайта сбрасывается |
+| 2 | CSP кабинета: `connect-src *`, `img-src *` | `mobile-member/www/index.html` | `connect-src 'self' https:`, `img-src`/`media-src 'self' https: data: blob:`, плюс `form-action 'none'` |
+| 3 | `tar` ≤ 8.0.1 (high) в `@capacitor/cli` | `mobile-member/package-lock.json` | `overrides` → `tar` 8.1.9; CLI использует только `extract` (проверено), `cap sync` работает; `npm audit` — 0 |
+| 4 | Лимит `op=ticket_reply` в API кабинета: 30/час на IP (общий IP мобильной сети), проверялся после разбора вложений | `Support/MemberApi.php` | 30/час на участника и 120/час на IP; проверка до вложений, засчитываются только принятые ответы (проверено на стенде: 31-й ответ получает отказ «Слишком много попыток») |
+| 5 | «Привязать существующий файл» (`file_create`, `file_replace` из списка `files/`) не проверял `is_unsafe_filename` | `include/txp_file.php`, `lib/txplib_admin.php` | Имена со скриптовыми расширениями и конфигурацией сервера не предлагаются и не принимаются; запись в базе создаётся только для существующего файла |
+| 6 | Ссылка «правила сайта» из настроек выводилась как есть (`safeUrl($terms, $terms)` ничего не проверял): `javascript:` попадал в `href` формы регистрации и в API | `Tag/Syntax/Support.php`, `Support/Front.php`, `Support/MemberApi.php` | Новый `Guard::linkUrl()`: только `http(s)://` и пути от корня; иначе ссылка и галочка согласия не выводятся |
+| 7 | ESLint: повторное объявление `d` в «облаке сплатов» темы | `themes/reslex/assets/js/reslex.js` | Переименовано, 0 ошибок |
+| 8 | `var(--mono)` в теме не был объявлен | `themes/reslex/styles/default.css` | Объявлен в `:root`, моноширинные блоки используют его |
+
+Проверено на стенде (php-wasm + MySQL 5.7): CORS-preflight API с источника
+приложения в Reslex PIM (`https://appassets.androidplatform.net`, заголовок
+`X-Reslex-Key`) — 204 с нужными заголовками; загрузка `.ply` через API,
+`file_save` с полями сплата (неверная ссылка superspl.at отклоняется),
+`op=files&kind=splat`; страница просмотрщика `?reslex_splat=ID` (CSP
+`frame-ancestors 'self'`, `nosniff`), данные `&data=1` побайтно совпадают;
+теги `splat`, `splats`, `splat_info`, `splat_poster`, `if_splat`, `if_weather`
+выводятся без ошибок. Реестр тегов (211) и `TAGS.md` совпадают в обе стороны.
 
 ## Остаточные риски (не исправлялись — требуют архитектурных изменений)
 

@@ -37,9 +37,10 @@ import org.json.JSONObject;
  *
  * It reads the same settings as the web app (Capacitor Preferences keep
  * them in the "CapacitorStorage" shared preferences): rc_api is the site
- * address, rc_token the member session, rc_cursor the last seen messages and
+ * address, rc_cursor the last seen messages and
  * rc_bg is "0" when background checks are turned off. The cursor is shared,
- * so a message is announced only once, either here or in the app.
+ * so a message is announced only once, either here or in the app. The
+ * member session (rc_token) is kept encrypted in the {@link Vault}.
  */
 public class CabinetWorker extends Worker {
 
@@ -69,10 +70,13 @@ public class CabinetWorker extends Worker {
     public Result doWork() {
         Context context = getApplicationContext();
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        Vault.migrate(context);
         String api = prefs.getString("rc_api", "");
-        String key = prefs.getString("rc_token", "");
+        String key = Vault.get(context, "rc_token");
 
-        if (api.isEmpty() || key.isEmpty() || "0".equals(prefs.getString("rc_bg", "1"))) {
+        // Only over HTTPS: the session token is never sent in the clear.
+        if (key == null || key.isEmpty() || !api.regionMatches(true, 0, "https://", 0, 8)
+            || "0".equals(prefs.getString("rc_bg", "1"))) {
             return Result.success();
         }
 
@@ -93,6 +97,7 @@ public class CabinetWorker extends Worker {
             }
 
             conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setInstanceFollowRedirects(false); // the token goes to this address only
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(20000);
             conn.setRequestProperty("X-Reslex-Member", key);

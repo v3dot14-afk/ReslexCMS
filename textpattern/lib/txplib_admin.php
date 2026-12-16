@@ -1127,6 +1127,13 @@ function get_filenames($path = null, $options = GLOB_NOSORT)
         return $files;
     }
 
+    // Files that cannot be linked anyway (scripts, server configuration).
+    foreach ($files as $filename) {
+        if (is_unsafe_filename($filename)) {
+            unset($files[$filename]);
+        }
+    }
+
     $rs = safe_rows_start("filename", 'txp_file', "1 = 1");
 
     if ($rs && numRows($rs)) {

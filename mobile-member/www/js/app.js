@@ -5,7 +5,9 @@
  * public site through the member API (index.php?reslex_support=app, see
  * API.md) with the session token in the X-Reslex-Member header. In the
  * Android shell (Capacitor) settings are kept with the Preferences plugin,
- * where the background worker (CabinetWorker.java) reads them too.
+ * where the background worker (CabinetWorker.java) reads them too; the
+ * session token goes to the encrypted Vault plugin (Android Keystore).
+ * Sites are reached over HTTPS only.
  *
  * Copyright (C) 2026 ReslexCMS contributors. GPL-2.0-only.
  */
@@ -203,8 +205,21 @@
      * Storage: Capacitor Preferences in the app, localStorage in a browser
      * ------------------------------------------------------------ */
 
+    // Secrets go to the Vault plugin (AES-GCM, Android Keystore) in the app.
+    var SECRET = {rc_token: true};
+
+    function vault(key) {
+        return native && SECRET[key] && Plugins.Vault ? Plugins.Vault : null;
+    }
+
     var store = {
         get: function (key) {
+            if (vault(key)) {
+                return vault(key).get({key: key}).then(function (r) {
+                    return (r && r.value) || null;
+                });
+            }
+
             if (native && Plugins.Preferences) {
                 return Plugins.Preferences.get({key: key}).then(function (r) {
                     return r.value;
@@ -214,6 +229,10 @@
             return Promise.resolve(window.localStorage.getItem(key));
         },
         set: function (key, value) {
+            if (vault(key)) {
+                return vault(key).set({key: key, value: String(value)});
+            }
+
             if (native && Plugins.Preferences) {
                 return Plugins.Preferences.set({key: key, value: String(value)});
             }
@@ -223,6 +242,10 @@
             return Promise.resolve();
         },
         remove: function (key) {
+            if (vault(key)) {
+                return vault(key).remove({key: key});
+            }
+
             if (native && Plugins.Preferences) {
                 return Plugins.Preferences.remove({key: key});
             }
@@ -677,6 +700,12 @@
             a = 'https://' + a;
         }
 
+        // HTTPS only: without it the password and the session can be read
+        // or changed on the way. (A local test site in a browser may use HTTP.)
+        if (/^http:/i.test(a) && !httpAllowed(a)) {
+            return [];
+        }
+
         var list = [a.replace(/\/*$/, '/')];
 
         try {
@@ -690,9 +719,17 @@
         return list;
     }
 
+    function httpAllowed(url) {
+        return !native && /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(url);
+    }
+
     // Finds the site: answers the base address and the site info.
     function findSite(address) {
         var list = candidates(address);
+
+        if (!list.length) {
+            return Promise.reject(new ApiError('https', t('https_required')));
+        }
 
         var next = function (i) {
             if (i >= list.length) {
@@ -736,9 +773,9 @@
 
     function siteField() {
         var el = input('site', 'text', '', {required: true, autocomplete: 'url', inputmode: 'url', placeholder: 'https://example.com', autocapitalize: 'off', spellcheck: 'false'});
-        var warn = h('p.note.note-warning', {hidden: true}, t('http_warning'));
+        var warn = h('p.note.note-warning', {hidden: true}, t('https_required'));
         var check = function () {
-            warn.hidden = !/^http:\/\//i.test(el.value.trim());
+            warn.hidden = !/^http:\/\//i.test(el.value.trim()) || httpAllowed(el.value.trim());
         };
 
         store.get('rc_site').then(function (v) {
@@ -2074,6 +2111,12 @@
     Promise.all([store.get('rc_api'), store.get('rc_token')]).then(function (v) {
         state.api = v[0] || '';
         state.token = v[0] && v[1] ? v[1] : '';
+
+        // A session saved for an HTTP site by an older version: sign in again over HTTPS.
+        if (state.token && /^http:/i.test(state.api) && !httpAllowed(state.api)) {
+            state.token = '';
+            store.remove('rc_token');
+        }
 
         if (state.token) {
             start();

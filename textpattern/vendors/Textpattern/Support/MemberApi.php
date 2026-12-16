@@ -268,7 +268,7 @@ class MemberApi extends Front
             'version'      => defined('txp_version') ? txp_version : (string) get_pref('version'),
             'api'          => self::VERSION,
             'registration' => (bool) get_pref('member_registration', 1),
-            'terms_url'    => (string) get_pref('member_terms_url'),
+            'terms_url'    => Guard::linkUrl(get_pref('member_terms_url')),
             'min_password' => max(6, (int) get_pref('member_min_password', 8)),
             'account_url'  => self::url(),
         );
@@ -414,7 +414,7 @@ class MemberApi extends Front
             $errors['password_confirm'] = 'member_password_mismatch';
         }
 
-        if (get_pref('member_terms_url') && !ps('agree')) {
+        if (Guard::linkUrl(get_pref('member_terms_url')) !== '' && !ps('agree')) {
             $errors['agree'] = 'member_terms_required';
         }
 
@@ -870,7 +870,17 @@ class MemberApi extends Front
 
     protected static function opTicketReply()
     {
+        $member = Member::current();
         $ticket = self::ownTicket();
+
+        // Per member (a mobile network shares one IP between many people) and,
+        // against many accounts from one place, per IP; checked before the
+        // uploads are looked at, so a flood costs no attachment work.
+        if (!Guard::throttle('ticket_reply_m', 'm'.$member['id'], 30, 3600, false)
+            || !Guard::throttle('ticket_reply', Guard::ip(), 120, 3600, false)) {
+            self::invalid(array('form' => 'support_too_many'));
+        }
+
         $message = Guard::text(ps('message'), Ticket::MAX_BODY);
         $files = self::attachments();
 
@@ -878,9 +888,8 @@ class MemberApi extends Front
             self::invalid(array('message' => 'ticket_message_required'));
         }
 
-        if (!Guard::throttle('ticket_reply', Guard::ip(), 30, 3600)) {
-            self::invalid(array('form' => 'support_too_many'));
-        }
+        Guard::throttle('ticket_reply_m', 'm'.$member['id'], 30, 3600);
+        Guard::throttle('ticket_reply', Guard::ip(), 120, 3600);
 
         Ticket::customerReply($ticket, $message, $files);
         self::out(array('ok' => true, 'message' => self::txt('ticket_reply_added')));
