@@ -286,11 +286,21 @@ if tap("Добавить сайт") or tap("Подключить сайт"):
                 if tap(L("Пароль", "Password"), exact=False, ci=True):
                     adb("shell input text 'secret12'"); time.sleep(0.5)
                 hide_keyboard()
-                tap(L("Войти", "Sign in"), ci=True); time.sleep(2); shot("25d_site_https_only")
-                if L("Нужен адрес с HTTPS", "An HTTPS address is required").casefold() in screen_text().casefold():
+                tap(L("Войти", "Sign in"), ci=True); time.sleep(2)
+                need = L("Нужен адрес с HTTPS", "An HTTPS address is required").casefold()
+                seen, txt = False, ""
+                for _ in range(4):  # дерево доступности WebView обновляется с задержкой
+                    txt = screen_text()
+                    if need in txt.casefold():
+                        seen = True
+                        break
+                    time.sleep(1.5)
+                shot("25d_site_https_only")
+                if seen:
                     print("::notice title=Сайты::HTTP-адрес отклонён: нужен HTTPS")
                 else:
-                    print("::warning title=Сайты::Не видно сообщения о том, что нужен HTTPS (проверьте скриншот 25d)")
+                    print("::warning title=Сайты::Не видно сообщения о том, что нужен HTTPS (проверьте скриншот 25d): "
+                          + " ".join(txt.split())[:300])
         else:
             print("::warning title=Сайты::Форма входа в WebView не распознана (проверьте скриншот 25c): " + txt[:200])
     hide_keyboard()

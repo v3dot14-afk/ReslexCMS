@@ -19,24 +19,15 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.view.View
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
@@ -48,10 +39,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.ComposeView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.content.FileProvider
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebSettingsCompat
@@ -65,7 +58,6 @@ import io.github.reslex.pim.ui.PimDrawerSheet
 import io.github.reslex.pim.ui.Route
 import io.github.reslex.pim.ui.SiteSection
 import io.github.reslex.pim.ui.goKey
-import io.github.reslex.pim.ui.theme.LocalReslexTheme
 import io.github.reslex.pim.ui.theme.ReslexPimTheme
 import io.github.reslex.pim.ui.theme.ReslexTheme
 import io.github.reslex.pim.ui.theme.resolveTheme
@@ -86,9 +78,10 @@ import java.io.File
  *  • смешанное содержимое запрещено: к сайтам — только HTTPS;
  *  • ключ доступа к сайту хранится в SiteStore (Android Keystore), у каждого сайта свой.
  *
- * Оформление — как в остальном приложении: WebView обёрнут в то же боковое меню (PimDrawerSheet),
- * кнопка ☰ в веб-приложении открывает его, разделы сайта показываются в меню под пунктом «Сайты»,
- * цвета темы Reslex PIM передаются веб-приложению (native.js) и применяются к нему.
+ * Оформление — как в остальном приложении: кнопка ☰ в веб-приложении открывает то же боковое меню
+ * (PimDrawerSheet), разделы сайта показываются в нём под пунктом «Сайты», цвета темы Reslex PIM
+ * передаются веб-приложению (native.js) и применяются к нему. WebView — обычный View (ввод текста и
+ * фокус работают как в 2.0), меню — ComposeView поверх него, видимый только пока меню открыто.
  */
 class SiteActivity : ComponentActivity() {
 
@@ -133,6 +126,10 @@ class SiteActivity : ComponentActivity() {
     private val menuRequest = mutableIntStateOf(0)
     /** Цвета текущей темы для веб-приложения. */
     private var themeJson = JSONObject()
+    private lateinit var rootView: FrameLayout
+    private lateinit var webBox: FrameLayout
+    private lateinit var statusStrip: View
+    private lateinit var menuView: ComposeView
 
     private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val cb = fileCallback ?: return@registerForActivityResult
@@ -183,12 +180,11 @@ class SiteActivity : ComponentActivity() {
         val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         WebView.setWebContentsDebuggingEnabled(debuggable)
 
-        val theme = resolveTheme(Prefs.theme.value, (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+        val theme = currentTheme()
         themeJson = themeToJson(theme)
         siteName.value = SiteStore.get(siteId)?.title.orEmpty()
 
         web = WebView(this)
-        web.setBackgroundColor(theme.scheme.background.toArgb())
         with(web.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -253,24 +249,86 @@ class SiteActivity : ComponentActivity() {
             if (p != null) event(JSONObject().put("event", "backButton")) else finish()
         }
 
-        setContent {
-            val mode by Prefs.theme.collectAsState()
-            ReslexPimTheme(mode) { SiteWindow() }
+        // WebView под системными панелями (отступы по WindowInsets), полоса под строкой состояния
+        // в цвете шапки, поверх — боковое меню (ComposeView, скрыт, пока меню закрыто)
+        val match = FrameLayout.LayoutParams.MATCH_PARENT
+        rootView = FrameLayout(this)
+        webBox = FrameLayout(this).apply { addView(web, FrameLayout.LayoutParams(match, match)) }
+        statusStrip = View(this)
+        menuView = ComposeView(this).apply {
+            visibility = View.GONE
+            setContent {
+                val mode by Prefs.theme.collectAsState()
+                ReslexPimTheme(mode) { SiteMenu() }
+            }
         }
+        rootView.addView(webBox, FrameLayout.LayoutParams(match, match))
+        rootView.addView(statusStrip, FrameLayout.LayoutParams(match, 0, android.view.Gravity.TOP))
+        rootView.addView(menuView, FrameLayout.LayoutParams(match, match))
+        setContentView(rootView)
+        ViewCompat.setOnApplyWindowInsetsListener(rootView) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            webBox.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+            statusStrip.layoutParams = statusStrip.layoutParams.apply { height = bars.top }
+            // меню получает отступы само; WebView — нет (он уже не заходит под панели)
+            ViewCompat.dispatchApplyWindowInsets(menuView, insets)
+            WindowInsetsCompat.CONSUMED
+        }
+        applyThemeColors(theme)
 
         web.loadUrl(START)
     }
 
-    /** Окно сайта: боковое меню Reslex PIM и веб-приложение редакции под системными панелями. */
+    /** Цвета окна и системных панелей по теме Reslex PIM. */
+    private fun applyThemeColors(t: ReslexTheme) {
+        val bg = t.scheme.background.toArgb()
+        rootView.setBackgroundColor(bg)
+        webBox.setBackgroundColor(bg)
+        web.setBackgroundColor(bg)
+        statusStrip.setBackgroundColor((if (t.brandBar) t.scheme.primary else t.scheme.background).toArgb())
+        val clear = android.graphics.Color.TRANSPARENT
+        enableEdgeToEdge(
+            statusBarStyle = if (t.dark || t.brandBar) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear),
+            navigationBarStyle = if (t.dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear),
+        )
+    }
+
+    private fun currentTheme(): ReslexTheme = resolveTheme(
+        Prefs.theme.value,
+        (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES,
+    )
+
+    /** Тему сменили в настройках, пока окно сайта было в фоне, — перекрасить окно и веб-приложение. */
+    private fun refreshTheme() {
+        val t = currentTheme()
+        val j = themeToJson(t)
+        if (j.toString() == themeJson.toString()) return
+        themeJson = j
+        applyThemeColors(t)
+        event(JSONObject().put("event", "theme").put("theme", j))
+    }
+
+    /** Открыть боковое меню (кнопка ☰ веб-приложения). */
+    private fun openMenu() {
+        menuView.visibility = View.VISIBLE
+        menuRequest.intValue++
+    }
+
+    /** Боковое меню Reslex PIM поверх веб-приложения. */
     @Composable
-    private fun SiteWindow() {
+    private fun SiteMenu() {
         val drawerState = rememberDrawerState(DrawerValue.Closed)
         val scope = rememberCoroutineScope()
         val req by menuRequest
         LaunchedEffect(req) { if (req > 0) drawerState.open() }
+        // меню закрылось — слой убирается, касания и ввод снова идут прямо в WebView
+        LaunchedEffect(drawerState) {
+            snapshotFlow { drawerState.isClosed && !drawerState.isAnimationRunning }.collect { closed ->
+                if (closed) menuView.visibility = View.GONE
+            }
+        }
         BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
-        val locked by Repo.locked.collectAsState()
-        LaunchedEffect(locked) { if (locked) finish() }
         ModalNavigationDrawer(
             drawerState = drawerState,
             // жесты только для закрытия: открывающий свайп мешал бы картам и прокрутке на страницах сайта
@@ -288,24 +346,7 @@ class SiteActivity : ComponentActivity() {
                     },
                 )
             },
-        ) {
-            val t = LocalReslexTheme.current
-            // смена темы в настройках, пока окно сайта открыто в фоне, — перекрасить и веб-приложение
-            LaunchedEffect(t) {
-                val j = themeToJson(t)
-                if (j.toString() != themeJson.toString()) {
-                    themeJson = j
-                    web.setBackgroundColor(t.scheme.background.toArgb())
-                    event(JSONObject().put("event", "theme").put("theme", j))
-                }
-            }
-            val bar = if (t.brandBar) t.scheme.primary else t.scheme.background
-            Column(Modifier.fillMaxSize().background(t.scheme.background)) {
-                Spacer(Modifier.fillMaxWidth().background(bar).windowInsetsTopHeight(WindowInsets.statusBars))
-                AndroidView(factory = { web }, modifier = Modifier.weight(1f).fillMaxWidth())
-                Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars.union(WindowInsets.ime)))
-            }
-        }
+        ) {}
     }
 
     /** Переход в раздел PIM из меню окна сайта: главное окно открывает раздел, окно сайта закрывается. */
@@ -357,6 +398,7 @@ class SiteActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::rootView.isInitialized) refreshTheme()
         if (::web.isInitialized) event(JSONObject().put("event", "appStateChange").put("isActive", true))
     }
 
@@ -403,7 +445,7 @@ class SiteActivity : ComponentActivity() {
                 reply(id, JSONObject.NULL)
             }
             // кнопка ☰ в шапке веб-приложения
-            "menu" -> { runOnUiThread { menuRequest.intValue++ }; reply(id, JSONObject.NULL) }
+            "menu" -> { runOnUiThread { openMenu() }; reply(id, JSONObject.NULL) }
             // разделы сайта для бокового меню: [{id, title, badge, active}]
             "sections" -> {
                 val list = m.optJSONArray("items") ?: JSONArray()
