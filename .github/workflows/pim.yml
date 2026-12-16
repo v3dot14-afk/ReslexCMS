@@ -116,6 +116,12 @@ jobs:
           ./gradlew --no-daemon assembleRelease 2>&1 | tee build.log
           rc=${PIPESTATUS[0]}
           grep -E "^e: " build.log | head -60 | while IFS= read -r l; do echo "::error::${l//$'\n'/ }"; done
+          if [ "$rc" != 0 ] && ! grep -qE "^e: " build.log; then
+            # not a Kotlin error (lint, R8, resources): show Gradle's explanation and lint errors
+            msg=$(sed -n '/What went wrong/,/^\* Try/p' build.log | head -40 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')
+            [ -n "$msg" ] && echo "::error title=Gradle::${msg}"
+            grep -E "(Error|error): " build.log | grep -v "^e: " | head -8 | while IFS= read -r l; do echo "::error::${l}"; done
+          fi
           exit $rc
 
       - name: Check the APK
