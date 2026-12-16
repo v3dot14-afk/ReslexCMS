@@ -1,6 +1,17 @@
 ReslexCMS Release Notes
 
-Unreleased
+ReslexCMS 0.7.0 (2026-12-16), pre-release
+
+Upgrade: replace the files and open the admin side once (no database
+changes). From the Reslex theme take styles/default.css and
+assets/js/reslex.js (--mono, splat cloud fix). Apps:
+- Reslex PIM 2.0.0 (reslex-pim-2.0.0.apk) replaces the editor app
+  reslexcms-app: install it, open "Sites" and sign in to each site again.
+  It has a new app id (io.github.reslex.pim) and installs next to Reslex
+  PIM 1.x; move the organiser data with a .epim file ("Database > Send").
+- reslex-member-0.7.0 is signed with the new release key; 0.6.0 and older
+  were signed with a throwaway key, so uninstall the old one first and sign
+  in again. Sites must use HTTPS.
 
 * Changed: the editor app joined Reslex PIM (pim/, Kotlin + Jetpack
   Compose, Android 8.0+, APK reslex-pim-<version>.apk, workflow pim.yml).
