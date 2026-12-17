@@ -1,6 +1,14 @@
 ReslexCMS Release Notes
 
-Unreleased
+ReslexCMS 0.7.1 (2026-12-17), pre-release
+
+Upgrade: replace the files and open the admin side once (no database
+changes). Apps:
+- Reslex PIM 2.1.0 (reslex-pim-2.1.0.apk) installs over 2.0.0. After the
+  update add the home screen widgets again, choose Reslex PIM again in
+  "Autofill service", update every phone that syncs over Wi-Fi.
+- reslex-member-0.7.1 installs over 0.7.0 (same key, no changes besides
+  the version).
 
 * Reslex PIM 2.1.0: the site window looks and works like the rest of the
   app. The menu button (top left) opens the same side menu as in PIM, the

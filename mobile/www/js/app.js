@@ -15,7 +15,7 @@
 (function () {
     'use strict';
 
-    var VERSION = '0.7.0';
+    var VERSION = '0.7.1';
     var Cap = window.Capacitor;
     var native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
     var Plugins = (Cap && Cap.Plugins) || {};
