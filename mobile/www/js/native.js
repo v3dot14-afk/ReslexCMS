@@ -191,8 +191,13 @@
                 checkPermissions: function () {
                     return send('notifCheck');
                 },
-                requestPermissions: function () {
-                    return send('notifRequest');
+                // {settings: false} — only the system prompt, no jump to the settings
+                requestPermissions: function (opts) {
+                    return send('notifRequest', {settings: !(opts && opts.settings === false)});
+                },
+                // Reslex PIM: the system settings of the site notifications.
+                openSettings: function () {
+                    return send('notifSettings');
                 }
             }
         }

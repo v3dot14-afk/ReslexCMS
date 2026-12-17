@@ -12,7 +12,9 @@ import android.os.Build
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -20,6 +22,8 @@ import io.github.reslex.pim.MainActivity
 import io.github.reslex.pim.R
 import io.github.reslex.pim.data.Prefs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -28,29 +32,58 @@ import java.net.URL
 import java.util.concurrent.TimeUnit
 
 /**
- * Фоновая проверка событий на подключённых сайтах (заявки, чат, новые участники) раз в 15 минут,
- * как в прежнем приложении редакции, но для всех сайтов сразу. Уведомление открывает событие
- * на нужном сайте. Запросы — только по HTTPS, с ключом доступа этого сайта.
+ * Фоновая проверка событий на подключённых сайтах (заявки, чат, новые участники) примерно раз
+ * в 5 минут, для всех сайтов сразу. Уведомление открывает событие на нужном сайте. Запросы — только
+ * по HTTPS, с ключом доступа этого сайта.
+ *
+ * Периодическая задача WorkManager не бывает чаще 15 минут, поэтому основной опрос — цепочка разовых
+ * задач: каждая проверка ставит следующую через [INTERVAL_MIN] минут. Периодическая задача раз в
+ * 15 минут остаётся страховкой: она же перезапускает цепочку, если та прервалась. В режиме сна
+ * (Doze) Android сам откладывает фоновые задачи до ближайшего окна обслуживания.
  */
 class SitesWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
 
     companion object {
         private const val WORK = "reslex-sites"
+        /** Цепочка разовых проверок раз в [INTERVAL_MIN] минут. */
+        private const val WORK_NEXT = "reslex-sites-next"
+        private const val TAG_CHAIN = "reslex-sites-chain"
+        const val INTERVAL_MIN = 5L
         const val CHANNEL = "reslex_sites"
         private const val MAX_BODY = 1_000_000
+
+        /** Проверки из цепочки и из страховочной задачи не идут одновременно (курсор сайта общий). */
+        private val lock = Mutex()
+
+        private fun constraints() = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+        /** Следующая проверка через [INTERVAL_MIN] минут. */
+        private fun enqueueNext(ctx: Context, policy: ExistingWorkPolicy) {
+            val req = OneTimeWorkRequestBuilder<SitesWorker>()
+                .setInitialDelay(INTERVAL_MIN, TimeUnit.MINUTES)
+                .setConstraints(constraints())
+                .addTag(TAG_CHAIN)
+                .build()
+            WorkManager.getInstance(ctx.applicationContext).enqueueUniqueWork(WORK_NEXT, policy, req)
+        }
+
+        private fun active(): Boolean = SiteStore.sites.value.any { it.signedIn && it.notify }
 
         /** Включить проверку, если есть сайт с входом и уведомлениями; иначе — выключить. */
         fun schedule(ctx: Context) {
             SiteStore.init(ctx)
             val wm = WorkManager.getInstance(ctx.applicationContext)
-            if (SiteStore.sites.value.none { it.signedIn && it.notify }) {
+            if (!active()) {
                 wm.cancelUniqueWork(WORK)
+                wm.cancelUniqueWork(WORK_NEXT)
                 return
             }
             val req = PeriodicWorkRequestBuilder<SitesWorker>(15, TimeUnit.MINUTES)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setConstraints(constraints())
                 .build()
             wm.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, req)
+            // KEEP: уже запланированная проверка не сдвигается при каждом запуске приложения
+            enqueueNext(ctx, ExistingWorkPolicy.KEEP)
         }
 
         fun createChannel(ctx: Context) {
@@ -65,14 +98,23 @@ class SitesWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         SiteStore.init(applicationContext)
+        val chain = TAG_CHAIN in tags
         var retry = false
-        SiteStore.sites.value.filter { it.signedIn && it.notify }.forEach { site ->
-            when (check(site)) {
-                false -> retry = true
-                else -> {}
+        lock.withLock {
+            SiteStore.sites.value.filter { it.signedIn && it.notify }.forEach { site ->
+                when (check(site)) {
+                    false -> retry = true
+                    else -> {}
+                }
             }
         }
-        if (retry) Result.retry() else Result.success()
+        if (active()) {
+            // цепочка ставит следующую проверку после себя (APPEND — она начнётся, когда эта закончится);
+            // страховочная задача только восстанавливает цепочку, если её нет
+            enqueueNext(applicationContext, if (chain) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP)
+        }
+        // временная ошибка в цепочке — просто следующая попытка через 5 минут
+        if (retry && !chain) Result.retry() else Result.success()
     }
 
     /** true — проверено, null — проверять не нужно (ключ отозван), false — временная ошибка. */

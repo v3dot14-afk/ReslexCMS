@@ -35,7 +35,8 @@
         viewTimer: null,
         active: true,
         presence: null,
-        onActivity: null
+        onActivity: null,
+        onResume: null
     };
 
     var app = document.getElementById('app');
@@ -680,6 +681,7 @@
         clearInterval(state.viewTimer);
         state.viewTimer = null;
         state.onActivity = null;
+        state.onResume = null;
         state.dirty = false;
 
         if (!state.key || !state.me) {
@@ -3278,7 +3280,49 @@
         var me = state.me;
         var bg = h('input', {type: 'checkbox', role: 'switch'});
         var permNote = h('p.note.note-warning', {hidden: true}, t('notifications_denied'));
+        var permOk = h('p.muted', {hidden: true}, t('notifications_allowed'));
         var LN = Plugins.LocalNotifications;
+        var permBtn = native ? h('button.btn', {type: 'button', onclick: function () {
+            // already allowed: the system settings of the notifications (sound, look)
+            if (permBtn.rxGranted && LN.openSettings) {
+                LN.openSettings().then(showPerm).catch(function () {});
+
+                return;
+            }
+
+            permBtn.disabled = true;
+            requestNotifications(true).then(function (p) {
+                permBtn.disabled = false;
+                showPerm(p);
+
+                if (p && p.display === 'granted') {
+                    toast(t('notifications_allowed'), 'success');
+                } else if (p && p.display === 'denied') {
+                    toast(t('notifications_denied'), 'error');
+                }
+            });
+        }}, t('allow_notifications')) : null;
+
+        // The state of the notification permission: a note, the button text.
+        function showPerm(p) {
+            var granted = !!(p && p.display === 'granted');
+
+            permNote.textContent = p && p.channelOff ? t('notifications_channel_off') : t('notifications_denied');
+            permNote.hidden = !(p && p.display === 'denied');
+            permOk.hidden = !granted;
+
+            if (permBtn) {
+                permBtn.rxGranted = granted;
+                permBtn.textContent = granted && LN.openSettings ? t('notification_settings') : t('allow_notifications');
+                permBtn.hidden = granted && !LN.openSettings;
+            }
+        }
+
+        function checkPerm() {
+            if (native && LN) {
+                LN.checkPermissions().then(showPerm).catch(function () {});
+            }
+        }
 
         store.get('rx_bg').then(function (v) {
             bg.checked = v !== '0';
@@ -3288,15 +3332,13 @@
             store.set('rx_bg', bg.checked ? '1' : '0');
 
             if (bg.checked) {
-                requestNotifications();
+                requestNotifications(false).then(showPerm);
             }
         });
 
-        if (native && LN) {
-            LN.checkPermissions().then(function (p) {
-                permNote.hidden = p.display !== 'denied';
-            }).catch(function () {});
-        }
+        checkPerm();
+        // back from the system settings: show the new state
+        state.onResume = checkPerm;
 
         screen({
             title: t('settings'),
@@ -3312,7 +3354,8 @@
                 native ? h('label.switch.switch-row', bg, h('span.switch-ui'), h('span', t('bg_notifications'))) : null,
                 h('p.muted', t('bg_hint')),
                 permNote,
-                native ? h('button.btn', {type: 'button', onclick: requestNotifications}, t('allow_notifications')) : null,
+                permOk,
+                permBtn,
                 h('div.stack',
                     window.ReslexHost ? h('button.btn.btn-block', {type: 'button', onclick: function () {
                         window.ReslexHost.sites();
@@ -3327,14 +3370,18 @@
         });
     });
 
-    function requestNotifications() {
+    // settings: when Android no longer shows its prompt, open the notification
+    // settings of the app (Reslex PIM); false — only the prompt.
+    function requestNotifications(settings) {
         var LN = Plugins.LocalNotifications;
 
         if (native && LN) {
-            return LN.requestPermissions().catch(function () {});
+            return LN.requestPermissions({settings: settings !== false}).catch(function () {
+                return null;
+            });
         }
 
-        return Promise.resolve();
+        return Promise.resolve(null);
     }
 
     /* ---------------------------------------------------------------
@@ -3399,8 +3446,9 @@
 
             return store.get('rx_bg');
         }).then(function (v) {
+            // only the system prompt on start (never a jump to the settings)
             if (v !== '0') {
-                requestNotifications();
+                requestNotifications(false);
             }
         }).catch(function (e) {
             if (state.key) {
@@ -3427,6 +3475,10 @@
 
         Plugins.App.addListener('appStateChange', function (s) {
             state.active = s.isActive;
+
+            if (s.isActive && state.onResume) {
+                state.onResume();
+            }
 
             if (s.isActive && state.key && state.me) {
                 poll();

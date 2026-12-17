@@ -48,6 +48,11 @@ object Prefs {
         get() = sp.getBoolean("weekMon", true)
         set(v) = sp.edit().putBoolean("weekMon", v).apply()
 
+    /** Системный запрос разрешения на уведомления уже показывался (дальше Android может его не показывать). */
+    var notifAsked: Boolean
+        get() = sp.getBoolean("notifAsked", false)
+        set(v) = sp.edit().putBoolean("notifAsked", v).apply()
+
     /** -1 — никогда, 0 — сразу, иначе минуты. */
     var autoLockMin: Int
         get() = sp.getInt("autoLock", 5)

@@ -30,7 +30,11 @@ class MainActivity : ComponentActivity() {
         pendingRef.value = refOf(intent)
         if (savedInstanceState == null) pendingDb.value = dbUriOf(intent)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+            // только первый раз: после отказа запрос повторяет кнопка «Разрешить уведомления» в окне сайта
+            if (!Prefs.notifAsked) {
+                Prefs.notifAsked = true
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+            }
         }
         setContent {
             val theme by Prefs.theme.collectAsState()

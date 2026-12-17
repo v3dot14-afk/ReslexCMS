@@ -1,5 +1,18 @@
 ReslexCMS Release Notes
 
+Unreleased
+
+* Reslex PIM 2.1.1: the sites are checked for new tickets, chat messages
+  and members about every 5 minutes (was 15): a chain of one-time jobs,
+  the 15-minute periodic job stays as a fallback. Android still delays
+  background work in Doze.
+* Reslex PIM: "Allow notifications" in the site settings did nothing when
+  Android no longer showed its prompt (PIM asks once on the first start).
+  Now it asks when it can and otherwise opens the notification settings
+  of the app (or of the "Sites" channel when only that is off); the
+  screen shows the state after coming back, "Notification settings" when
+  they are allowed. PIM asks on start only once.
+
 ReslexCMS 0.7.1 (2026-12-17), pre-release
 
 Upgrade: replace the files and open the admin side once (no database

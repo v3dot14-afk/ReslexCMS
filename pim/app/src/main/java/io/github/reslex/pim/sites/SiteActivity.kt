@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.webkit.GeolocationPermissions
 import android.webkit.MimeTypeMap
 import android.webkit.ValueCallback
@@ -118,6 +119,10 @@ class SiteActivity : ComponentActivity() {
     private var cameraUri: Uri? = null
     private var geoRequest: Pair<String, GeolocationPermissions.Callback>? = null
     private var notifReply: Int? = null
+    /** Запрос из веб-приложения ждёт возврата из системных настроек уведомлений. */
+    private var notifSettingsReply: Int? = null
+    private var notifSettingsLeft = false
+    private var notifAskedAt = 0L
 
     /** Разделы сайта для бокового меню (присылает веб-приложение). */
     private val sections = mutableStateListOf<SiteSection>()
@@ -154,9 +159,16 @@ class SiteActivity : ComponentActivity() {
         geoRequest = null
     }
 
-    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        notifReply?.let { reply(it, JSONObject().put("display", notificationState())) }
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val id = notifReply ?: return@registerForActivityResult
         notifReply = null
+        // ответ пришёл мгновенно — система окно не показала (отказ «навсегда», запрет политикой):
+        // остаётся только экран настроек уведомлений
+        if (!granted && SystemClock.elapsedRealtime() - notifAskedAt < 600) {
+            openNotificationSettings(id)
+        } else {
+            reply(id, notifJson())
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -399,6 +411,12 @@ class SiteActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (::rootView.isInitialized) refreshTheme()
+        // вернулись из настроек уведомлений (окно действительно уходило в фон)
+        if (notifSettingsLeft) {
+            notifSettingsReply?.let { reply(it, notifJson()) }
+            notifSettingsReply = null
+            notifSettingsLeft = false
+        }
         if (::web.isInitialized) event(JSONObject().put("event", "appStateChange").put("isActive", true))
     }
 
@@ -409,6 +427,7 @@ class SiteActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (notifSettingsReply != null) notifSettingsLeft = true
         started = (started - 1).coerceAtLeast(0)
         stoppedAt = SystemClock.elapsedRealtime()
     }
@@ -460,13 +479,27 @@ class SiteActivity : ComponentActivity() {
             }
             "open" -> { openExternal(m.optString("url")); reply(id, JSONObject.NULL) }
             "exit" -> finish()
-            "notifCheck" -> reply(id, JSONObject().put("display", notificationState()))
-            "notifRequest" -> {
-                if (Build.VERSION.SDK_INT >= 33 && notificationState() != "granted") {
-                    notifReply = id
-                    askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else reply(id, JSONObject().put("display", notificationState()))
+            "notifCheck" -> reply(id, notifJson())
+            // кнопка «Разрешить уведомления»: системный запрос, а если Android его больше не показывает
+            // (уже отказали, уведомления или канал «Сайты» выключены) — экран настроек уведомлений;
+            // settings=false (переключатель «Уведомления в фоне») — только запрос, без перехода в настройки
+            "notifRequest" -> runOnUiThread {
+                val st = notificationState()
+                val settings = m.optBoolean("settings", true)
+                when {
+                    st == "granted" -> reply(id, notifJson())
+                    st == "prompt" -> {
+                        notifReply = id
+                        notifAskedAt = SystemClock.elapsedRealtime()
+                        Prefs.notifAsked = true
+                        askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    settings -> openNotificationSettings(id)
+                    else -> reply(id, notifJson())
+                }
             }
+            // «Настройки уведомлений» (когда уже разрешены): канал «Сайты» — звук, вид, важность
+            "notifSettings" -> runOnUiThread { openNotificationSettings(id) }
             else -> reply(id, JSONObject.NULL, "unknown")
         }
     }
@@ -481,10 +514,53 @@ class SiteActivity : ComponentActivity() {
         runCatching { proxy?.postMessage(o.toString()) }
     }
 
-    private fun notificationState(): String = when {
-        Build.VERSION.SDK_INT < 33 -> if (androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) "granted" else "denied"
-        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED -> "granted"
-        else -> "prompt"
+    /** Канал уведомлений «Сайты» выключен пользователем. */
+    private fun channelOff(): Boolean {
+        val nm = getSystemService(android.app.NotificationManager::class.java) ?: return false
+        return nm.getNotificationChannel(SitesWorker.CHANNEL)?.importance == android.app.NotificationManager.IMPORTANCE_NONE
+    }
+
+    /**
+     * granted — уведомления о событиях сайтов дойдут; prompt — можно показать системный запрос;
+     * denied — только через настройки (отказ, выключены уведомления приложения или канал «Сайты»).
+     */
+    private fun notificationState(): String {
+        val enabled = androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()
+        return when {
+            enabled && !channelOff() -> "granted"
+            enabled -> "denied"
+            Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                (!Prefs.notifAsked || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) -> "prompt"
+            else -> "denied"
+        }
+    }
+
+    private fun notifJson(): JSONObject = JSONObject().put("display", notificationState()).put("channelOff", channelOff())
+
+    /** Системные настройки уведомлений: канала «Сайты», если выключен только он, иначе всего приложения. */
+    private fun openNotificationSettings(id: Int) {
+        SitesWorker.createChannel(this)
+        val appOn = androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()
+        val intents = listOfNotNull(
+            if (appOn) Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, SitesWorker.CHANNEL) else null,
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+        )
+        for (i in intents) {
+            try {
+                startActivity(i)
+                // ответ — когда пользователь вернётся (onResume)
+                notifSettingsReply?.let { reply(it, notifJson()) }
+                notifSettingsReply = id
+                notifSettingsLeft = false
+                return
+            } catch (_: ActivityNotFoundException) {
+            } catch (_: SecurityException) {
+            }
+        }
+        reply(id, notifJson())
     }
 
     /** reslexcms://open?type=…&ref=… — то же, что понимает веб-приложение (openUrl в app.js). */
