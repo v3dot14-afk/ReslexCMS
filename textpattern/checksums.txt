@@ -139,7 +139,7 @@
 /vendors/Textpattern/Support/Chat.php: 9f36fc2181899d796bbd1ac1a206b0868d945431f9d0c84c
 /vendors/Textpattern/Support/Front.php: 58c7fdfc25fb05c106f86e600a057f9a79c68f6049e31ed9
 /vendors/Textpattern/Support/Guard.php: 74ba8bd959f834cd829e03fa5bf64fefadc0be20f27af20d
-/vendors/Textpattern/Support/Member.php: d370f75d686fc0dc8a00224ad6193136136e226c961c65cf
+/vendors/Textpattern/Support/Member.php: d710640b4503575b2794b85c53ea6ad0e639eb10b37e1bbf
 /vendors/Textpattern/Support/MemberApi.php: eb1a2a7724cc865c003b1d09a8946facce2ee9270aa820db
 /vendors/Textpattern/Support/Notify.php: 717b5cf89f2447b72d0e29a6a2655f35160a8d7ae6be4190
 /vendors/Textpattern/Support/Schema.php: 7db6829e58688906c3972383dc824e117be6c52cacfdce4b

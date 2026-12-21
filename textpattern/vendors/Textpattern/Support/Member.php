@@ -921,7 +921,14 @@ class Member
 
     public static function anonymize($tickets, $chats)
     {
-        $label = doSlash(gTxt('member_deleted_name'));
+        $label = gTxt('member_deleted_name');
+
+        // Strings of an older version still installed.
+        if ($label === 'member_deleted_name') {
+            $label = 'Deleted member';
+        }
+
+        $label = doSlash($label);
         $customer = "author_type NOT IN ('staff', 'system')";
         $tickets = array_filter(array_map('intval', (array) $tickets));
         $chats = array_filter(array_map('intval', (array) $chats));
