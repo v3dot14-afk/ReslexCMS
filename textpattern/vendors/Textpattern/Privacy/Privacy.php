@@ -238,7 +238,7 @@ class Privacy
         $out .= $h('privacy_policy_retention').$li(array(
             $days ? gTxt('privacy_policy_retention_ip', array('{days}' => $days)) : gTxt('privacy_policy_retention_ip_off'),
             gTxt('privacy_policy_retention_account'),
-            gTxt('privacy_policy_retention_tickets'),
+            gTxt(get_pref('privacy_delete_history') ? 'privacy_policy_retention_tickets_all' : 'privacy_policy_retention_tickets'),
         ));
 
         // Cookies.

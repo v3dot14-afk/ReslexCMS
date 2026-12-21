@@ -1,5 +1,16 @@
 ReslexCMS Release Notes
 
+Unreleased
+
+* Personal data: deleting an account (by the member, in the app or on the
+  admin side) no longer leaves the name and contacts in the support
+  history. Tickets and chats of the member stay without the name, email,
+  IP address and guest links, the files the member attached are deleted,
+  open chats are closed; the texts and the replies of the staff stay.
+  Preferences > Privacy > "Delete tickets and chats with the account"
+  deletes them completely instead. The privacy policy, the account page
+  and the app say which of the two the site does.
+
 ReslexCMS 0.7.2 (2026-12-21), pre-release
 
 Upgrade: replace the files and open the admin side once: the new

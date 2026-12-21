@@ -876,6 +876,13 @@
         "html": "number",
         "position": "50"
     },
+    "privacy_delete_history": {
+        "val": "0",
+        "type": "0",
+        "event": "privacy",
+        "html": "yesnoradio",
+        "position": "55"
+    },
     "map_tile_proxy": {
         "val": "1",
         "type": "0",

@@ -389,7 +389,7 @@ https://example.com/?reslex_support=app&op=<операция>
 | `me`           | GET   | —         | `member` (`id`, `name`, `email`, `email_new`, `phone`, `notify`, `created`), `site`, `counts{open, answered}`, `tickets{departments[], statuses[]}`, `attach{enabled, max_size, max_files, types[]}`, `chat{enabled, online}`, `wiki{enabled}` |
 | `profile`      | POST  | `name`, `email`, `phone`, `notify`, `current_password` (нужен при смене e-mail) | `message` и `me` |
 | `password`     | POST  | `current_password`, `password`, `password_confirm` | `message` |
-| `delete`       | POST  | `confirm=1`, `current_password` | `message` |
+| `delete`       | POST  | `confirm=1`, `current_password` | `message` (заявки и чаты обезличиваются или удаляются — настройка `privacy_delete_history`) |
 | `logout`       | POST  | —         | `{ok}` |
 | `activity`     | GET   | `t`, `c`  | `cursor{t, c}`, `counts{answered}`, `items[]`: `type` (`ticket_reply`, `chat_message`), `id`, `ref` (номер заявки или ID чата), `number`, `subject`, `name`, `text`, `time` |
 | `tickets`      | GET   | `status` (`open`, `closed`, `all`) | `items[]`: `number`, `subject`, `status`, `status_label`, `answered`, `closed`, `department`, `created`, `updated` |

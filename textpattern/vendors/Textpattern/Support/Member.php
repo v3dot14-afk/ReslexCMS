@@ -880,7 +880,10 @@ class Member
     }
 
     /**
-     * Deletes members. Their tickets stay, as tickets of a guest.
+     * Deletes members with their sessions. Their tickets and chats are
+     * deleted too (Preferences > Privacy) or stay with the support team
+     * without personal data: name, email, IP address, guest links and the
+     * files they attached are removed, the texts stay.
      *
      * @param array $ids
      */
@@ -889,12 +892,56 @@ class Member
     {
         $ids = array_filter(array_map('intval', (array) $ids));
 
-        if ($ids) {
-            $in = implode(',', $ids);
-            safe_delete('txp_member_session', "member_id IN ($in)");
-            safe_update('txp_ticket', "member_id = 0", "member_id IN ($in)");
-            safe_update('txp_chat', "member_id = 0", "member_id IN ($in)");
-            safe_delete('txp_member', "id IN ($in)");
+        if (!$ids) {
+            return;
+        }
+
+        $in = implode(',', $ids);
+        $tickets = array_map('intval', safe_column_num('id', 'txp_ticket', "member_id IN ($in)"));
+        $chats = array_map('intval', safe_column_num('id', 'txp_chat', "member_id IN ($in)"));
+
+        if (get_pref('privacy_delete_history')) {
+            Ticket::delete($tickets);
+            Chat::delete($chats);
+        } else {
+            self::anonymize($tickets, $chats);
+        }
+
+        safe_delete('txp_member_session', "member_id IN ($in)");
+        safe_delete('txp_member', "id IN ($in)");
+    }
+
+    /**
+     * Removes the personal data of the customer from tickets and chats.
+     * Messages of the staff stay as they are.
+     *
+     * @param array $tickets Ticket IDs
+     * @param array $chats   Chat IDs
+     */
+
+    public static function anonymize($tickets, $chats)
+    {
+        $label = doSlash(gTxt('member_deleted_name'));
+        $customer = "author_type NOT IN ('staff', 'system')";
+        $tickets = array_filter(array_map('intval', (array) $tickets));
+        $chats = array_filter(array_map('intval', (array) $chats));
+
+        if ($tickets) {
+            $in = implode(',', $tickets);
+            $messages = array_map('intval', safe_column_num('id', 'txp_ticket_message', "ticket_id IN ($in) AND $customer"));
+
+            if ($messages) {
+                Attachment::delete(safe_rows('id, disk_name', 'txp_ticket_attachment', "ticket_id IN ($in) AND message_id IN (".implode(',', $messages).")"));
+            }
+
+            safe_update('txp_ticket_message', "author = '', author_name = '$label', ip = ''", "ticket_id IN ($in) AND $customer");
+            safe_update('txp_ticket', "member_id = 0, name = '$label', email = '', ip = '', access_hash = ''", "id IN ($in)");
+        }
+
+        if ($chats) {
+            $in = implode(',', $chats);
+            safe_update('txp_chat_message', "author = '', author_name = '$label'", "chat_id IN ($in) AND $customer");
+            safe_update('txp_chat', "member_id = 0, name = '$label', email = '', ip = '', guest_hash = '', page_url = '', status = ".Chat::CLOSED, "id IN ($in)");
         }
     }
 }

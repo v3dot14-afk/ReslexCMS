@@ -930,7 +930,7 @@ class Support
         if ($delete) {
             self::$formId++;
             list($errors) = self::state('delete');
-            $content = '<p class="support-hint">'.gTxt('member_delete_intro').'</p>'.
+            $content = '<p class="support-hint">'.gTxt(get_pref('privacy_delete_history') ? 'member_delete_intro_all' : 'member_delete_intro').'</p>'.
                 self::input('current_password', gTxt('member_password_current'), '', 'password', $errors, array('required' => true, 'autocomplete' => 'current-password')).
                 self::checkbox('confirm', gTxt('member_delete_confirm')).
                 self::submit(gTxt('member_delete_button'), 'support-button-danger');
