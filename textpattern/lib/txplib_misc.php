@@ -6558,6 +6558,9 @@ function janitor()
             set_pref('is_dst', $is_dst, 'publish', PREF_HIDDEN);
         }
     }
+
+    // Empty IP addresses older than the retention period (once an hour).
+    \Textpattern\Privacy\Privacy::cleanup();
 }
 
 /**

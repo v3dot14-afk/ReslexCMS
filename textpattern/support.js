@@ -341,6 +341,39 @@
         return input;
     };
 
+    // Consent to the processing of personal data, for visitors without an
+    // account: a checkbox and a link to the privacy policy.
+    Widget.prototype.consent = function (form) {
+        var id = 'support-chat-privacy-' + Math.random().toString(36).slice(2);
+        var p = el('p', 'support-field support-field-checkbox support-field-privacy');
+        var input = el('input');
+        var lab = el('label', '', this.cfg.privacy.label);
+
+        input.type = 'checkbox';
+        input.id = lab.htmlFor = id;
+        input.name = 'privacy';
+        input.value = '1';
+        input.required = true;
+        p.appendChild(input);
+        p.appendChild(document.createTextNode(' '));
+        p.appendChild(lab);
+
+        if (this.cfg.privacy.url) {
+            var a = el('a', '', this.cfg.privacy.link);
+
+            a.href = this.cfg.privacy.url;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            lab.appendChild(document.createTextNode(' ('));
+            lab.appendChild(a);
+            lab.appendChild(document.createTextNode(')'));
+        }
+
+        form.appendChild(p);
+
+        return input;
+    };
+
     Widget.prototype.render = function () {
         var self = this;
         var foot = this.foot;
@@ -396,6 +429,7 @@
         }
 
         var message = this.field(form, 'message', this.t('chat_message'), 'textarea', true);
+        var consent = name && this.cfg.privacy ? this.consent(form) : null;
         var send = el('button', 'support-button', this.t(this.chat ? 'chat_send' : (offline ? 'chat_leave_message' : 'chat_start')));
         send.type = 'submit';
 
@@ -434,6 +468,10 @@
             if (name) {
                 data.name = name.value.trim();
                 data.email = email.value.trim();
+            }
+
+            if (consent) {
+                data.privacy = consent.checked ? '1' : '';
             }
 
             self.post(offline ? 'offline' : 'send', data, function () {

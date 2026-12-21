@@ -291,6 +291,7 @@ class BuilderTags
                 'if_support_online',
                 'member_info',
                 'wiki_url',
+                'privacy_url',
                 'support_messages',
             ),
             'page_support_tags' => array(
@@ -316,6 +317,8 @@ class BuilderTags
                 'ticket_list',
                 'ticket_view',
                 'ticket_lookup_form',
+                'privacy_policy',
+                'privacy_url',
                 'support_messages',
             ),
         );
@@ -3975,6 +3978,28 @@ class BuilderTags
     function tag_wiki_url()
     {
         return $this->tbSupport(array('page' => array('support_tb_wiki_page', 'text')));
+    }
+
+    /**
+     * Tag builder &lt;txp:privacy_policy&gt; tag.
+     *
+     * @since ReslexCMS 0.7.2
+     */
+
+    function tag_privacy_policy()
+    {
+        return $this->tbSupport(array('class' => array('class', 'text')));
+    }
+
+    /**
+     * Tag builder &lt;txp:privacy_url&gt; tag.
+     *
+     * @since ReslexCMS 0.7.2
+     */
+
+    function tag_privacy_url()
+    {
+        return $this->tbSupport(array());
     }
 
     /**

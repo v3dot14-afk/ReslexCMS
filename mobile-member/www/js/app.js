@@ -892,6 +892,8 @@
         var pass2 = input('password_confirm', 'password', '', {required: true, autocomplete: 'new-password'});
         var agree = h('input', {type: 'checkbox', name: 'agree', id: 'f-agree'});
         var terms = h('div.field', {hidden: true}, h('label.check', agree, h('span', t('terms_agree'))), h('a.small', {href: '#', 'data-external': '1'}, t('terms_open')));
+        var privacy = h('input', {type: 'checkbox', name: 'privacy', id: 'f-privacy'});
+        var consent = h('div.field', {hidden: true}, h('label.check', privacy, h('span', t('privacy_agree'))), h('a.small', {href: '#', 'data-external': '1', hidden: true}, t('privacy_open')));
         var passHint = h('small.muted', t('password_hint', {n: 8}));
         var error = h('p.form-error', {role: 'alert', hidden: true});
         var button = h('button.btn.btn-primary.btn-block', {type: 'submit'}, t('register_btn'));
@@ -906,6 +908,9 @@
             findSite(site.input.value).then(function (s) {
                 terms.hidden = !s.info.terms_url;
                 terms.querySelector('a').setAttribute('href', s.info.terms_url || '#');
+                consent.hidden = !s.info.consent;
+                consent.querySelector('a').hidden = !s.info.privacy_url;
+                consent.querySelector('a').setAttribute('href', s.info.privacy_url || '#');
                 passHint.textContent = t('password_hint', {n: s.info.min_password || 8});
 
                 if (!s.info.registration) {
@@ -924,7 +929,7 @@
 
             guestPost(site.input.value, 'register', {
                 name: name.value, email: email.value.trim(), phone: phone.value,
-                password: pass.value, password_confirm: pass2.value, agree: agree.checked ? 1 : '', device: deviceName()
+                password: pass.value, password_confirm: pass2.value, agree: agree.checked ? 1 : '', privacy: privacy.checked ? 1 : '', device: deviceName()
             }).then(function (res) {
                 pass.value = pass2.value = '';
 
@@ -954,6 +959,7 @@
             h('label.field', {for: 'f-password'}, h('span', t('password')), pass, passHint),
             field(t('password_confirm'), pass2),
             terms,
+            consent,
             error,
             done,
             button,

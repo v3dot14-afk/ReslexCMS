@@ -11,6 +11,7 @@ theme of a fresh ReslexCMS installation and comes with initial content
 | Front page (issue): leader, RustDesk session card, support desk, workshop | `pages/default.txp`, forms `rx_front_*`, `rx_shop_*` |
 | Notes, FAQ, workshop and support articles; search | `pages/archive.txp`, `forms/article/*` |
 | Members' account: tickets, chat, profile, log in, registration | `pages/account.txp` (`<txp:member_account />`) |
+| Privacy policy (`/privacy/`), generated from Preferences → Privacy; linked from the footer | `pages/privacy.txp` (`<txp:privacy_policy />`) |
 | 360° panoramas (`/panorama/`, `/panorama/?pano=ID`) | `pages/panorama.txp` |
 | Gaussian splats (`/splat/`, `/splat/?splat=ID`), workshop strip | `pages/splat.txp`, form `rx_splat_strip` |
 | Live weather in the masthead (Open-Meteo, Preferences > Weather) | form `rx_masthead` (`<txp:weather />`), `reslex.js` |

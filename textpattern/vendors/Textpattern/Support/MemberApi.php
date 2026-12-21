@@ -41,6 +41,8 @@
 
 namespace Textpattern\Support;
 
+use Textpattern\Privacy\Privacy;
+
 class MemberApi extends Front
 {
     /**
@@ -269,6 +271,8 @@ class MemberApi extends Front
             'api'          => self::VERSION,
             'registration' => (bool) get_pref('member_registration', 1),
             'terms_url'    => Guard::linkUrl(get_pref('member_terms_url')),
+            'privacy_url'  => preg_replace('#^/(?!/)#', preg_replace('#^(https?://[^/]+).*$#i', '$1', hu).'/', Privacy::url()),
+            'consent'      => Privacy::consentRequired(),
             'min_password' => max(6, (int) get_pref('member_min_password', 8)),
             'account_url'  => self::url(),
         );
@@ -388,7 +392,7 @@ class MemberApi extends Front
 
     /**
      * op=register: POST name, email, phone, password, password_confirm,
-     * agree, device.
+     * agree, privacy, device.
      */
 
     protected static function opRegister()
@@ -416,6 +420,10 @@ class MemberApi extends Front
 
         if (Guard::linkUrl(get_pref('member_terms_url')) !== '' && !ps('agree')) {
             $errors['agree'] = 'member_terms_required';
+        }
+
+        if (!Privacy::consentGiven()) {
+            $errors[Privacy::FIELD] = 'privacy_consent_required';
         }
 
         $outcome = $errors ? false : Member::register($data, $errors);

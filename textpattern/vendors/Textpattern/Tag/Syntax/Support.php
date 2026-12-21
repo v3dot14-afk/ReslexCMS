@@ -40,6 +40,7 @@
 
 namespace Textpattern\Tag\Syntax;
 
+use Textpattern\Privacy\Privacy;
 use Textpattern\Support\Attachment;
 use Textpattern\Support\Chat;
 use Textpattern\Support\Front;
@@ -246,16 +247,31 @@ class Support
      * @param  string $label HTML
      * @param  bool   $checked
      * @param  array  $errors
+     * @param  array  $atts   More attributes of the input
      * @return string
      */
 
-    protected static function checkbox($name, $label, $checked = false, $errors = array())
+    protected static function checkbox($name, $label, $checked = false, $errors = array(), $atts = array())
     {
         $id = 'support-'.self::$formId.'-'.$name;
-        list($err, $attr) = self::error($id, $name, $errors, array('type' => 'checkbox', 'name' => $name, 'id' => $id, 'value' => '1', 'checked' => (bool) $checked));
+        list($err, $attr) = self::error($id, $name, $errors, array('type' => 'checkbox', 'name' => $name, 'id' => $id, 'value' => '1', 'checked' => (bool) $checked) + $atts);
 
         return '<p class="support-field support-field-checkbox support-field-'.$name.($err ? ' has-error' : '').'">'.
             '<input'.self::attrs($attr).' /> <label for="'.$id.'">'.$label.'</label>'.$err.'</p>';
+    }
+
+    /**
+     * Consent to the processing of personal data, when the site asks for it.
+     *
+     * @param  array  $errors
+     * @return string
+     */
+
+    protected static function consent($errors = array())
+    {
+        return Privacy::consentRequired()
+            ? self::checkbox(Privacy::FIELD, Privacy::consentLabel(), false, $errors, array('required' => true))
+            : '';
     }
 
     /**
@@ -736,7 +752,8 @@ class Support
             $content .= self::checkbox('agree', gTxt('member_terms_agree', array('{url}' => $terms)), false, $errors);
         }
 
-        $content .= self::submit(gTxt('member_register_button')).
+        $content .= self::consent($errors).
+            self::submit(gTxt('member_register_button')).
             '<p class="support-links">'.gTxt('member_have_account').' '.self::link(Front::url(array('view' => 'login')), gTxt('member_login')).'</p>';
 
         return self::form('register', $content, array(), $class);
@@ -971,6 +988,7 @@ class Support
         $content .= self::input('subject', gTxt('ticket_subject'), $values['subject'], 'text', $errors, array('required' => true, 'maxlength' => 255)).
             self::textarea('message', gTxt('ticket_message'), $values['message'], $errors, array('required' => true, 'maxlength' => Ticket::MAX_BODY, 'rows' => 8)).
             self::attachField(!$member, $errors).
+            ($member ? '' : self::consent($errors)).
             self::submit(gTxt('ticket_submit'));
 
         return self::form('ticket_new', $content, array(), $class, Attachment::enabled(!$member));
@@ -1170,6 +1188,7 @@ class Support
             'login'    => Front::url(array('view' => 'login')),
             'register' => get_pref('member_registration', 1) ? Front::url(array('view' => 'register')) : '',
             'labels'   => array(),
+            'privacy'  => Privacy::consentRequired() ? array('label' => gTxt('privacy_consent_agree'), 'link' => gTxt('privacy_policy'), 'url' => Privacy::url()) : null,
         ) + $extra;
 
         foreach (array(
@@ -1270,6 +1289,7 @@ class Support
         }
 
         $fields .= self::textarea('message', gTxt('chat_message'), $values['message'], $errors, array('required' => true, 'maxlength' => Chat::MAX_BODY, 'rows' => 3)).
+            (!$chat && !$member ? self::consent($errors) : '').
             self::submit(gTxt($chat ? 'chat_send' : 'chat_start'));
 
         $here = self::here();
@@ -1328,7 +1348,7 @@ class Support
                 unset($views['wiki']);
             }
 
-            if (!isset($views[$view]) && $view !== 'ticket') {
+            if (!isset($views[$view]) && !in_array($view, array('ticket', 'privacy'), true)) {
                 $view = 'overview';
             }
         } else {
@@ -1353,7 +1373,7 @@ class Support
             // The wiki is for members: guests log in and come back to the page.
             $wikiLogin = $view === 'wiki' && Wiki::enabled();
 
-            if (!isset($views[$view]) && !in_array($view, array('ticket', 'reset', 'resend'), true)) {
+            if (!isset($views[$view]) && !in_array($view, array('ticket', 'reset', 'resend', 'privacy'), true)) {
                 $view = 'login';
             }
         }
@@ -1405,6 +1425,9 @@ class Support
             case 'lookup':
                 $body = '<h2>'.gTxt('ticket_lookup').'</h2>'.self::ticket_lookup_form(array());
                 break;
+            case 'privacy':
+                $body = '<h2>'.gTxt('privacy_policy').'</h2>'.Privacy::policy();
+                break;
             default:
                 $body = '<h2>'.gTxt('member_login').'</h2>'.
                     ($wikiLogin ? '<p class="support-message">'.gTxt('wiki_login_required').'</p>' : '').
@@ -1415,6 +1438,46 @@ class Support
             '<div class="support-account'.($class ? ' '.self::e($class) : '').'">'.
             '<nav class="support-account-nav" aria-label="'.self::e(gTxt('member_account', array(), '')).'"><ul>'.$nav.'</ul></nav>'.
             '<div class="support-account-body">'.self::support_messages().$body.'</div></div>';
+    }
+
+    /**
+     * The privacy policy, made from the settings of the site: data, cookies,
+     * retention, other services, rights.
+     *
+     * <txp:privacy_policy />
+     *
+     * @param  array  $atts class
+     * @return string
+     * @since  ReslexCMS 0.7.2
+     */
+
+    public static function privacy_policy($atts)
+    {
+        extract(lAtts(array(
+            'class' => '',
+        ), $atts));
+
+        $out = Privacy::policy();
+
+        return $class === '' ? $out : '<div class="'.self::e($class).'">'.$out.'</div>';
+    }
+
+    /**
+     * Address of the privacy policy: the own page from the preferences or
+     * the page in the personal account.
+     *
+     * <a href="<txp:privacy_url />"><txp:text item="privacy_policy" /></a>
+     *
+     * @param  array  $atts
+     * @return string
+     * @since  ReslexCMS 0.7.2
+     */
+
+    public static function privacy_url($atts)
+    {
+        lAtts(array(), $atts);
+
+        return self::e(Privacy::url());
     }
 
     /**

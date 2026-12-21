@@ -822,7 +822,7 @@ class Panorama
             'role'             => 'region',
             'aria-label'       => gTxt('geo_map'),
             'data-geomap'      => '1',
-            'data-tiles'       => $tiles !== '' ? $tiles : get_pref('map_tile_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+            'data-tiles'       => $tiles !== '' ? $tiles : \Textpattern\Privacy\Tiles::url(),
             'data-attribution' => $attribution !== '' ? $attribution : get_pref('map_attribution', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'),
             'data-zoom'        => max(1, min(19, (int) $zoom)),
             'data-markers'     => json_encode($markers, TEXTPATTERN_JSON),

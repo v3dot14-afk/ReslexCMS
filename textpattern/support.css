@@ -229,6 +229,17 @@ a.support-button-secondary {
     vertical-align: top;
 }
 
+/* Privacy policy (<txp:privacy_policy />) */
+
+.privacy-cookies {
+    overflow-x: auto;
+    margin: 0 0 1em;
+}
+
+.privacy-policy code {
+    word-break: break-word;
+}
+
 .support-status,
 .support-badge {
     display: inline-block;

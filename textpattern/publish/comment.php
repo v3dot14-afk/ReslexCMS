@@ -314,6 +314,9 @@ function checkCommentRequired($comment)
     if (!$comment['message']) {
         $evaluator->add_estimate(RELOAD, 1, gTxt('comment_required'));
     }
+    if (!\Textpattern\Privacy\Privacy::consentGiven()) {
+        $evaluator->add_estimate(RELOAD, 1, gTxt('privacy_consent_required'));
+    }
 }
 
 /**

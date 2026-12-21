@@ -199,9 +199,19 @@ class Comment
                 $url = hu.'?id='.intval($parentid);
             }
     
+            $fields = $thing === null ? parse_form($form) : parse($thing);
+
+            // Consent to the processing of personal data (Preferences >
+            // Privacy); forms of older themes get the checkbox at the end.
+            if (\Textpattern\Privacy\Privacy::consentRequired() && strpos($fields, 'name="privacy"') === false) {
+                $fields .= n.'<p class="comment-privacy">'.
+                    '<input type="checkbox" name="privacy" id="txpCommentPrivacy" value="1" required'.(ps('privacy') ? ' checked' : '').' /> '.
+                    '<label for="txpCommentPrivacy">'.\Textpattern\Privacy\Privacy::consentLabel().'</label></p>';
+            }
+
             $out .= '<form id="txpCommentInputForm" method="post" action="'.txpspecialchars($url).'#cpreview">'.
                 n.'<div class="comments-wrapper">'.n. // Prevent XHTML Strict validation gotchas.
-                ($thing === null ? parse_form($form) : parse($thing)).
+                $fields.
                 n.hInput('parentid', ($parentid ? $parentid : $thisarticle['thisid'])).
                 n.hInput('backpage', (ps('preview') ? $backpage : $url)).
                 n.'</div>'.

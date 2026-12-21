@@ -35,6 +35,8 @@
 
 namespace Textpattern\Support;
 
+use Textpattern\Privacy\Privacy;
+
 class Front
 {
     /**
@@ -337,6 +339,10 @@ class Front
             $errors['agree'] = 'member_terms_required';
         }
 
+        if (!Privacy::consentGiven()) {
+            $errors[Privacy::FIELD] = 'privacy_consent_required';
+        }
+
         $outcome = $errors ? false : Member::register($data, $errors);
 
         if ($outcome === false) {
@@ -600,6 +606,11 @@ class Front
         }
 
         $errors = Ticket::validate($check);
+
+        if (!$member && !Privacy::consentGiven()) {
+            $errors[Privacy::FIELD] = 'privacy_consent_required';
+        }
+
         list($files, $fileError) = Attachment::collect(!$member);
 
         if ($fileError) {
@@ -787,6 +798,10 @@ class Front
             if ($values['email'] !== '' && !is_valid_email($values['email'])) {
                 return array('error' => 'member_email_invalid', 'field' => 'email');
             }
+
+            if (!Privacy::consentGiven()) {
+                return array('error' => 'privacy_consent_required', 'field' => Privacy::FIELD);
+            }
         }
 
         if (!Guard::throttle('chat_start', Guard::ip(), 5, 3600)) {
@@ -919,6 +934,10 @@ class Front
         // The offline form is part of the chat: it follows the chat access.
         if (!Chat::allowed() || (!$member && !get_pref('support_guest_tickets', 0))) {
             self::json(array('ok' => false, 'error' => gTxt('chat_login_required')), 403);
+        }
+
+        if (!$member && !Privacy::consentGiven()) {
+            self::json(array('ok' => false, 'error' => gTxt('privacy_consent_required'), 'field' => Privacy::FIELD), 400);
         }
 
         if (!Guard::throttle('ticket', $member ? 'm'.$member['id'] : Guard::ip(), $member ? 20 : 5, 3600)) {

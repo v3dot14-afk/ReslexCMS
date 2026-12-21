@@ -2,6 +2,39 @@ ReslexCMS Release Notes
 
 Unreleased
 
+Upgrade: replace the files and open the admin side once: the new
+preferences (Preferences > Privacy) and strings are added then. Themes
+are not changed on existing sites: the policy is shown in the personal
+account (?view=privacy) and the forms link there. For a /privacy/ page add
+a section "privacy" whose page has <txp:privacy_policy /> (new installs of
+the Reslex theme have it, with a link in the footer).
+
+* Personal data (152-FZ, GDPR): new Preferences > Privacy group with the
+  privacy policy address, consent in forms, data controller, contact
+  email, IP retention and the map tile proxy.
+* <txp:privacy_policy />: a privacy policy made from the site settings:
+  controller and contact, the data collected (only enabled features),
+  purposes and legal bases, retention, a table of the cookies with
+  purpose and lifetime, other services (maps, superspl.at scenes,
+  weather), rights of the visitor. <txp:privacy_url /> gives its address:
+  privacy_url, the "privacy" section or the personal account. The Reslex
+  theme has a /privacy/ page and a link in the footer.
+* Consent to the processing of personal data: a separate checkbox with a
+  link to the policy in the registration form, guest tickets, guest chat
+  (inline form, widget, offline form), comments and the registration in
+  the "Reslex cabinet" app (member API: info.privacy_url, info.consent,
+  register privacy=1). Checked on the server; members who are logged in
+  are not asked again. Can be switched off.
+* IP retention (30 days by default, 0 for no limit): once an hour the site
+  empties IP addresses and browser data older than that in members,
+  sessions, tickets, ticket messages, chats and app keys; the records
+  stay. Expired sessions are deleted.
+* Map tile proxy (on by default): maps on the site, in the admin side and
+  in the app load tiles from the site (?reslex_tile=Z/X/Y); the site
+  fetches them from the tile server and keeps them 7 days in the
+  temporary folder, so OpenStreetMap no longer sees visitor IP
+  addresses. Z/X/Y and the image type are checked, uncached requests are
+  limited per IP, unused tiles are removed after 30 days.
 * Reslex PIM 2.1.1: the sites are checked for new tickets, chat messages
   and members about every 5 minutes (was 15): a chain of one-time jobs,
   the 15-minute periodic job stays as a fallback. Android still delays

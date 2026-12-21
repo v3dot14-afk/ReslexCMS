@@ -196,7 +196,7 @@ function prefs_list($message = '')
 
     echo n . '<form class="prefs-form" id="prefs_form" method="post" action="index.php">';
 
-    $core_events = array('site', 'admin', 'publish', 'feeds', 'mail', 'comments', 'support');
+    $core_events = array('site', 'admin', 'publish', 'feeds', 'mail', 'comments', 'support', 'privacy');
     $joined_core = join(',', quote_list($core_events));
     $level = has_privs();
 

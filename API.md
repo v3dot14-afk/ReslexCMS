@@ -365,15 +365,17 @@ https://example.com/?reslex_support=app&op=<операция>
   (30 на IP), регистрация — 5 в час на IP, письма — 5 в час, смена пароля —
   10 в час, заявки — 20 в час, ответы — 30 в час на участника (и 120 в час
   на IP). `terms_url` в `info` — только `http(s)://` или путь от корня сайта,
-  иначе пустая строка.
+  иначе пустая строка. `privacy_url` — полный адрес политики
+  конфиденциальности, `consent: true` — регистрация требует `privacy=1`
+  (ошибка в `fields.privacy`).
 
 ### Без входа
 
 | операция   | метод | параметры | ответ |
 |------------|-------|-----------|-------|
-| `info`     | GET   | —         | `app: "ReslexCMS"`, `member_api`, `name`, `url`, `version`, `registration`, `terms_url`, `min_password`, `account_url` |
+| `info`     | GET   | —         | `app: "ReslexCMS"`, `member_api`, `name`, `url`, `version`, `registration`, `terms_url`, `privacy_url`, `consent`, `min_password`, `account_url` |
 | `login`    | POST  | `email`, `password`, `device` | `token` и всё, что отдаёт `me` |
-| `register` | POST  | `name`, `email`, `phone`, `password`, `password_confirm`, `agree` (если на сайте заданы условия), `device` | `outcome` (`verify` — ждём подтверждения e-mail, `pending` — одобрения, `active` — сразу `token` и `me`), `message` |
+| `register` | POST  | `name`, `email`, `phone`, `password`, `password_confirm`, `agree` (если на сайте заданы условия), `privacy` (согласие на обработку персональных данных, если `consent`), `device` | `outcome` (`verify` — ждём подтверждения e-mail, `pending` — одобрения, `active` — сразу `token` и `me`), `message` |
 | `reset`    | POST  | `email`   | `message` (ссылка на смену пароля уходит письмом, пароль задаётся на сайте) |
 | `resend`   | POST  | `email`   | `message` (повторное письмо подтверждения) |
 

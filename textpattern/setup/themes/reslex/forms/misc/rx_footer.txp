@@ -27,6 +27,6 @@
         <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="cnc">Гравировка на ЧПУ</button><txp:else /><a href="<txp:variable name="rx_home" />#cnc" data-shop-link="cnc">Гравировка на ЧПУ</a></txp:if_variable></li>
       </ul></div>
     </div>
-    <div class="foot-bar"><span>© <txp:variable name="rx_year" /> <txp:site_name /> · Reslex. Перепечатка приветствуется.</span><span><a href="#" id="printLink">Версия для печати</a> · <a href="#top">К первой полосе ↑</a></span></div>
+    <div class="foot-bar"><span>© <txp:variable name="rx_year" /> <txp:site_name /> · Reslex. Перепечатка приветствуется.</span><span><txp:evaluate test="privacy_url"><a href="<txp:privacy_url />">Политика конфиденциальности</a> · </txp:evaluate><a href="#" id="printLink">Версия для печати</a> · <a href="#top">К первой полосе ↑</a></span></div>
   </div>
 </footer>

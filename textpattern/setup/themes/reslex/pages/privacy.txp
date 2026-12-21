@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="<txp:lang />">
+<head>
+<txp:output_form form="rx_config" />
+<txp:output_form form="rx_head" />
+</head>
+<body class="rx-inner rx-privacy-page" data-tg="<txp:variable name="rx_telegram" />">
+<txp:output_form form="rx_top" />
+<main id="rx-main">
+<section class="sect container rx-page">
+  <div class="sect-head">
+    <div class="kicker"><span>Выходные данные</span><span class="folio">персональные данные и cookie</span></div>
+    <h1 class="h2">Политика <em>конфиденциальности</em></h1>
+    <p class="sect-sub">Какие данные получает редакция, зачем, сколько хранит и как их удалить. Текст собирается из настроек сайта и всегда соответствует тому, что сайт делает на самом деле.</p>
+  </div>
+  <div class="card rx-account-card">
+    <div class="card-head"><span>Для читателей</span><span class="no"><txp:site_name /></span></div>
+    <div class="card-body rx-support">
+      <!-- generated from the Privacy preferences and the enabled features -->
+      <txp:privacy_policy />
+    </div>
+  </div>
+</section>
+</main>
+<txp:output_form form="rx_bottom" />
+</body>
+</html>

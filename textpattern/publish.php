@@ -188,6 +188,10 @@ if (!empty($locale)) {
     setlocale(LC_ALL, $locale);
 }
 
+// Map tiles through the site (?reslex_tile=Z/X/Y): answered before the
+// page machinery, a map asks for dozens of them.
+\Textpattern\Privacy\Tiles::dispatch();
+
 // Request URI rewrite hook.
 callback_event('pretext', '', 1);
 $pretext = preText($pretext, null) + array('secondpass' => 0, '@txp_atts' => false);

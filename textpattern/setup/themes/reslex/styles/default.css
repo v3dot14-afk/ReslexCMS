@@ -675,6 +675,10 @@ html .rx-support .support-account-nav .active a,html .rx-support .support-accoun
 .rx-support .support-account-body h2{font:700 clamp(22px,3vw,28px)/1.2 var(--serif);margin-bottom:14px}
 .rx-support .support-account-body h3{font:700 19px var(--serif);margin:18px 0 10px}
 .rx-support .support-table{font-size:13px}
+.rx-support .privacy-policy h3{font:700 19px var(--serif);margin:22px 0 8px}
+.rx-support .privacy-policy ul{padding-left:1.2em;margin:0 0 12px}
+.rx-support .privacy-policy li{margin:5px 0;line-height:1.55}
+.rx-support .privacy-policy code{font-family:var(--mono);font-size:12px}
 .rx-support .support-table th{font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--ink)}
 .rx-support .support-table td{border-bottom:1px dotted var(--line2)}
 .rx-support .support-table a{color:var(--ink);font-weight:700}

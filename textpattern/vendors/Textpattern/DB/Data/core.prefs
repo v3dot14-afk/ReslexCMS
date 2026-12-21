@@ -841,6 +841,48 @@
         "html": "yesnoradio",
         "position": "140"
     },
+    "privacy_url": {
+        "val": "",
+        "type": "0",
+        "event": "privacy",
+        "html": "text_input",
+        "position": "10"
+    },
+    "privacy_consent": {
+        "val": "1",
+        "type": "0",
+        "event": "privacy",
+        "html": "yesnoradio",
+        "position": "20"
+    },
+    "privacy_operator": {
+        "val": "",
+        "type": "0",
+        "event": "privacy",
+        "html": "text_input",
+        "position": "30"
+    },
+    "privacy_email": {
+        "val": "",
+        "type": "0",
+        "event": "privacy",
+        "html": "text_input",
+        "position": "40"
+    },
+    "privacy_ip_days": {
+        "val": "30",
+        "type": "0",
+        "event": "privacy",
+        "html": "number",
+        "position": "50"
+    },
+    "map_tile_proxy": {
+        "val": "1",
+        "type": "0",
+        "event": "privacy",
+        "html": "yesnoradio",
+        "position": "60"
+    },
     "weather_on": {
         "val": "1",
         "type": "0",

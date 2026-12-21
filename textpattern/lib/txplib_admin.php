@@ -589,7 +589,7 @@ function geo_edit_map($prefix, $rs, $can_edit, $state = array(), $hint = 'geo_ma
         'id'                => $prefix.'-geo-map',
         'class'             => 'txp-geomap',
         'data-geomap'       => '1',
-        'data-tiles'        => get_pref('map_tile_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+        'data-tiles'        => \Textpattern\Privacy\Tiles::url(),
         'data-attribution'  => get_pref('map_attribution', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'),
         'data-zoom'         => 15,
         'data-lat-input'    => $prefix.'_latitude',

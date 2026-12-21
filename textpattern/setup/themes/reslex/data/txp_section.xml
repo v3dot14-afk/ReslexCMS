@@ -78,5 +78,16 @@
             <searchable>0</searchable>
             <title>Кабинет читателя</title>
         </item>
+        <item>
+            <name>privacy</name>
+            <page>privacy</page>
+            <css>default</css>
+            <permlink_mode></permlink_mode>
+            <description>Политика конфиденциальности: персональные данные, cookie, сроки хранения.</description>
+            <in_rss>0</in_rss>
+            <on_frontpage>0</on_frontpage>
+            <searchable>0</searchable>
+            <title>Политика конфиденциальности</title>
+        </item>
     </section>
 </resources>

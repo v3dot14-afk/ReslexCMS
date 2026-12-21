@@ -130,7 +130,7 @@ function api_op_me()
         'away'     => $presence['away'],
         'presence' => $presence,
         'map'      => array(
-            'tiles'       => get_pref('map_tile_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+            'tiles'       => \Textpattern\Privacy\Tiles::url(),
             'attribution' => get_pref('map_attribution', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'),
         ),
         'upload'   => array(
