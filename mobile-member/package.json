@@ -1,6 +1,6 @@
 {
   "name": "reslexcms-member",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "private": true,
   "description": "Reslex кабинет: the member account of a ReslexCMS site for Android (tickets, chat, knowledge base).",
   "license": "GPL-2.0-only",

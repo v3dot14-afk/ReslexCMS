@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Tag or branch, for example v0.7.2'
+        description: 'Tag or branch, for example v0.7.3'
         required: true
       smoke:
         description: 'Run the emulator smoke test'

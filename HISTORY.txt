@@ -1,6 +1,12 @@
 ReslexCMS Release Notes
 
-Unreleased
+ReslexCMS 0.7.3 (2026-12-21), pre-release
+
+Upgrade: replace the files and open the admin side once: the new
+preference and strings are added then (no table changes). Apps:
+- reslex-member-0.7.3 installs over 0.7.2 (same key): the account
+  deletion screen describes what happens to the tickets.
+- Reslex PIM is unchanged (2.1.1).
 
 * Personal data: deleting an account (by the member, in the app or on the
   admin side) no longer leaves the name and contacts in the support

@@ -1,6 +1,6 @@
 {
   "name": "reslexcms-mobile",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "private": true,
   "description": "ReslexCMS editor web app: articles, media uploads, chat, tickets and members. Packaged into the Reslex PIM Android app (../pim), section «Сайты».",
   "license": "GPL-2.0-only",
