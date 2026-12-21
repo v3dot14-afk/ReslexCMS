@@ -38,14 +38,14 @@
 /lib/admin_config.php: adffa136f5a6cb9f11811cf377b1f2c70c8f68961f74652b
 /lib/class.thumb.php: 04ce5a203cb2a20b84fcf06aac73b01260116f8d5ef7cbd0
 /lib/class.trace.php: 7abf0d49c3bd42bf7b4ea6df5e51619fd7e0d51492336d79
-/lib/constants.php: 97c04d93e76f86510ca9aa453e4f06d8abe6390513ae9e55
-/lib/txplib_admin.php: 386a58fa166dbba6b6216af24d88f0231ba5d5fcbc6189e9
+/lib/constants.php: 0d88a6abf85eb894036532fd7951c4a4e4193a02d898dccd
+/lib/txplib_admin.php: 91e0cc7ea1af47b2b7b473200ccfed089bd8235d8fe841ef
 /lib/txplib_api.php: 08350ef71d04110f11b726f6cf18ab54f8d0cfd78d7cc363
 /lib/txplib_db.php: ff59534556f62cb4c14208025b9b680df15b3f29dd4f8a18
 /lib/txplib_forms.php: 403586b7a5ba8042fce1c34757fac72f98cfdded40ab4b1a
 /lib/txplib_head.php: 8876396be5b951905f577ad18f50e5b9fe7247ef8229dbf7
 /lib/txplib_html.php: 2f4a137575fd21e2cddfa3fb242e519e1eaf6e587b7d8383
-/lib/txplib_misc.php: dc07c63fe7d29b828cbc03c242cdfc32cc445de2d09d21b3
+/lib/txplib_misc.php: 757e9182ec961dd94626e6702f022c184024f08b367df389
 /lib/txplib_publish.php: 1e0fd907b41a9419642083fd2a8743ff9d56141565fe1dab
 /lib/txplib_support.php: ff0c7ac8369c8069d5f5a5432fd2280a809c072a577b607b
 /lib/txplib_wrapper.php: 1c66f2d1feaf2d2c337c75ddcb32783fc963640aa2b08f3a
@@ -61,7 +61,7 @@
 /publish.php: 2eb0ce79edf44c9b2875ca5f61b191b0685b0a4691ff8d15
 /splatview.js: f1e022da216a83e955edcc46ebe453822b86ba0be316b025
 /support.js: 62aa5522f9a2676789cb02dd24e3f4a78fcd6b4d0bb2e0ff
-/textpattern.js: 896b0db81f7d479803112c9f54ef7e43473d1a5e9a023934
+/textpattern.js: b815a3e7a9cda01346b3795bed8b24cb9136e4867b805644
 /tmp/index.php: 773450db22ed43cfcea2ef0d29c8f75a0109197d0d83e17f
 /vendors/Netcarver/Textile/DataBag.php: dac3873b32d536fae065d27d85fe4982f953ab2495ae23ba
 /vendors/Netcarver/Textile/Parser.php: d1e6182d618725451a0b8a35531230ede36b94bfc76a1929

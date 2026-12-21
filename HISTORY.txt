@@ -1,13 +1,18 @@
 ReslexCMS Release Notes
 
-Unreleased
+ReslexCMS 0.7.2 (2026-12-21), pre-release
 
 Upgrade: replace the files and open the admin side once: the new
-preferences (Preferences > Privacy) and strings are added then. Themes
-are not changed on existing sites: the policy is shown in the personal
-account (?view=privacy) and the forms link there. For a /privacy/ page add
-a section "privacy" whose page has <txp:privacy_policy /> (new installs of
-the Reslex theme have it, with a link in the footer).
+preferences (Preferences > Privacy) and strings are added then (no table
+changes). Fill in the data controller and the contact email in
+Preferences > Privacy. Themes of existing sites are not changed: the
+policy is shown in the personal account (?view=privacy) and the forms link
+there. For a /privacy/ page add a section "privacy" whose page has
+<txp:privacy_policy /> (new installs of the Reslex theme have it, with a
+link in the footer). Apps:
+- Reslex PIM 2.1.1 (reslex-pim-2.1.1.apk) installs over 2.1.0.
+- reslex-member-0.7.2 installs over 0.7.1 (same key): registration asks
+  for consent when the site requires it.
 
 * Personal data (152-FZ, GDPR): new Preferences > Privacy group with the
   privacy policy address, consent in forms, data controller, contact
@@ -35,6 +40,9 @@ the Reslex theme have it, with a link in the footer).
   temporary folder, so OpenStreetMap no longer sees visitor IP
   addresses. Z/X/Y and the image type are checked, uncached requests are
   limited per IP, unused tiles are removed after 30 days.
+* Fixed: with the production status "testing" or "debug", warnings of
+  calls silenced with @ were still printed on PHP 8 (the error handlers
+  checked error_reporting() for 0).
 * Reslex PIM 2.1.1: the sites are checked for new tickets, chat messages
   and members about every 5 minutes (was 15): a chain of one-time jobs,
   the 15-minute periodic job stays as a fallback. Android still delays

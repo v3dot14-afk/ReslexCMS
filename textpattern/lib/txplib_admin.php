@@ -741,7 +741,7 @@ function adminErrorHandler($errno, $errstr, $errfile, $errline)
         }
     }
 
-    if (!isset($error[$errno]) || !error_reporting()) {
+    if (!isset($error[$errno]) || !(error_reporting() & $errno)) {
         return;
     }
 

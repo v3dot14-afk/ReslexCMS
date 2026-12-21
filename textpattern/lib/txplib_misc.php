@@ -1551,7 +1551,7 @@ function tagErrorHandler($errno, $errstr, $errfile, $errline)
         }
     }
 
-    if (!isset($error[$errno]) || !error_reporting()) {
+    if (!isset($error[$errno]) || !(error_reporting() & $errno)) {
         return;
     }
 
@@ -1644,7 +1644,7 @@ function publicErrorHandler($errno, $errstr, $errfile, $errline)
         }
     }
 
-    if (!isset($error[$errno]) || !error_reporting()) {
+    if (!isset($error[$errno]) || !(error_reporting() & $errno)) {
         return;
     }
 
@@ -3071,7 +3071,7 @@ function safe_encode($str, $to = 'UTF-8', $from = null)
 
 function myErrorHandler($errno, $errstr, $errfile, $errline)
 {
-    if (!error_reporting()) {
+    if (!(error_reporting() & $errno)) {
         return;
     }
 
