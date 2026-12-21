@@ -18,7 +18,7 @@
     "url": "https://github.com/v3dot14-afk/ReslexCMS/issues"
   },
   "devDependencies": {
-    "esbuild": "0.24.2",
+    "esbuild": "0.28.2",
     "eslint": "10.15.0",
     "phplint": "2.0.5",
     "rimraf": "6.1.4",
