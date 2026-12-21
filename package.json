@@ -1,0 +1,84 @@
+{
+  "name": "reslexcms",
+  "title": "ReslexCMS",
+  "version": "0.7.2",
+  "description": "ReslexCMS: a content management system written in PHP, based on Textpattern CMS 4.9.3.",
+  "author": "ReslexCMS contributors",
+  "homepage": "https://github.com/v3dot14-afk/ReslexCMS",
+  "keywords": [
+    "reslexcms",
+    "cms",
+    "content management"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/v3dot14-afk/ReslexCMS"
+  },
+  "bugs": {
+    "url": "https://github.com/v3dot14-afk/ReslexCMS/issues"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2",
+    "eslint": "10.15.0",
+    "phplint": "2.0.5",
+    "rimraf": "6.1.4",
+    "uglify-js": "3.19.3"
+  },
+  "dependencies": {
+    "@playcanvas/supersplat-viewer": "1.44.0",
+    "@toast-ui/editor": "3.2.3",
+    "blueimp-file-upload": "10.32.0",
+    "dompurify": "3.5.1",
+    "jquery": "3.8.0",
+    "jquery-ui": "1.14.2",
+    "leaflet": "1.9.4",
+    "panolens": "0.12.1",
+    "prismjs": "1.30.0",
+    "three": "0.105.2"
+  },
+  "eslintConfig": {
+    "extends": "eslint:recommended",
+    "parserOptions": {
+      "ecmaVersion": 6,
+      "ecmaFeatures": {
+        "impliedStrict": true
+      }
+    },
+    "rules": {
+      "no-cond-assign": 0,
+      "no-console": 0,
+      "no-extra-boolean-cast": 1,
+      "no-redeclare": 1,
+      "no-undef": 0,
+      "no-unused-vars": 0,
+      "no-useless-escape": 0,
+      "quotes": [
+        2,
+        "single"
+      ]
+    }
+  },
+  "scripts": {
+    "eslint": "./node_modules/.bin/eslint textpattern/textpattern.js; exit 0",
+    "phplint": "phplint '**/*.php' '!node_modules/**'",
+    "copy:blueimp-file-upload": "uglifyjs -c -m -o textpattern/vendors/blueimp/fileupload/jquery.fileupload.js node_modules/blueimp-file-upload/js/jquery.fileupload.js",
+    "copy:dompurify": "rimraf textpattern/vendors/cure53/DOMPurify/purify.js && cp node_modules/dompurify/dist/purify.min.js textpattern/vendors/cure53/DOMPurify/purify.js",
+    "copy:jquery": "rimraf textpattern/vendors/jquery/jquery/jquery.js && cp node_modules/jquery/dist/jquery.min.js textpattern/vendors/jquery/jquery/jquery.js",
+    "copy:jquery-ui": "rimraf textpattern/vendors/jquery/jquery-ui/jquery-ui.js && cp node_modules/jquery-ui/dist/jquery-ui.min.js textpattern/vendors/jquery/jquery-ui/jquery-ui.js",
+    "copy:leaflet": "rimraf textpattern/vendors/leaflet/leaflet && mkdir -p textpattern/vendors/leaflet/leaflet/images && cp node_modules/leaflet/dist/leaflet.css textpattern/vendors/leaflet/leaflet/ && cp node_modules/leaflet/LICENSE textpattern/vendors/leaflet/leaflet/LICENSE.txt && grep -v '^//# sourceMappingURL' node_modules/leaflet/dist/leaflet.js > textpattern/vendors/leaflet/leaflet/leaflet.js && cp node_modules/leaflet/dist/images/*.png textpattern/vendors/leaflet/leaflet/images/",
+    "copy:prismjs": "uglifyjs -c -m -o textpattern/vendors/PrismJS/prism/prism.js node_modules/prismjs/prism.js node_modules/prismjs/components/prism-markup-templating.js node_modules/prismjs/components/prism-bash.js node_modules/prismjs/components/prism-json.js node_modules/prismjs/components/prism-markdown.js node_modules/prismjs/components/prism-php.js node_modules/prismjs/components/prism-textile.js",
+    "copy:textile": "sh .github/copy-textile.sh",
+    "copy:panolens": "rimraf textpattern/vendors/panolens && mkdir -p textpattern/vendors/panolens/panolens textpattern/vendors/panolens/three && cp node_modules/panolens/build/panolens.min.js textpattern/vendors/panolens/panolens/panolens.js && cp node_modules/panolens/LICENSE textpattern/vendors/panolens/panolens/LICENSE.txt && cp node_modules/three/build/three.min.js textpattern/vendors/panolens/three/three.js && cp node_modules/three/LICENSE textpattern/vendors/panolens/three/LICENSE.txt && node scripts/patch-panolens.cjs",
+    "copy:supersplat": "node scripts/build-supersplat.mjs",
+    "copy:toastui": "node scripts/build-toastui.mjs",
+    "get-dependencies": "npm run copy:blueimp-file-upload && npm run copy:dompurify && npm run copy:jquery && npm run copy:jquery-ui && npm run copy:leaflet && npm run copy:panolens && npm run copy:prismjs && npm run copy:supersplat && npm run copy:toastui && npm run copy:textile v4.1.13",
+    "get-classic-admin-theme": "sh .github/get-classic-admin-theme.sh",
+    "get-hive-admin-theme": "sh .github/get-hive-admin-theme.sh",
+    "get-admin-themes": "sh .github/get-classic-admin-theme.sh && sh .github/get-hive-admin-theme.sh",
+    "get-default-theme": "sh .github/get-default-theme.sh",
+    "txp-index": "php .github/txp-index.php",
+    "txp-checksums": "php .github/txp-checksums.php",
+    "txp-gitdist": "npm run txp-checksums && sh .github/txp-gitdist.sh"
+  },
+  "license": "GPL-2.0"
+}

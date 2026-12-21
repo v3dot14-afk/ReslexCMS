@@ -1,0 +1,198 @@
+# Reslex PIM for Android (pim/): the organiser (calendar, tasks, notes,
+# contacts, passwords, mind maps) and, in the «Сайты» section, the ReslexCMS
+# editor app (mobile/www) for any number of sites.
+#
+#   reslex-pim-<versionName>.apk
+#
+# Runs on pushes and pull requests that change pim/ or mobile/www/, by hand,
+# and when a release is published (then the APK is attached to the release).
+#
+# Signing: the release key is pim/keystore/reslex-release.p12 (alias
+# «reslex»), protected by a password kept only in the repository secret
+# RESLEX_KEYSTORE_PASSWORD. Another key can be given with the secrets
+# RESLEX_KEYSTORE_BASE64, RESLEX_KEY_ALIAS and RESLEX_KEY_PASSWORD. Without
+# the password the APK is signed with the runner's throwaway debug key and
+# named …-debugkey.apk: it installs, but cannot update a properly signed one.
+
+name: Reslex PIM
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Tag or branch, for example v0.7.2'
+        required: true
+      smoke:
+        description: 'Run the emulator smoke test'
+        type: boolean
+        default: true
+  push:
+    branches-ignore: [main]
+    paths: ['pim/**', 'mobile/www/**', '.github/workflows/pim.yml']
+  pull_request:
+    paths: ['pim/**', 'mobile/www/**', '.github/workflows/pim.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      REF: ${{ github.event.release.tag_name || inputs.ref || github.ref }}
+      GH_TOKEN: ${{ github.token }}
+      # SHA-256 of the release certificate (pim/keystore/reslex-release.p12)
+      RESLEX_CERT_SHA256: 2c79beaeb343beb190da3bbda53329473702ac732185947a348838c05f5663fc
+    defaults:
+      run:
+        working-directory: pim
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ env.REF }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RESLEX_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RESLEX_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "${KEYSTORE_BASE64}" ]; then
+            echo "${KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/reslex.keystore"
+            echo "RESLEX_KEYSTORE=${RUNNER_TEMP}/reslex.keystore" >> "${GITHUB_ENV}"
+          fi
+          if [ -n "${KEYSTORE_PASSWORD}" ]; then
+            echo "SIGNED=1" >> "${GITHUB_ENV}"
+          else
+            echo "::warning title=Подпись::Нет секрета RESLEX_KEYSTORE_PASSWORD — APK подписан временным ключом сборки"
+            echo "SIGNED=0" >> "${GITHUB_ENV}"
+          fi
+
+      - name: Unit tests
+        run: |
+          chmod +x gradlew
+          set +e
+          ./gradlew --no-daemon testReleaseUnitTest 2>&1 | tee test.log
+          rc=${PIPESTATUS[0]}
+          grep -E "^e: " test.log | head -60 | while IFS= read -r l; do echo "::error::${l//$'\n'/ }"; done
+          for f in app/build/test-results/testReleaseUnitTest/*.xml; do
+            [ -f "$f" ] || continue
+            python3 - "$f" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          r = ET.parse(sys.argv[1]).getroot()
+          print(f"::notice title=Unit-тесты::{r.get('name')}: тестов {r.get('tests')}, ошибок {int(r.get('failures', 0)) + int(r.get('errors', 0))}")
+          for tc in r.iter("testcase"):
+              for fl in list(tc.findall("failure")) + list(tc.findall("error")):
+                  msg = (fl.get("message") or fl.text or "")[:400].replace("\n", " ")
+                  print(f"::error title=Тест {tc.get('name')}::{msg}")
+          PY
+          done
+          # compile errors stop the build; failed tests show up as ::error, the APK is still built
+          if grep -qE "^e: " test.log; then exit $rc; fi
+          [ $rc -ne 0 ] && echo "::warning title=Unit-тесты::есть упавшие тесты (см. ошибки выше)"
+          exit 0
+        env:
+          RESLEX_KEYSTORE_PASSWORD: ${{ secrets.RESLEX_KEYSTORE_PASSWORD }}
+          RESLEX_KEY_ALIAS: ${{ secrets.RESLEX_KEY_ALIAS }}
+          RESLEX_KEY_PASSWORD: ${{ secrets.RESLEX_KEY_PASSWORD }}
+
+      - name: Build the release APK
+        env:
+          RESLEX_KEYSTORE_PASSWORD: ${{ secrets.RESLEX_KEYSTORE_PASSWORD }}
+          RESLEX_KEY_ALIAS: ${{ secrets.RESLEX_KEY_ALIAS }}
+          RESLEX_KEY_PASSWORD: ${{ secrets.RESLEX_KEY_PASSWORD }}
+        run: |
+          set +e
+          ./gradlew --no-daemon assembleRelease 2>&1 | tee build.log
+          rc=${PIPESTATUS[0]}
+          grep -E "^e: " build.log | head -60 | while IFS= read -r l; do echo "::error::${l//$'\n'/ }"; done
+          if [ "$rc" != 0 ] && ! grep -qE "^e: " build.log; then
+            # not a Kotlin error (lint, R8, resources): show Gradle's explanation and lint errors
+            msg=$(sed -n '/What went wrong/,/^\* Try/p' build.log | head -40 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')
+            [ -n "$msg" ] && echo "::error title=Gradle::${msg}"
+            grep -E "(Error|error): " build.log | grep -v "^e: " | head -8 | while IFS= read -r l; do echo "::error::${l}"; done
+          fi
+          exit $rc
+
+      - name: Check the APK
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          name="reslex-pim-${version}.apk"
+          [ "${SIGNED}" = 1 ] || name="reslex-pim-${version}-debugkey.apk"
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk "../dist/${name}"
+          echo "APK=dist/${name}" >> "${GITHUB_ENV}"
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          certs=$("$ANDROID_HOME/build-tools/$BT/apksigner" verify --verbose --print-certs "../dist/${name}")
+          echo "${certs}" | grep -E "Verified using|certificate (DN|SHA-256)" || true
+          # newer apksigner versions prefix the line differently ("Signer #1", "Signer (minSdkVersion=…)")
+          sha=$(echo "${certs}" | sed -n 's/^.*certificate SHA-256 digest: *//p' | head -n 1 | tr -d ' :' | tr 'A-F' 'a-f')
+          if [ -z "${sha}" ]; then
+            echo "::error title=Подпись::не удалось прочитать сертификат APK"
+            echo "${certs}"
+            exit 1
+          fi
+          expected=$(echo "${RESLEX_CERT_SHA256}" | tr -d ' ')
+          if [ "${SIGNED}" = 1 ] && [ -z "${RESLEX_KEYSTORE:-}" ] && [ "${sha}" != "${expected}" ]; then
+            echo "::error title=Подпись::сертификат ${sha}, ожидался ${expected}"
+            exit 1
+          fi
+          # the web app must be inside: assets/www/index.html and js/native.js
+          unzip -l "../dist/${name}" | grep -E "assets/www/(index.html|js/native.js|js/app.js)" \
+            || { echo "::error::В APK нет assets/www"; exit 1; }
+          cd ../dist && sha256sum *.apk > SHA256SUMS-pim && cat SHA256SUMS-pim
+          echo "::notice title=APK::${name}, $(du -h "${name}" | cut -f1), сертификат ${sha:0:16}…"
+
+      - uses: actions/upload-artifact@v5
+        continue-on-error: true
+        with:
+          name: reslex-pim
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Attach to the release
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && startsWith(inputs.ref, 'v'))
+        working-directory: dist
+        run: gh release upload "${REF#refs/tags/}" ./* --clobber --repo "${GITHUB_REPOSITORY}"
+
+      - name: Enable KVM
+        if: github.event_name != 'release' && (github.event_name != 'workflow_dispatch' || inputs.smoke)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          pip install pillow
+
+      - name: Smoke test on the emulator
+        if: github.event_name != 'release' && (github.event_name != 'workflow_dispatch' || inputs.smoke)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          working-directory: pim
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-boot-timeout: 1200
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 scripts/smoke_test.py ../${{ env.APK }} ../smoke
+
+      - uses: actions/upload-artifact@v5
+        if: always() && github.event_name != 'release'
+        continue-on-error: true
+        with:
+          name: reslex-pim-screenshots
+          path: smoke/
+          if-no-files-found: ignore
+          retention-days: 7

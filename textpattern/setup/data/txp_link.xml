@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <link>
+        <item>
+            <date>NOW()</date>
+            <category>resources</category>
+            <url>https://docs.textpattern.com/tags/</url>
+            <linkname>Template tag reference (Textpattern)</linkname>
+            <linksort>10</linksort>
+            <description></description>
+            <author></author>
+        </item>
+        <item>
+            <date>NOW()</date>
+            <category>resources</category>
+            <url>https://textile-lang.com/</url>
+            <linkname>Textile markup language</linkname>
+            <linksort>20</linksort>
+            <description></description>
+            <author></author>
+        </item>
+    </link>
+</resources>

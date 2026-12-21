@@ -1,0 +1,35 @@
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Содержание номера">
+  <div class="drawer-head"><b>Содержание</b><button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div class="drawer-kicker"><txp:variable name="rx_issue" /> · полосы</div>
+  <ul class="dw-list">
+    <li><a class="dw-link" data-spy="support" href="<txp:variable name="rx_home" />#support">Передовица<span class="folio">Стр. 1</span></a></li>
+    <li><a class="dw-link" data-spy="session" href="<txp:variable name="rx_home" />#session">Удалённый сеанс<span class="folio">Стр. 2</span></a></li>
+    <li><a class="dw-link" data-spy="ticket" href="<txp:variable name="rx_home" />#ticket">Заявка и журнал<span class="folio">Стр. 3</span></a></li>
+    <li><a class="dw-link" data-spy="studio" href="<txp:variable name="rx_home" />#studio">Мастерская<span class="folio">Стр. 4–10</span></a></li>
+    <li><a class="dw-link" data-spy="contact" href="<txp:variable name="rx_home" />#contact">Связь<span class="folio">Колофон</span></a></li>
+    <li><a class="dw-link" href="<txp:section name="articles" url="1" />">Архив заметок<span class="folio">все номера</span></a></li>
+    <li><a class="dw-link" href="<txp:section name="panorama" url="1" />">Панорамы 360°<span class="folio">архив сфер</span></a></li>
+    <li><a class="dw-link" href="<txp:section name="account" url="1" />">Кабинет читателя<span class="folio"><txp:if_member>вы вошли<txp:else />вход</txp:if_member></span></a></li>
+    <txp:if_member><txp:evaluate test="wiki_url"><li><a class="dw-link" href="<txp:wiki_url />">Wiki читателя<span class="folio">база знаний</span></a></li></txp:evaluate></txp:if_member>
+  </ul>
+  <div class="drawer-kicker">Мастерская · цеха</div>
+  <ul class="dw-sub" id="dwShops">
+    <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="photo"><span><span class="n">III</span> Фотография</span><span class="folio">6 кадров</span></button><txp:else /><a href="<txp:variable name="rx_home" />#photo" data-shop-link="photo"><span><span class="n">III</span> Фотография</span><span class="folio">6 кадров</span></a></txp:if_variable></li>
+    <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="style"><span><span class="n">IV</span> Стилизация</span><span class="folio">4 оттиска</span></button><txp:else /><a href="<txp:variable name="rx_home" />#style" data-shop-link="style"><span><span class="n">IV</span> Стилизация</span><span class="folio">4 оттиска</span></a></txp:if_variable></li>
+    <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="pano"><span><span class="n">V</span> Панорамы 360°</span><span class="folio">4 сферы</span></button><txp:else /><a href="<txp:variable name="rx_home" />#pano" data-shop-link="pano"><span><span class="n">V</span> Панорамы 360°</span><span class="folio">4 сферы</span></a></txp:if_variable></li>
+    <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="scan"><span><span class="n">VI</span> 3D-сканирование</span><span class="folio">4 предмета</span></button><txp:else /><a href="<txp:variable name="rx_home" />#scan" data-shop-link="scan"><span><span class="n">VI</span> 3D-сканирование</span><span class="folio">4 предмета</span></a></txp:if_variable></li>
+    <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="splat"><span><span class="n">VII</span> Gaussian splatting</span><span class="folio">3 модели</span></button><txp:else /><a href="<txp:variable name="rx_home" />#splat" data-shop-link="splat"><span><span class="n">VII</span> Gaussian splatting</span><span class="folio">3 модели</span></a></txp:if_variable></li>
+    <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="laser"><span><span class="n">VIII</span> Лазерная резка</span><span class="folio">4 задания</span></button><txp:else /><a href="<txp:variable name="rx_home" />#laser" data-shop-link="laser"><span><span class="n">VIII</span> Лазерная резка</span><span class="folio">4 задания</span></a></txp:if_variable></li>
+    <li><txp:if_variable name="rx_front" value="1"><button type="button" data-shop="cnc"><span><span class="n">IX</span> Гравировка на ЧПУ</span><span class="folio">4 заготовки</span></button><txp:else /><a href="<txp:variable name="rx_home" />#cnc" data-shop-link="cnc"><span><span class="n">IX</span> Гравировка на ЧПУ</span><span class="folio">4 заготовки</span></a></txp:if_variable></li>
+  </ul>
+  <div class="drawer-kicker">Поиск по газете</div>
+  <txp:output_form form="rx_search_input" />
+  <div class="drawer-kicker">Печать</div>
+  <div class="drawer-bw"><button class="bw-btn" id="bwToggleDrawer" type="button" data-bwbtn aria-pressed="false"><span class="bw-ic" aria-hidden="true">◐</span><span class="bw-label">Ч/Б</span></button></div>
+  <div class="drawer-acts">
+    <a class="btn" href="<txp:variable name="rx_home" />#session">Удалённый сеанс</a>
+    <a class="btn ghost" href="https://t.me/<txp:variable name="rx_telegram" />" target="_blank" rel="noopener">Telegram @<txp:variable name="rx_telegram" /></a>
+  </div>
+  <p class="drawer-note">В режиме ч/б все иллюстрации и галереи печатаются газетным растром — точками, а не серым.</p>
+</aside>

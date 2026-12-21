@@ -1,0 +1,17 @@
+# Exclude files and folders from export repository
+
+.gitattributes export-ignore
+.gitignore export-ignore
+
+/.github export-ignore
+
+/.phpstorm.meta.php export-ignore
+/composer.json export-ignore
+/package.json export-ignore
+/phpcs.xml export-ignore
+/scripts export-ignore
+
+# The Android app is built separately and attached to releases as an APK.
+/mobile export-ignore
+/mobile-member export-ignore
+/pim export-ignore

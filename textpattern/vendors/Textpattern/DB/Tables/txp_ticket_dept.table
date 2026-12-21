@@ -1,0 +1,8 @@
+id            INT              NOT NULL AUTO_INCREMENT,
+name          VARCHAR(255)     NOT NULL DEFAULT '',
+email         VARCHAR(254)     NOT NULL DEFAULT '',
+description   TEXT             NOT NULL,
+is_public     TINYINT          NOT NULL DEFAULT '1',
+ordinal       INT              NOT NULL DEFAULT '0',
+
+PRIMARY KEY (id)

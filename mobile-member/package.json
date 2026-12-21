@@ -1,0 +1,24 @@
+{
+  "name": "reslexcms-member",
+  "version": "0.7.2",
+  "private": true,
+  "description": "Reslex кабинет: the member account of a ReslexCMS site for Android (tickets, chat, knowledge base).",
+  "license": "GPL-2.0-only",
+  "scripts": {
+    "sync": "cap sync android",
+    "lint": "eslint www"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.3.8",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.3.8",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/preferences": "^8.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.3.8"
+  },
+  "overrides": {
+    "tar": "^8.1.9"
+  }
+}

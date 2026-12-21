@@ -1,0 +1,4 @@
+<txp:output_form form="rx_footer" />
+<txp:output_form form="rx_overlays" />
+<!-- floating live chat button (when the chat is switched on in Preferences > Support); guests are asked to log in -->
+<txp:chat_button label="Чат с мастером" />

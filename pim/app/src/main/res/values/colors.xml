@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Фирменный красный Reslex (из логотипа) -->
+    <color name="ic_launcher_background">#C21020</color>
+    <color name="reslex_red">#C21020</color>
+</resources>

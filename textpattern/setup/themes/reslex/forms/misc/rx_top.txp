@@ -1,0 +1,6 @@
+<a class="rx-skip" href="#rx-main">К содержанию</a>
+<txp:output_form form="rx_symbols" />
+<txp:output_form form="rx_masthead" />
+<txp:output_form form="rx_navigation" />
+<txp:output_form form="rx_drawer" />
+<txp:output_form form="rx_ticker" />

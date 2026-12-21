@@ -1,0 +1,8 @@
+<txp:evaluate test="splats">
+<div class="rx-pano-strip rx-splat-strip">
+  <div class="kicker"><span>Сплаты из архива редакции</span><span class="folio"><a href="<txp:section name="splat" url="1" />">все сцены →</a></span></div>
+  <txp:splats limit="4" wraptag="ul" break="li" class="rx-pano-list rx-splat-list">
+    <a href="<txp:page_url context="s, splat" s="splat" splat='<txp:splat_info type="id" />' />"><txp:if_splat poster="1"><txp:splat_poster /><txp:else /><b class="rx-splat-ph" aria-hidden="true">3DGS</b></txp:if_splat><span><txp:splat_info type="title" /></span></a>
+  </txp:splats>
+</div>
+</txp:evaluate>

@@ -1,0 +1,23 @@
+<header class="masthead" id="top">
+  <div class="dateline container boot">
+    <span id="dateline">&#160;</span>
+    <span><txp:variable name="rx_city" /> · <b><txp:variable name="rx_issue" /></b> · цена: бесплатно</span>
+    <span class="dl-right">Экземпляр единственный</span>
+  </div>
+  <div class="mast-main container">
+    <a class="mast-logo boot d1" id="mastLogo" href="<txp:variable name="rx_home" />#top" aria-label="<txp:site_name /> — на первую полосу"><svg viewBox="0 0 200 200"><use href="#logoRu"/></svg></a>
+    <div class="mast-title boot d2">
+      <div class="mast-over">Независимая техническая газета одного инженера</div>
+      <txp:if_variable name="rx_front" value="1"><h1 class="mast-name"><txp:else /><p class="mast-name"></txp:if_variable><span class="flank">●</span><txp:site_name /><span class="flank">●</span><txp:if_variable name="rx_front" value="1"></h1><txp:else /></p></txp:if_variable>
+      <div class="mast-sub"><txp:site_slogan /></div>
+    </div>
+    <txp:if_weather>
+    <div class="mast-weather boot d3" id="mastWeather" data-weather-url="<txp:weather type="url" />" data-weather-state="<txp:weather type="state" />" data-weather-ttl="<txp:weather type="ttl" />" data-weather-code="<txp:weather type="code" />">
+      <div class="w-title"><txp:weather type="title" /></div>
+      <div class="w-main" data-w="main" aria-live="polite"><txp:if_weather data="1"><txp:weather type="main" /><txp:else />…</txp:if_weather></div>
+      <div class="w-note" data-w="line"><txp:weather type="line" /></div>
+      <div class="w-src"><a href="https://open-meteo.com/" rel="noopener nofollow" target="_blank">Open-Meteo</a><span data-w="updated"><txp:if_weather data="1"> · <txp:weather type="updated" /></txp:if_weather></span></div>
+    </div>
+    </txp:if_weather>
+  </div>
+</header>

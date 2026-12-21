@@ -1,0 +1,48 @@
+<section id="ticket" class="sect container">
+  <div class="sect-head rv">
+    <div class="kicker"><span>Отдел II · Письма в службу</span><span class="folio">Стр. 3</span></div>
+    <h2 class="h2">Не горит прямо сейчас? <em>Напишите письмо</em></h2>
+    <p class="sect-sub">Письмо получает номер и попадает в журнал службы. Ответ мастера придёт на почту и в кабинет читателя.</p>
+  </div>
+  <div class="ticket-grid">
+    <div class="card rv" id="tf">
+      <div class="card-head"><span>Почтовый бланк</span><span class="no">форма № 2</span></div>
+      <div class="card-body rx-support">
+        <txp:support_messages />
+        <txp:if_member>
+          <txp:ticket_form />
+          <p class="form-note">Письмо уйдёт в службу поддержки — ответ придёт на <txp:member_info type="email" />.</p>
+        <txp:else />
+          <p class="rx-lead">Бланки выдаются читателям газеты. Войдите или зарегистрируйтесь — это займёт минуту, зато вся переписка с мастером будет в одном месте.</p>
+          <div class="rx-acts">
+            <txp:login_button class="btn" />
+            <txp:register_button class="btn ghost" />
+          </div>
+          <p class="form-note">Срочно и прямо сейчас — лучше <a href="<txp:variable name="rx_home" />#session">карточка сеанса RustDesk</a> или Telegram <a href="https://t.me/<txp:variable name="rx_telegram" />" target="_blank" rel="noopener">@<txp:variable name="rx_telegram" /></a>.</p>
+        </txp:if_member>
+      </div>
+    </div>
+    <div class="card rv" style="--d:.12s">
+      <div class="card-head"><span>Журнал писем</span><span class="no"><txp:if_member>открыто: <txp:member_info type="open_tickets" /> · всего: <txp:member_info type="tickets" /><txp:else />для читателей</txp:if_member></span></div>
+      <div class="card-body rx-support">
+        <txp:if_member>
+          <txp:ticket_list limit="8" class="rx-journal" />
+          <div class="rx-acts">
+            <txp:account_button label="Все письма в кабинете" class="btn ghost" />
+          </div>
+        <txp:else />
+          <ol class="rx-howto">
+            <li><b>Письмо</b><span>Опишите машину, что она делает и что перестала делать. Можно приложить снимок экрана.</span></li>
+            <li><b>Номер</b><span>Письмо получает шестизначный номер — по нему удобно сверяться.</span></li>
+            <li><b>Ответ</b><span>Мастер отвечает в журнале; уведомление приходит на почту.</span></li>
+            <li><b>Чат</b><span>Читателям доступен онлайн-чат с мастером прямо на сайте.</span></li>
+          </ol>
+        </txp:if_member>
+      </div>
+    </div>
+  </div>
+  <div class="faq rv">
+    <div class="kicker"><span>Справка редакции</span><span class="folio"><a href="<txp:section name="faq" url="1" />">все вопросы</a></span></div>
+    <txp:article_custom section="faq" sort="Posted desc" limit="12" form="rx_faq_item" />
+  </div>
+</section>

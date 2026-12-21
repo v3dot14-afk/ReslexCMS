@@ -1,0 +1,16 @@
+id            INT              NOT NULL AUTO_INCREMENT,
+parent_id     INT              NOT NULL DEFAULT '0',
+title         VARCHAR(255)     NOT NULL DEFAULT '',
+slug          VARCHAR(128)     NOT NULL DEFAULT '',
+body          MEDIUMTEXT       NOT NULL,
+body_html     MEDIUMTEXT       NOT NULL,
+ordinal       INT              NOT NULL DEFAULT '0',
+status        TINYINT          NOT NULL DEFAULT '1',
+author        VARCHAR(64)      NOT NULL DEFAULT '',
+created       DATETIME         NOT NULL,
+modified      DATETIME         NOT NULL,
+
+PRIMARY KEY      (id),
+UNIQUE slug_idx  (slug),
+INDEX parent_idx (parent_id, ordinal),
+INDEX status_idx (status)

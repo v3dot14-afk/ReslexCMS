@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <link>
+        <item>
+            <date>NOW()</date>
+            <category>resources</category>
+            <url>https://rustdesk.com/</url>
+            <linkname>RustDesk — официальный сайт</linkname>
+            <linksort>10</linksort>
+            <description>Сборки для Windows, macOS, Linux и Android.</description>
+            <author></author>
+        </item>
+        <item>
+            <date>NOW()</date>
+            <category>resources</category>
+            <url>https://github.com/rustdesk/rustdesk/releases</url>
+            <linkname>RustDesk на GitHub</linkname>
+            <linksort>20</linksort>
+            <description>Официальные релизы.</description>
+            <author></author>
+        </item>
+    </link>
+</resources>

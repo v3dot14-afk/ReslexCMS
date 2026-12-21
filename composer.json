@@ -1,0 +1,23 @@
+{
+  "name": "reslexcms/reslexcms",
+  "description": "ReslexCMS: a content management system written in PHP, based on Textpattern CMS 4.9.3.",
+  "type": "project",
+  "homepage": "https://github.com/v3dot14-afk/ReslexCMS",
+  "keywords": [
+    "reslexcms",
+    "cms",
+    "content management"
+  ],
+  "support": {
+    "source": "https://github.com/v3dot14-afk/ReslexCMS",
+    "issues": "https://github.com/v3dot14-afk/ReslexCMS/issues"
+  },
+  "config": {
+    "vendor-dir": "textpattern/vendors"
+  },
+  "require": {
+    "php": ">=5.6.0",
+    "phpmailer/phpmailer": "~7"
+  },
+  "license": "GPL-2.0-only"
+}

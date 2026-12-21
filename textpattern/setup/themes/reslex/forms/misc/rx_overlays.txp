@@ -1,0 +1,25 @@
+<div class="dock">
+  <a class="btn" href="<txp:variable name="rx_home" />#session">Сеанс RustDesk</a>
+  <a class="btn ghost" href="https://t.me/<txp:variable name="rx_telegram" />" target="_blank" rel="noopener">Telegram</a>
+  <button class="dock-up" id="toTopDock" type="button" aria-label="Наверх"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></button>
+</div>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Просмотр кадра">
+  <div class="lb-in">
+    <div class="lb-head"><span><b id="lbTitle">Кадр</b> <span class="no" id="lbNo"></span></span><button class="lb-close" id="lbClose" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+    <div class="lb-stage"><canvas id="lbCanvas"></canvas></div>
+    <div class="lb-nav"><button class="btn-s" id="lbPrev" type="button">← Предыдущий</button><button class="btn-s" id="lbNext" type="button">Следующий →</button></div>
+    <div class="lb-cap"><b id="lbMeta"></b><span id="lbText"></span></div>
+    <div class="lb-rail">
+      <label class="ctl"><span class="ctl-l">Стиль</span><select class="sel" id="lbStyle"><option value="photo">Фотография</option><option value="water">Акварель</option><option value="oil">Масло</option><option value="pencil">Карандаш</option><option value="engrave">Гравюра</option></select></label>
+      <label class="ctl"><span class="ctl-l">Мазок / штрих<output>1.00</output></span><input type="range" id="lbStroke" min="0.5" max="2.2" step="0.05" value="1"></label>
+      <label class="ctl"><span class="ctl-l">Плотность<output>1.00</output></span><input type="range" id="lbDensity" min="0.4" max="1.8" step="0.05" value="1"></label>
+      <label class="ctl"><span class="ctl-l">Растекание<output>0.55</output></span><input type="range" id="lbWet" min="0" max="1" step="0.05" value="0.55"></label>
+      <label class="ctl"><span class="ctl-l">Зерно<output>45%</output></span><input type="range" id="lbGrain" min="0" max="1" step="0.05" value="0.45"></label>
+      <label class="ctl"><span class="ctl-l">Палитра</span><select class="sel" id="lbPal"><option value="silver">Серебро</option><option value="ruby">Рубин</option><option value="sepia">Сепия</option><option value="ultra">Ультрамарин</option></select></label>
+      <div class="rail-btns"><button class="btn-s" id="lbSeed" type="button">✦ Другой seed</button><button class="btn-s" id="lbExport" type="button">Скачать PNG</button><button class="btn-s" id="lbToStudio" type="button">В цех стилизации</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>

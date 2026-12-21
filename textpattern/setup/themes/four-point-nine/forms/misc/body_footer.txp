@@ -1,0 +1,6 @@
+<footer class="site-footer">
+    <p><small><txp:text item="published_with" /> ReslexCMS</small></p>
+</footer>
+
+<!-- floating live chat button (shown when the chat is switched on in Preferences > Support) -->
+<txp:chat_button />

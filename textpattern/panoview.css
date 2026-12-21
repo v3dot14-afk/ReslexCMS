@@ -1,0 +1,150 @@
+/*
+ * ReslexCMS — 360° panorama viewer (Panolens.js), admin side and public site.
+ * https://github.com/v3dot14-afk/ReslexCMS
+ */
+
+.panorama {
+    position: relative;
+    width: 100%;
+    height: 480px;
+    overflow: hidden;
+    background: #111;
+    color: #fff;
+}
+
+.panorama-viewer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+.panorama-poster,
+.panorama-poster img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.panorama-poster img {
+    object-fit: cover;
+}
+
+.panorama-poster[hidden],
+.panorama-start[hidden] {
+    display: none;
+}
+
+/* Not started (start="click") or released: the whole poster starts it. */
+.panorama-idle {
+    cursor: pointer;
+}
+
+.panorama-start {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-width: 5em;
+    padding: 0.75em 1.25em;
+    transform: translate(-50%, -50%);
+    border: 2px solid #fff;
+    border-radius: 2em;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.panorama-start:hover,
+.panorama-start:focus {
+    background: rgba(0, 0, 0, 0.8);
+}
+
+.panorama-loading::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2.5em;
+    height: 2.5em;
+    margin: -1.25em 0 0 -1.25em;
+    border: 0.25em solid rgba(255, 255, 255, 0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: panorama-spin 1s linear infinite;
+    pointer-events: none;
+}
+
+.panorama-error::after {
+    content: "\26A0";
+    position: absolute;
+    top: 0.5em;
+    right: 0.75em;
+    font-size: 1.5em;
+}
+
+/*
+ * Settings menu of the control bar (gear button). Panolens paints it light
+ * (#fafafa) without a text colour, so it inherited the white of .panorama:
+ * white text on white. Panolens sets the background inline on hover.
+ */
+.panorama .panorama-menu {
+    color: #1a1a1a;
+    font-family: inherit !important;
+    text-align: start;
+    line-height: 1.4;
+}
+
+.panorama .panorama-menu a,
+.panorama .panorama-menu a:hover,
+.panorama .panorama-menu a:focus {
+    color: #1a1a1a;
+    text-decoration: none;
+}
+
+.panorama .panorama-menu a:focus-visible {
+    outline: 2px solid #0057b8;
+    outline-offset: -2px;
+}
+
+@keyframes panorama-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .panorama-loading::after {
+        animation: none;
+    }
+}
+
+/* Admin side. */
+
+.txp-panorama-region .panorama {
+    height: 420px;
+    margin-bottom: 0.5em;
+}
+
+.txp-panorama-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    align-items: center;
+}
+
+.txp-panorama-output {
+    display: block;
+    min-height: 1.5em;
+    margin: 0.5em 0;
+    font-family: monospace;
+    word-break: break-all;
+    user-select: all;
+}
+
+.txp-list-col-thumbnail .panorama-thumb {
+    max-width: 160px;
+    height: auto;
+}

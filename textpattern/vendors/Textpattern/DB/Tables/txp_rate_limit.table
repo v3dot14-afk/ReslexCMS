@@ -1,0 +1,6 @@
+rkey          CHAR(64)         NOT NULL DEFAULT '',
+hits          INT              NOT NULL DEFAULT '0',
+reset_at      DATETIME         NOT NULL,
+
+PRIMARY KEY     (rkey),
+INDEX reset_idx (reset_at)

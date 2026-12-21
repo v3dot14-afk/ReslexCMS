@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Виджет «Карта мыслей»: живое изображение карты, листание стрелками -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/m_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- фон отдельным слоем: прозрачность задаётся через setImageAlpha (настройка «Прозрачность фона») -->
+    <ImageView
+        android:id="@+id/m_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg_light" />
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/reslex_logo"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/m_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Карта мыслей"
+            android:textColor="#FFC21020"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/m_prev"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/widget_btn_light"
+            android:padding="7dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_w_prev"
+            android:contentDescription="@null" />
+        <ImageButton
+            android:id="@+id/m_next"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/widget_btn_light"
+            android:padding="7dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_w_next"
+            android:contentDescription="@null" />
+        <ImageButton
+            android:id="@+id/m_add"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/widget_btn_light"
+            android:padding="7dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_w_add"
+            android:contentDescription="@null" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_weight="1">
+
+        <ImageView
+            android:id="@+id/m_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter"
+            android:contentDescription="Карта мыслей" />
+
+        <TextView
+            android:id="@+id/m_empty"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:padding="8dp"
+            android:text="Загрузка…"
+            android:textColor="#FF6B6770"
+            android:textSize="13sp" />
+    </FrameLayout>
+</LinearLayout>
+</FrameLayout>

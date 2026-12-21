@@ -1,0 +1,799 @@
+/*
+ * ReslexCMS — based on Textpattern CMS 4.9.3
+ * https://github.com/v3dot14-afk/ReslexCMS
+ *
+ * Copyright (C) 2026 ReslexCMS contributors
+ *
+ * This file is part of ReslexCMS.
+ *
+ * ReslexCMS is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, version 2.
+ *
+ * ReslexCMS is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with ReslexCMS. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/* Members, tickets and live chat of the public site (support.js). */
+
+.support-hp {
+    position: absolute !important;
+    left: -10000px !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.support-account {
+    display: grid;
+    grid-template-columns: minmax(10rem, 14rem) 1fr;
+    gap: 1.5rem;
+    margin: 1rem 0 2rem;
+}
+
+@media (max-width: 40em) {
+    .support-account {
+        grid-template-columns: 1fr;
+    }
+}
+
+.support-account-nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.support-account-nav li {
+    margin: 0 0 .25rem;
+}
+
+.support-account-nav a {
+    display: block;
+    padding: .45rem .75rem;
+    border-radius: .4rem;
+    text-decoration: none;
+}
+
+.support-account-nav .active a,
+.support-account-nav a:hover,
+.support-account-nav a:focus {
+    background: rgba(0, 102, 204, .1);
+}
+
+.support-form {
+    max-width: 36rem;
+    margin: 0 0 1.5rem;
+}
+
+.support-form-inline {
+    display: inline-block;
+    margin: 0 .5rem 0 0;
+}
+
+.support-field {
+    margin: 0 0 .9rem;
+}
+
+.support-field label {
+    display: block;
+    margin: 0 0 .25rem;
+    font-weight: 600;
+}
+
+.support-field-checkbox label {
+    display: inline;
+    font-weight: normal;
+}
+
+.support-field input[type="text"],
+.support-field input[type="email"],
+.support-field input[type="password"],
+.support-field input[type="tel"],
+.support-field select,
+.support-field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: .5rem .6rem;
+    border: 1px solid #b3b3b3;
+    border-radius: .35rem;
+    font: inherit;
+}
+
+.support-field.has-error input,
+.support-field.has-error textarea,
+.support-field.has-error select {
+    border-color: #c00;
+}
+
+.support-error {
+    display: block;
+    margin: .25rem 0 0;
+    color: #c00;
+    font-size: .9em;
+}
+
+.support-hint,
+.support-links,
+.support-empty {
+    color: #555;
+    font-size: .95em;
+}
+
+.support-button,
+a.support-button {
+    display: inline-block;
+    padding: .5rem 1rem;
+    border: 1px solid #0066cc;
+    border-radius: .35rem;
+    background: #0066cc;
+    color: #fff;
+    font: inherit;
+    line-height: 1.3;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.support-button:hover,
+.support-button:focus {
+    background: #0052a3;
+    color: #fff;
+}
+
+.support-button-secondary,
+a.support-button-secondary {
+    background: transparent;
+    color: #0066cc;
+}
+
+.support-button-danger {
+    border-color: #b00;
+    background: #b00;
+}
+
+.support-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.support-bar form {
+    margin: 0;
+}
+
+.support-logout {
+    display: inline;
+    margin: 0;
+}
+
+.support-account-nav .support-logout .support-button {
+    width: 100%;
+    margin-top: .5rem;
+}
+
+.support-messages {
+    margin: 0 0 1rem;
+}
+
+.support-message {
+    padding: .6rem .9rem;
+    border-left: 4px solid #0066cc;
+    background: #eef5fc;
+}
+
+.support-message-success {
+    border-color: #2e7d32;
+    background: #edf7ee;
+}
+
+.support-message-error {
+    border-color: #c00;
+    background: #fdeeee;
+}
+
+.support-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    list-style: none;
+    padding: 0;
+}
+
+.support-stats li {
+    min-width: 9rem;
+    padding: .75rem 1rem;
+    border: 1px solid #ddd;
+    border-radius: .5rem;
+}
+
+.support-stats strong {
+    display: block;
+    font-size: 1.4em;
+}
+
+.support-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.support-table th,
+.support-table td {
+    padding: .45rem .5rem;
+    border-bottom: 1px solid #e3e3e3;
+    text-align: left;
+    vertical-align: top;
+}
+
+/* Privacy policy (<txp:privacy_policy />) */
+
+.privacy-cookies {
+    overflow-x: auto;
+    margin: 0 0 1em;
+}
+
+.privacy-policy code {
+    word-break: break-word;
+}
+
+.support-status,
+.support-badge {
+    display: inline-block;
+    padding: .1rem .5rem;
+    border-radius: 1rem;
+    background: #e8e8e8;
+    font-size: .85em;
+    white-space: nowrap;
+}
+
+.support-status-1 { background: #fff3cd; }
+.support-status-2 { background: #d4edda; }
+.support-status-3 { background: #e2e3f3; }
+.support-status-4 { background: #e8e8e8; }
+
+.support-badge {
+    background: #0066cc;
+    color: #fff;
+}
+
+.support-ticket-meta {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: .2rem 1rem;
+    margin: 0 0 1rem;
+}
+
+.support-ticket-meta dt {
+    font-weight: 600;
+}
+
+.support-ticket-meta dd {
+    margin: 0;
+}
+
+.support-thread {
+    list-style: none;
+    margin: 0 0 1.5rem;
+    padding: 0;
+}
+
+.support-msg {
+    margin: 0 0 .9rem;
+    padding: .75rem 1rem;
+    border: 1px solid #e0e0e0;
+    border-radius: .5rem;
+}
+
+.support-msg-staff {
+    border-color: #b8d4f0;
+    background: #f3f8fd;
+}
+
+.support-msg-system {
+    border-style: dashed;
+    color: #666;
+    font-size: .9em;
+}
+
+.support-msg-head {
+    margin: 0 0 .4rem;
+    font-size: .9em;
+}
+
+.support-msg-head time {
+    color: #777;
+}
+
+.support-msg-body {
+    overflow-wrap: anywhere;
+}
+
+/* Attachments */
+
+.support-field-attachments input[type="file"] {
+    display: block;
+    max-width: 100%;
+    margin: 0 0 .25rem;
+}
+
+.support-field-attachments .support-hint {
+    display: block;
+}
+
+.support-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin: .6rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.support-file {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    max-width: 100%;
+    padding: .35rem .5rem;
+    border: 1px solid #e0e0e0;
+    border-radius: .4rem;
+    background: #fff;
+    font-size: .9em;
+}
+
+.support-file-image {
+    flex-direction: column;
+    align-items: flex-start;
+    width: 11rem;
+}
+
+.support-file-preview {
+    display: block;
+    line-height: 0;
+}
+
+.support-file-preview img {
+    display: block;
+    width: 10rem;
+    max-width: 100%;
+    height: 7.5rem;
+    object-fit: cover;
+    border-radius: .25rem;
+    background: #f2f2f2;
+}
+
+.support-file-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.support-file-ext {
+    flex: none;
+    padding: .2rem .35rem;
+    border-radius: .25rem;
+    background: #555;
+    color: #fff;
+    font-size: .75em;
+    font-weight: bold;
+}
+
+.support-file-pdf .support-file-ext { background: #c0392b; }
+.support-file-doc .support-file-ext,
+.support-file-docx .support-file-ext,
+.support-file-odt .support-file-ext,
+.support-file-rtf .support-file-ext { background: #2b5797; }
+.support-file-xls .support-file-ext,
+.support-file-xlsx .support-file-ext,
+.support-file-ods .support-file-ext,
+.support-file-csv .support-file-ext { background: #1e7145; }
+.support-file-ppt .support-file-ext,
+.support-file-pptx .support-file-ext,
+.support-file-odp .support-file-ext { background: #d24726; }
+
+.support-file-size {
+    color: #777;
+    white-space: nowrap;
+}
+
+/* Chat */
+
+.support-chat-floating {
+    position: fixed;
+    z-index: 9990;
+    bottom: 1rem;
+    right: 1rem;
+}
+
+.support-chat-left {
+    right: auto;
+    left: 1rem;
+}
+
+.support-chat-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .7rem 1.1rem;
+    border-radius: 2rem;
+    background: #0066cc;
+    box-shadow: 0 .3rem 1rem rgba(0, 0, 0, .25);
+    color: #fff;
+    text-decoration: none;
+}
+
+.support-chat-toggle:hover,
+.support-chat-toggle:focus {
+    background: #0052a3;
+    color: #fff;
+}
+
+.support-chat-icon::before {
+    content: "\1F4AC";
+}
+
+.support-chat-unread {
+    min-width: 1.3rem;
+    padding: 0 .35rem;
+    border-radius: 1rem;
+    background: #d32f2f;
+    font-size: .8em;
+    text-align: center;
+}
+
+.support-chat-floating .support-chat-panel {
+    position: absolute;
+    bottom: 3.6rem;
+    right: 0;
+    width: min(22rem, calc(100vw - 2rem));
+    max-height: min(34rem, calc(100vh - 6rem));
+}
+
+.support-chat-left .support-chat-panel {
+    right: auto;
+    left: 0;
+}
+
+.support-chat-panel {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #ccc;
+    border-radius: .6rem;
+    background: #fff;
+    box-shadow: 0 .4rem 1.5rem rgba(0, 0, 0, .2);
+    color: #222;
+    overflow: hidden;
+}
+
+.support-chat-panel[hidden] {
+    display: none;
+}
+
+.support-chat-inline .support-chat-panel {
+    max-width: 40rem;
+    box-shadow: none;
+}
+
+.support-chat-inline .support-chat-log {
+    max-height: 26rem;
+}
+
+.support-chat-head {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .6rem .9rem;
+    background: #0066cc;
+    color: #fff;
+}
+
+.support-chat-status {
+    flex: 1;
+    font-size: .85em;
+    opacity: .9;
+}
+
+.support-chat-status::before {
+    content: "";
+    display: inline-block;
+    width: .55rem;
+    height: .55rem;
+    margin-right: .3rem;
+    border-radius: 50%;
+    background: #bbb;
+}
+
+.support-chat-is-online .support-chat-status::before {
+    background: #4caf50;
+}
+
+.support-chat-x {
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.support-chat-log {
+    flex: 1;
+    min-height: 4rem;
+    margin: 0;
+    padding: .75rem;
+    list-style: none;
+    overflow-y: auto;
+}
+
+.support-chat-msg {
+    max-width: 85%;
+    margin: 0 0 .6rem;
+    padding: .45rem .7rem;
+    border-radius: .6rem;
+    background: #f0f0f0;
+    font-size: .95em;
+}
+
+.support-chat-msg-visitor {
+    margin-left: auto;
+    background: #dcebfb;
+}
+
+.support-chat-msg-system {
+    max-width: none;
+    background: transparent;
+    color: #666;
+    font-size: .85em;
+    text-align: center;
+}
+
+.support-chat-author {
+    font-weight: 600;
+    font-size: .85em;
+}
+
+.support-chat-msg time {
+    color: #777;
+    font-size: .8em;
+}
+
+.support-chat-text {
+    overflow-wrap: anywhere;
+}
+
+.support-chat-foot {
+    padding: .75rem;
+    border-top: 1px solid #e3e3e3;
+}
+
+.support-chat-foot .support-field {
+    margin-bottom: .5rem;
+}
+
+.support-chat-foot .support-actions {
+    display: flex;
+    gap: .5rem;
+    margin: 0;
+}
+
+.support-chat-note {
+    margin: 0 0 .5rem;
+    font-size: .9em;
+}
+
+.support-chat-error {
+    margin: 0;
+    padding: .4rem .75rem;
+    background: #fdeeee;
+    color: #b00;
+    font-size: .9em;
+}
+
+@media (prefers-color-scheme: dark) {
+    .support-chat-panel {
+        border-color: #444;
+        background: #1e1e1e;
+        color: #eee;
+    }
+
+    .support-chat-msg {
+        background: #2c2c2c;
+    }
+
+    .support-chat-msg-visitor {
+        background: #17375a;
+    }
+}
+
+/* Wiki in the personal account. */
+
+.support-wiki-search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+    margin: 0 0 1.25rem;
+}
+
+.support-wiki-search-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.support-wiki-search input[type=search] {
+    flex: 1 1 14rem;
+    min-width: 0;
+    padding: .5rem .7rem;
+    border: 1px solid #c8c8c8;
+    border-radius: .3rem;
+    font: inherit;
+}
+
+.support-wiki-tree,
+.support-wiki-tree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.support-wiki-tree ul {
+    margin: .25rem 0 .25rem 1.1rem;
+    padding-left: .8rem;
+    border-left: 1px solid #ddd;
+}
+
+.support-wiki-tree li {
+    margin: .3rem 0;
+}
+
+.support-wiki-tree > li > a {
+    font-weight: 600;
+}
+
+.support-wiki-tree [aria-current] {
+    font-weight: 600;
+}
+
+.support-wiki-crumbs {
+    margin: 0 0 .75rem;
+    font-size: .9em;
+    color: #666;
+}
+
+.support-wiki-meta {
+    margin: -.4rem 0 1rem;
+    font-size: .85em;
+    color: #666;
+}
+
+.support-wiki-toc {
+    margin: 0 0 1.25rem;
+    padding: .75rem 1rem;
+    border-left: 3px solid #0066cc;
+    background: rgba(0, 102, 204, .05);
+}
+
+.support-wiki-toc p {
+    margin: 0 0 .35rem;
+    font-weight: 600;
+}
+
+.support-wiki-toc ol {
+    margin: 0;
+    padding-left: 1.2rem;
+}
+
+.support-wiki-toc ul {
+    margin: .15rem 0;
+    padding-left: 1.1rem;
+    list-style-type: circle;
+}
+
+.support-wiki-content h1 {
+    font-size: 1.4em;
+}
+
+.support-wiki-children .support-wiki-tree {
+    border-top: 0;
+}
+
+.support-wiki-content {
+    line-height: 1.6;
+    overflow-wrap: break-word;
+}
+
+.support-wiki-content img,
+.support-wiki-content video,
+.support-wiki-content iframe {
+    max-width: 100%;
+    height: auto;
+}
+
+.support-wiki-content pre {
+    overflow-x: auto;
+    padding: .75rem 1rem;
+    background: #f5f5f5;
+    border-radius: .3rem;
+}
+
+.support-wiki-content table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+.support-wiki-content th,
+.support-wiki-content td {
+    padding: .35rem .6rem;
+    border: 1px solid #ddd;
+    text-align: left;
+}
+
+.support-wiki-content blockquote {
+    margin: 1rem 0;
+    padding: .25rem 1rem;
+    border-left: 3px solid #ccc;
+    color: #555;
+}
+
+.support-wiki-content .wiki-missing {
+    color: #b00;
+    text-decoration: underline dotted;
+    cursor: help;
+}
+
+.support-wiki-children {
+    margin: 1.5rem 0 0;
+    padding: 1rem 0 0;
+    border-top: 1px solid #e3e3e3;
+}
+
+.support-wiki-pager {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 1.5rem 0;
+}
+
+.support-wiki-pager a {
+    max-width: 48%;
+}
+
+.support-wiki-pager a span {
+    display: block;
+    font-size: .8em;
+    color: #666;
+}
+
+.support-wiki-next {
+    margin-left: auto;
+    text-align: right;
+}
+
+.support-wiki-results {
+    margin: 0;
+    padding-left: 1.2rem;
+}
+
+.support-wiki-results li {
+    margin: 0 0 1rem;
+}
+
+.support-wiki-results p {
+    margin: .2rem 0 0;
+    font-size: .9em;
+    color: #555;
+}
+
+.support-wiki-results mark {
+    padding: 0 .1em;
+    background: #fff3a8;
+    color: inherit;
+}

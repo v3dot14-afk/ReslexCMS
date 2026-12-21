@@ -1,0 +1,6 @@
+<li class="rx-item rv">
+  <div class="rx-item-meta"><span><txp:section title /><txp:if_article_category> · <txp:category1 title /></txp:if_article_category></span><time datetime="<txp:posted format="iso8601" />"><txp:posted /></time></div>
+  <h2 class="rx-item-title"><a href="<txp:permlink />"><txp:title escape="tidy,textile" /></a></h2>
+  <txp:if_excerpt><div class="rx-item-ex"><txp:excerpt /></div></txp:if_excerpt>
+  <a class="rx-more" href="<txp:permlink />">Читать дальше →</a>
+</li>

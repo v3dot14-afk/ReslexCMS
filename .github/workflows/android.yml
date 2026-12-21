@@ -1,0 +1,149 @@
+# Builds the Capacitor Android app and attaches the APK to the release:
+#   mobile-member/ Reslex кабинет, for members  reslex-member-<version>.apk
+#
+# The editor app (mobile/www) is part of Reslex PIM now, section «Сайты»:
+# see pim.yml.
+#
+# Runs when a release is published, by hand for a tag or branch, and on
+# pushes and pull requests that change an app (then the APKs are kept only
+# as workflow artifacts).
+#
+# Signing: the shared Reslex release key pim/keystore/reslex-release.p12
+# (alias «reslex»), unlocked by the repository secret RESLEX_KEYSTORE_PASSWORD.
+# Another key: RESLEX_KEYSTORE_BASE64 (a base64 encoded keystore),
+# RESLEX_KEY_ALIAS and, optionally, RESLEX_KEY_PASSWORD. Without the password
+# the debug APK (signed with a throwaway debug key) is shipped instead; it
+# installs fine, but updates need the same key.
+
+name: Android app
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Tag or branch, for example v0.3.0'
+        required: true
+  push:
+    branches-ignore: [main]
+    paths: ['mobile-member/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['mobile-member/**', '.github/workflows/android.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    name: apk (${{ matrix.dir }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: mobile-member
+            apk: reslex-member
+            sums: SHA256SUMS-member
+    env:
+      REF: ${{ github.event.release.tag_name || inputs.ref || github.ref }}
+      GH_TOKEN: ${{ github.token }}
+      APP_DIR: ${{ matrix.dir }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ env.REF }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.dir }}/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Check the version
+        if: startsWith(env.REF, 'v') || startsWith(env.REF, 'refs/tags/v')
+        run: |
+          tag="${REF#refs/tags/}"
+          version="${tag#v}"
+          node -e "process.exit(require('./package.json').version === '${version}' ? 0 : 1)" \
+            || { echo "${APP_DIR}/package.json does not say ${version}"; exit 1; }
+          grep -q "versionName \"${version}\"" android/app/build.gradle \
+            || { echo "android/app/build.gradle does not say ${version}"; exit 1; }
+          grep -q "var VERSION = '${version}';" www/js/app.js \
+            || { echo "www/js/app.js does not say ${version}"; exit 1; }
+
+      - name: Install
+        run: npm ci
+
+      - name: Copy the web app into the Android project
+        run: npx cap sync android
+
+      - name: Prepare signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RESLEX_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RESLEX_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "${KEYSTORE_BASE64}" ] && [ -n "${KEYSTORE_PASSWORD}" ]; then
+            echo "${KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/reslex.keystore"
+            echo "RESLEX_KEYSTORE=${RUNNER_TEMP}/reslex.keystore" >> "${GITHUB_ENV}"
+            echo "BUILD=release" >> "${GITHUB_ENV}"
+          elif [ -n "${KEYSTORE_PASSWORD}" ]; then
+            # the shared Reslex key from the repository
+            echo "RESLEX_KEYSTORE=${GITHUB_WORKSPACE}/pim/keystore/reslex-release.p12" >> "${GITHUB_ENV}"
+            echo "BUILD=release" >> "${GITHUB_ENV}"
+          else
+            echo "No signing key in the secrets: building the debug APK."
+            echo "BUILD=debug" >> "${GITHUB_ENV}"
+          fi
+
+      - name: Build
+        working-directory: ${{ matrix.dir }}/android
+        env:
+          RESLEX_KEYSTORE_PASSWORD: ${{ secrets.RESLEX_KEYSTORE_PASSWORD }}
+          RESLEX_KEY_ALIAS: ${{ secrets.RESLEX_KEY_ALIAS || 'reslex' }}
+          RESLEX_KEY_PASSWORD: ${{ secrets.RESLEX_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ "${BUILD}" = release ]; then
+            ./gradlew --no-daemon assembleRelease
+          else
+            ./gradlew --no-daemon assembleDebug
+          fi
+
+      - name: Collect the APK
+        run: |
+          version=$(node -p "require('./package.json').version")
+          mkdir -p ../dist
+          src=$(ls android/app/build/outputs/apk/${BUILD}/*.apk | head -n 1)
+          name="${{ matrix.apk }}-${version}.apk"
+          [ "${BUILD}" = debug ] && name="${{ matrix.apk }}-${version}-debug.apk"
+          cp "${src}" "../dist/${name}"
+          cd ../dist
+          sha256sum *.apk > ${{ matrix.sums }}
+          cat ${{ matrix.sums }}
+          ls -l
+
+      # The artifact is a convenience for branch builds: a full artifact
+      # storage quota must not fail the release.
+      - uses: actions/upload-artifact@v5
+        continue-on-error: true
+        with:
+          name: ${{ matrix.apk }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Attach to the release
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && startsWith(inputs.ref, 'v'))
+        working-directory: dist
+        run: gh release upload "${REF#refs/tags/}" ./* --clobber --repo "${GITHUB_REPOSITORY}"

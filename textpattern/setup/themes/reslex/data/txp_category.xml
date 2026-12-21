@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <category>
+        <item>
+            <name>remote-help</name>
+            <type>article</type>
+            <parent>root</parent>
+            <title>Удалённая помощь</title>
+            <description></description>
+        </item>
+        <item>
+            <name>workshop</name>
+            <type>article</type>
+            <parent>root</parent>
+            <title>Мастерская</title>
+            <description></description>
+        </item>
+        <item>
+            <name>notes</name>
+            <type>article</type>
+            <parent>root</parent>
+            <title>Из редакции</title>
+            <description></description>
+        </item>
+        <item>
+            <name>resources</name>
+            <type>link</type>
+            <parent>root</parent>
+            <title>Полезные ссылки</title>
+            <description></description>
+        </item>
+    </category>
+</resources>

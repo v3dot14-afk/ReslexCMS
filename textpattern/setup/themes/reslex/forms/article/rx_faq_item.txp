@@ -1,0 +1,1 @@
+<div class="faq-item"><button class="faq-q" type="button" aria-expanded="false"><txp:title /><span class="pm">+</span></button><div class="faq-a"><txp:body /></div></div>

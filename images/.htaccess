@@ -1,0 +1,23 @@
+# BEGIN ReslexCMS
+
+# Block access to directories without a default document.
+
+# <IfModule mod_autoindex.c>
+#     Options -Indexes
+# </IfModule>
+
+# ReslexCMS: SVG images (only trusted roles may upload them) are shown in
+# a CSP sandbox when opened directly, so a script inside cannot run.
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    <FilesMatch "\.(?i:svgz?)$">
+        Header always set Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:"
+    </FilesMatch>
+</IfModule>
+
+# For .htaccess configuration settings and explanations, please refer to:
+# https://github.com/h5bp/server-configs-apache/blob/main/dist/.htaccess
+# https://httpd.apache.org/docs/
+
+# END ReslexCMS

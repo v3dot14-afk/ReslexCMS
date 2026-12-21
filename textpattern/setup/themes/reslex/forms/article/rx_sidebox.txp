@@ -1,0 +1,4 @@
+<div class="side-box rv" style="--d:.2s">
+  <div class="side-title"><txp:title /></div>
+  <txp:body />
+</div>

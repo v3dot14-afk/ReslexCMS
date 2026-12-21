@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<articles>
+<article>
+    <title>Сколько стоит помощь?</title>
+    <section>faq</section>
+    <category>remote-help</category>
+    <annotate>0</annotate>
+    <body format="none"><![CDATA[<p>По договорённости: опишите задачу в Telegram — оценю честно и до начала работы.</p>]]></body>
+    <excerpt format="textile"><![CDATA[]]></excerpt>
+</article>
+<article>
+    <title>Безопасно ли пускать мастера?</title>
+    <section>faq</section>
+    <category>remote-help</category>
+    <annotate>0</annotate>
+    <body format="none"><![CDATA[<p>Сеанс идёт при вас, соединение шифруется end-to-end, релей мой собственный. Пароль одноразовый.</p>]]></body>
+    <excerpt format="textile"><![CDATA[]]></excerpt>
+</article>
+<article>
+    <title>Мастерская — это услуги?</title>
+    <section>faq</section>
+    <category>remote-help</category>
+    <annotate>0</annotate>
+    <body format="none"><![CDATA[<p>Нет. Все семь цехов Мастерской — фотография, стилизация, панорамы, 3D-сканы, сплаттинг, лазер и ЧПУ — увлечения автора. Обсудить идею можно всегда.</p>]]></body>
+    <excerpt format="textile"><![CDATA[]]></excerpt>
+</article>
+<article>
+    <title>Что делает переключатель «Ч/Б»?</title>
+    <section>faq</section>
+    <category>remote-help</category>
+    <annotate>0</annotate>
+    <body format="none"><![CDATA[<p>Переводит газету в чёрно-белую печать: все иллюстрации и галереи пересобираются газетным растром — точками разного размера. Экспорт PNG тоже отдаёт растр.</p>]]></body>
+    <excerpt format="textile"><![CDATA[]]></excerpt>
+</article>
+<article>
+    <title>Как написать в службу поддержки?</title>
+    <section>faq</section>
+    <category>remote-help</category>
+    <annotate>0</annotate>
+    <body format="none"><![CDATA[<p>Зарегистрируйтесь или войдите в <a href="siteurl/account/">кабинет читателя</a> и заполните почтовый бланк на первой полосе. Письмо получит номер, ответ мастера придёт на почту и в кабинет.</p>]]></body>
+    <excerpt format="textile"><![CDATA[]]></excerpt>
+</article>
+<article>
+    <title>Есть ли чат с мастером?</title>
+    <section>faq</section>
+    <category>remote-help</category>
+    <annotate>0</annotate>
+    <body format="none"><![CDATA[<p>Да, для зарегистрированных читателей: кнопка «Чат с мастером» появляется в углу страницы после входа. Если мастер не в сети, сообщение дождётся ответа.</p>]]></body>
+    <excerpt format="textile"><![CDATA[]]></excerpt>
+</article>
+</articles>
+</resources>

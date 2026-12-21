@@ -1,0 +1,54 @@
+# BEGIN ReslexCMS
+
+# Block access to directories without a default document.
+
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
+
+# Inhibit direct file downloads (display 403 Forbidden error) if desired.
+
+# RedirectMatch 403 .*
+
+# ReslexCMS: never execute uploaded scripts. Files are normally served through
+# the /file_download/ URL (handled by index.php), so direct access to scripts
+# is denied and the PHP handler is switched off where possible.
+
+<FilesMatch "\.(?i:php\d*|phtml|phar|pht|phps|cgi|pl|py|sh|asp|aspx|jsp|shtml)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+
+Options -ExecCGI
+RemoveHandler .php .phtml .php5 .php7 .php8 .phar .cgi .pl .py
+
+# ReslexCMS: active content uploaded by authors (HTML, SVG, XML, scripts)
+# must not run on the origin of the site, where it could act with the
+# session of a logged-in editor: it is sent in a CSP sandbox and as a
+# download. Needs mod_headers.
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    <FilesMatch "\.(?i:html?|xhtml?|xht|shtml|svgz?|xml|xsl|xslt|js|mjs|swf)$">
+        Header always set Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:"
+        Header always set Content-Disposition "attachment"
+    </FilesMatch>
+</IfModule>
+
+# For .htaccess configuration settings and explanations, please refer to:
+# https://github.com/h5bp/server-configs-apache/blob/main/dist/.htaccess
+# https://httpd.apache.org/docs/
+
+# END ReslexCMS

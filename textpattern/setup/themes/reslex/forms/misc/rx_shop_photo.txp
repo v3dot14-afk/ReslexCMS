@@ -1,0 +1,15 @@
+<div class="shop-panel" id="shop-photo" data-shop="photo" role="tabpanel" aria-labelledby="tab-photo">
+      <txp:article_custom section="studio" url_title="photo" limit="1" form="rx_shop_head" />
+      
+      <div class="hobby-grid">
+        <article class="hobby-article">
+<txp:article_custom section="studio" url_title="photo" limit="1"><txp:body /></txp:article_custom>
+        </article>
+        <div>
+          <div class="stage">
+            <div class="stage-head"><span><span class="dot">●</span> Контактный лист · серебро</span><span class="readout" id="photoCount">6 отпечатков</span></div>
+            <div style="padding:14px"><div class="sheet two" id="sheetPhoto"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>

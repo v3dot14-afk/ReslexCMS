@@ -1,0 +1,14 @@
+{
+  "appId": "io.github.reslexcms.member",
+  "appName": "Reslex кабинет",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_reslex",
+      "iconColor": "#D0021B"
+    }
+  }
+}

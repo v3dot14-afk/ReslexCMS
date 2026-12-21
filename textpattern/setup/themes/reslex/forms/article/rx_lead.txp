@@ -1,0 +1,8 @@
+<article class="rv">
+  <div class="kicker"><span>Передовица · Техническая служба</span><span class="folio">Стр. 1</span></div>
+  <h2 class="headline"><txp:title escape="tidy,textile" /></h2>
+  <div class="byline">Служба поддержки <b>«<txp:site_name />»</b> · <txp:variable name="rx_city" /></div>
+  <div class="cols">
+    <txp:body />
+  </div>
+</article>

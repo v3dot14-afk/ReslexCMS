@@ -1,0 +1,9 @@
+{
+  "default_section": {
+    "val": "articles",
+    "type": "2",
+    "event": "section",
+    "html": "text_input",
+    "position": "0"
+  }
+}

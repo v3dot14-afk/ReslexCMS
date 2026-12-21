@@ -1,0 +1,46 @@
+<div class="shop-panel" id="shop-style" data-shop="style" role="tabpanel" aria-labelledby="tab-style" hidden>
+      <txp:article_custom section="studio" url_title="style" limit="1" form="rx_shop_head" />
+      
+      <div class="stage">
+        <div class="stage-head"><span><span class="dot">●</span> Станок · сравнение с оригиналом</span><span class="readout" id="stInfo">акварель</span></div>
+        <div class="studio-grid">
+          <div class="stage-view">
+            <div class="compare" id="cmp">
+              <canvas id="cmpArt"></canvas>
+              <canvas id="cmpPhoto" class="cmp-top"></canvas>
+              <div class="cmp-line" id="cmpLine"></div>
+              <div class="cmp-handle" id="cmpHandle" role="slider" tabindex="0" aria-label="Сравнение с оригиналом" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6 4 12l5 6M15 6l5 6-5 6"/></svg></div>
+              <div class="cmp-tag l">Оригинал</div><div class="cmp-tag r" id="cmpTag">Акварель</div>
+            </div>
+          </div>
+          <div class="rail" aria-label="Пульт мастерской">
+            <div class="rail-t">Печатный станок</div>
+            <label class="ctl"><span class="ctl-l">Стиль</span><select class="sel" id="stStyle"><option value="water" selected>Акварель</option><option value="oil">Масло</option><option value="pencil">Карандаш</option><option value="engrave">Гравюра</option><option value="photo">Фотография</option></select></label>
+            <label class="ctl"><span class="ctl-l">Сюжет</span><select class="sel" id="stScene"></select></label>
+            <label class="ctl"><span class="ctl-l">Мазок / штрих<output>1.00</output></span><input type="range" id="stStroke" min="0.5" max="2.2" step="0.05" value="1"></label>
+            <label class="ctl"><span class="ctl-l">Плотность<output>1.00</output></span><input type="range" id="stDensity" min="0.4" max="1.8" step="0.05" value="1"></label>
+            <label class="ctl"><span class="ctl-l">Растекание<output>0.55</output></span><input type="range" id="stWet" min="0" max="1" step="0.05" value="0.55"></label>
+            <label class="ctl"><span class="ctl-l">Зерно бумаги<output>45%</output></span><input type="range" id="stGrain" min="0" max="1" step="0.05" value="0.45"></label>
+            <label class="ctl"><span class="ctl-l">Контраст<output>1.00</output></span><input type="range" id="stContrast" min="0.6" max="1.6" step="0.05" value="1"></label>
+            <label class="ctl"><span class="ctl-l">Палитра</span><select class="sel" id="stPal"><option value="silver">Серебро</option><option value="ruby" selected>Рубин</option><option value="sepia">Сепия</option><option value="ultra">Ультрамарин</option></select></label>
+            <label class="tgl"><input type="checkbox" id="stOrig" checked><span class="tgl-track"></span><span class="tgl-l">Оригинал слева</span></label>
+            <div class="rail-btns">
+              <button class="btn-s" id="stSeed" type="button">✦ Другой seed</button>
+              <button class="btn-s" id="stExport" type="button">Экспорт PNG</button>
+              <button class="btn-s" id="stReset" type="button">↺ Сброс</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sheet-tools">
+        <span class="lbl">Оттиски всего листа:</span>
+        <div class="tabs" id="stTabs">
+          <button class="tab act" data-style="water" type="button">Акварель</button>
+          <button class="tab" data-style="oil" type="button">Масло</button>
+          <button class="tab" data-style="pencil" type="button">Карандаш</button>
+          <button class="tab" data-style="engrave" type="button">Гравюра</button>
+        </div>
+        <span class="lbl" id="stSheetInfo" style="margin-left:auto">6 кадров · акварель</span>
+      </div>
+      <div class="sheet" id="sheetStudio"></div>
+    </div>

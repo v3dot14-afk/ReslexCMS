@@ -1,0 +1,7 @@
+<txp:evaluate test="newer, older">
+<nav class="rx-pager" aria-label="Страницы">
+  <span class="rx-pager-l"><txp:newer rel="prev">← Новее</txp:newer></span>
+  <span class="rx-pager-n">стр. <txp:page_url type="pg" /></span>
+  <span class="rx-pager-r"><txp:older rel="next">Старше →</txp:older></span>
+</nav>
+</txp:evaluate>

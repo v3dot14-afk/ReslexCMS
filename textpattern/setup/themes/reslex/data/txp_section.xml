@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <section>
+        <item>
+            <name>articles</name>
+            <page>archive</page>
+            <css>default</css>
+            <permlink_mode></permlink_mode>
+            <description>Заметки редакции: удалённая помощь, сеансы RustDesk и вести из Мастерской.</description>
+            <in_rss>1</in_rss>
+            <on_frontpage>1</on_frontpage>
+            <searchable>1</searchable>
+            <title>Заметки</title>
+        </item>
+        <item>
+            <name>support</name>
+            <page>archive</page>
+            <css>default</css>
+            <permlink_mode></permlink_mode>
+            <description>Передовица и сводка службы удалённой помощи.</description>
+            <in_rss>0</in_rss>
+            <on_frontpage>0</on_frontpage>
+            <searchable>1</searchable>
+            <title>Служба поддержки</title>
+        </item>
+        <item>
+            <name>studio</name>
+            <page>archive</page>
+            <css>default</css>
+            <permlink_mode></permlink_mode>
+            <description>Семь ремёсел одного инженера: фото, стили, 360°, 3D-скан, сплаттинг, лазер, ЧПУ.</description>
+            <in_rss>0</in_rss>
+            <on_frontpage>0</on_frontpage>
+            <searchable>1</searchable>
+            <title>Мастерская</title>
+        </item>
+        <item>
+            <name>faq</name>
+            <page>archive</page>
+            <css>default</css>
+            <permlink_mode></permlink_mode>
+            <description>Справка редакции: цены, безопасность, платформы и работа службы поддержки.</description>
+            <in_rss>0</in_rss>
+            <on_frontpage>0</on_frontpage>
+            <searchable>1</searchable>
+            <title>Вопросы и ответы</title>
+        </item>
+        <item>
+            <name>panorama</name>
+            <page>panorama</page>
+            <css>default</css>
+            <permlink_mode></permlink_mode>
+            <description>Сферы 2:1 из архива редакции.</description>
+            <in_rss>0</in_rss>
+            <on_frontpage>0</on_frontpage>
+            <searchable>0</searchable>
+            <title>Панорамы 360°</title>
+        </item>
+        <item>
+            <name>splat</name>
+            <page>splat</page>
+            <css>default</css>
+            <permlink_mode></permlink_mode>
+            <description>3D-сцены Gaussian Splat из архива редакции.</description>
+            <in_rss>0</in_rss>
+            <on_frontpage>0</on_frontpage>
+            <searchable>0</searchable>
+            <title>Gaussian Splat</title>
+        </item>
+        <item>
+            <name>account</name>
+            <page>account</page>
+            <css>default</css>
+            <permlink_mode></permlink_mode>
+            <description></description>
+            <in_rss>0</in_rss>
+            <on_frontpage>0</on_frontpage>
+            <searchable>0</searchable>
+            <title>Кабинет читателя</title>
+        </item>
+        <item>
+            <name>privacy</name>
+            <page>privacy</page>
+            <css>default</css>
+            <permlink_mode></permlink_mode>
+            <description>Политика конфиденциальности: персональные данные, cookie, сроки хранения.</description>
+            <in_rss>0</in_rss>
+            <on_frontpage>0</on_frontpage>
+            <searchable>0</searchable>
+            <title>Политика конфиденциальности</title>
+        </item>
+    </section>
+</resources>

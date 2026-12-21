@@ -1,0 +1,29 @@
+<div class="shop-panel" id="shop-splat" data-shop="splat" role="tabpanel" aria-labelledby="tab-splat" hidden>
+      <txp:article_custom section="studio" url_title="splat" limit="1" form="rx_shop_head" />
+      
+      <div class="hobby-grid">
+        <article class="hobby-article">
+<txp:article_custom section="studio" url_title="splat" limit="1"><txp:body /></txp:article_custom>
+        </article>
+        <div>
+          <div class="stage">
+            <div class="stage-head"><span><span class="dot">●</span> Обучение · live</span><span class="readout">итерация <span id="spIter">0</span> · loss <span id="spLoss">0,900</span></span></div>
+            <div class="stage-grid">
+              <div class="stage-view"><div class="splat-view" id="spStage"><canvas id="spCanvas">Canvas не поддерживается.</canvas><div class="splat-hud">RESLEX.SPLAT · <b>обучается</b> · вращайте пальцем</div></div></div>
+              <div class="rail">
+                <div class="rail-t">Гиперпараметры</div>
+                <label class="ctl"><span class="ctl-l">Число сплатов<output>1 400</output></span><input type="range" id="spCount" min="200" max="2600" step="100" value="1400"></label>
+                <label class="ctl"><span class="ctl-l">Радиус σ<output>1.00</output></span><input type="range" id="spSigma" min="0.4" max="2.2" step="0.05" value="1"></label>
+                <label class="ctl"><span class="ctl-l">Прозрачность<output>80%</output></span><input type="range" id="spAlpha" min="0.2" max="1" step="0.05" value="0.8"></label>
+                <label class="ctl"><span class="ctl-l">Скорость обучения<output>1.00</output></span><input type="range" id="spSpeed" min="0.2" max="3" step="0.1" value="1"></label>
+                <label class="ctl"><span class="ctl-l">Палитра</span><select class="sel" id="spPal"><option value="red" selected>Рубин</option><option value="plasma">Плазма</option><option value="silver">Серебро</option></select></label>
+                <label class="tgl"><input type="checkbox" id="spPause"><span class="tgl-track"></span><span class="tgl-l">Пауза</span></label>
+                <div class="rail-btns"><button class="btn-s" id="spNoise" type="button">Сбросить в шум</button><button class="btn-s" id="spRand" type="button">Другой свет</button><button class="btn-s" id="spExport" type="button">Экспорт PNG</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="sheet" id="sheetSplat"></div>
+          <txp:output_form form="rx_splat_strip" />
+        </div>
+      </div>
+    </div>

@@ -1,0 +1,9 @@
+<div class="side-box rv" style="--d:.1s">
+        <div class="side-title">Сводка службы</div>
+        <div class="side-row"><span>Приём сеансов</span><span class="ok"><i></i>открыт</span></div>
+        <div class="side-row"><span>Онлайн-чат</span><txp:if_support_online><span class="ok"><i></i>мастер в сети</span><txp:else /><b>не в сети</b></txp:if_support_online></div>
+        <div class="side-row"><span>Время отклика</span><b>~15 мин</b></div>
+        <div class="side-row"><span>Сеансов за год</span><b data-count="312">0</b></div>
+        <div class="side-row"><span>Кадров в Мастерской</span><b data-count="34">0</b></div>
+        <div class="side-row"><span>Часы приёма</span><b>10–22 МСК</b></div>
+      </div>

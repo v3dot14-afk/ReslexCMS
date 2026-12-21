@@ -1,0 +1,11 @@
+/admin-themes/*
+!/admin-themes/classic/
+!/admin-themes/hive/
+!/admin-themes/gazette/
+!/admin-themes/hiveneutral/
+/config.php
+/setup/.default.json
+/tmp/*
+!/tmp/index.html
+!/tmp/index.php
+!/tmp/.htaccess

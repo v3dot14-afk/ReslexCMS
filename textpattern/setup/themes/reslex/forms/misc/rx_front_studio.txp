@@ -1,0 +1,43 @@
+<section id="studio" class="sect container">
+  <div class="sect-head rv">
+    <div class="kicker"><span>Отделы III–IX · Единая мастерская</span><span class="folio">Стр. 4–10</span></div>
+    <h2 class="h2">Мастерская: <em>семь ремёсел</em> одного инженера</h2>
+    <p class="sect-sub">Свет, точки, луч и фреза. Каждый цех — рабочий: галерею можно открыть, кадр проявить, сферу развернуть, облако повернуть, луч и шпиндель запустить.</p>
+  </div>
+
+  <div class="shop rv">
+    <div class="shop-bar">
+      <div class="shop-tabs" id="shopTabs" role="tablist" aria-label="Цеха мастерской">
+        <button class="shop-tab act" role="tab" id="tab-photo" aria-controls="shop-photo" aria-selected="true" data-shop="photo" type="button"><span class="n">III</span>Фото</button>
+        <button class="shop-tab" role="tab" id="tab-style" aria-controls="shop-style" aria-selected="false" tabindex="-1" data-shop="style" type="button"><span class="n">IV</span>Стили</button>
+        <button class="shop-tab" role="tab" id="tab-pano" aria-controls="shop-pano" aria-selected="false" tabindex="-1" data-shop="pano" type="button"><span class="n">V</span>360°</button>
+        <button class="shop-tab" role="tab" id="tab-scan" aria-controls="shop-scan" aria-selected="false" tabindex="-1" data-shop="scan" type="button"><span class="n">VI</span>3D-скан</button>
+        <button class="shop-tab" role="tab" id="tab-splat" aria-controls="shop-splat" aria-selected="false" tabindex="-1" data-shop="splat" type="button"><span class="n">VII</span>Сплатты</button>
+        <button class="shop-tab" role="tab" id="tab-laser" aria-controls="shop-laser" aria-selected="false" tabindex="-1" data-shop="laser" type="button"><span class="n">VIII</span>Лазер</button>
+        <button class="shop-tab" role="tab" id="tab-cnc" aria-controls="shop-cnc" aria-selected="false" tabindex="-1" data-shop="cnc" type="button"><span class="n">IX</span>ЧПУ</button>
+      </div>
+      <div class="shop-count" id="shopCount">Цех III · Фотография · 6 отпечатков · серебряная печать</div>
+    </div>
+
+    <!-- ЦЕХ III: ФОТО -->
+    <txp:output_form form="rx_shop_photo" />
+
+    <!-- ЦЕХ IV: СТИЛИ -->
+    <txp:output_form form="rx_shop_style" />
+
+    <!-- ЦЕХ V: 360 -->
+    <txp:output_form form="rx_shop_pano" />
+
+    <!-- ЦЕХ VI: 3D -->
+    <txp:output_form form="rx_shop_scan" />
+
+    <!-- ЦЕХ VII: СПЛАТЫ -->
+    <txp:output_form form="rx_shop_splat" />
+
+    <!-- ЦЕХ VIII: ЛАЗЕР -->
+    <txp:output_form form="rx_shop_laser" />
+
+    <!-- ЦЕХ IX: ЧПУ -->
+    <txp:output_form form="rx_shop_cnc" />
+  </div>
+</section>
