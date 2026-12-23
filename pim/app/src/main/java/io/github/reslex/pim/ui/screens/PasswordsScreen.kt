@@ -302,7 +302,7 @@ fun PasswordEditor(id: String) {
             keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri),
             trailing = { if (pw.url.isNotBlank()) IconButton(onClick = { openUrl(ctx, pw.url) }) { Icon(Icons.Filled.OpenInNew, "Открыть") } })
         GroupField(pw.group, { pw = pw.copy(group = it) }, groups)
-        MarkdownEditor(pw.notes, { pw = pw.copy(notes = it) }, "Заметки", minLines = 3)
+        MarkdownEditor(pw.notes, { pw = pw.copy(notes = it) }, "Заметки", minLines = 3, attachments = pw.attachments)
         AttachmentsSection(pw.attachments) { pw = pw.copy(attachments = it); save() }
         TagsField(pw.tags) { pw = pw.copy(tags = it) }
         LinksSection(pw.ref, pw.links, { pw = pw.copy(links = it) }, beforeOpen = { save() })

@@ -241,7 +241,8 @@ textarea.editor { width: 100%; font: 13px/1.55 ui-monospace, "JetBrains Mono", C
 .md th, .editor th { background: var(--surface-2); }
 .md mark, .editor mark { background: var(--mark); color: inherit; }
 .md hr, .editor hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
-.md-img { max-width: 100%; max-height: 480px; border-radius: var(--radius); display: block; margin: 6px 0; background: var(--surface-3); min-height: 40px; min-width: 60px; }
+.md-img { max-width: 100%; height: auto; object-fit: contain; max-height: 480px; border-radius: var(--radius); display: block; margin: 6px 0; background: var(--surface-3); min-height: 40px; min-width: 60px; }
+.md-img[data-width] { max-height: none; }
 
 /* ---- календарь ---- */
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); border-left: 1px solid var(--line); border-top: 1px solid var(--line); }

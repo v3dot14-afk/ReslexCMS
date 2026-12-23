@@ -59,11 +59,15 @@
         if (end >= i + 2) { flush(); out += `<code>${esc(s.slice(i + 1, end))}</code>`; i = end + 1; continue; }
       }
       if (ch === '!' && s[i + 1] === '[') {
-        const m = /^!\[([^\]]*)]\(([^)\s]+)\)/.exec(s.slice(i));
+        const m = /^!\[([^\]]*)]\(([^)\s]+)\)(\{([^}\n]*)\})?/.exec(s.slice(i));
         if (m) {
           flush();
           const src = m[2];
-          if (src.startsWith('att:')) out += `<img class="md-img" data-att="${esc(src.slice(4))}" alt="${esc(m[1])}" title="${esc(m[1])}">`;
+          // {width=50%} — ширина картинки в процентах ширины текста (как в приложении)
+          const wm = /(^|\s)width\s*=\s*(\d{1,3})%/.exec(m[4] || '');
+          const w = wm ? Math.min(100, +wm[2]) : 0;
+          const size = w > 0 ? ` data-width="${w}" style="width:${w}%"` : '';
+          if (src.startsWith('att:')) out += `<img class="md-img" data-att="${esc(src.slice(4))}" alt="${esc(m[1])}" title="${esc(m[1])}"${size}>`;
           else out += `<span class="md-img-ext">▣ ${esc(m[1] || src)}</span>`;
           i += m[0].length; continue;
         }
@@ -99,8 +103,14 @@
     return out;
   }
 
-  const tableSep = /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
-  const splitRow = l => { let t = l.trim(); if (t.startsWith('|')) t = t.slice(1); if (t.endsWith('|')) t = t.slice(0, -1); return t.split('|').map(c => c.trim()); };
+  const tableSep = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+  // ячейки строки таблицы; «\|» — вертикальная черта внутри ячейки
+  const splitRow = l => {
+    let t = l.trim(); if (t.startsWith('|')) t = t.slice(1); if (t.endsWith('|') && !t.endsWith('\\|')) t = t.slice(0, -1);
+    return t.split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
+  };
+  const alignOf = spec => { const s = spec.trim(); const l = s.startsWith(':'), r = s.endsWith(':'); return l && r ? 'center' : r ? 'right' : l ? 'left' : ''; };
+  const alignAttr = a => a ? ` style="text-align:${a}"` : '';
 
   function render(text) {
     const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
@@ -125,11 +135,14 @@
       if (t.startsWith('|') && i + 1 < lines.length && tableSep.test(lines[i + 1].trim())) {
         closeList();
         const head = splitRow(t);
+        const aligns = splitRow(lines[i + 1]).map(alignOf);
         i += 2;
         const rows = [];
-        while (i < lines.length && lines[i].trim().startsWith('|')) rows.push(splitRow(lines[i++]));
-        html += '<table><thead><tr>' + head.map(c => `<th>${inline(c)}</th>`).join('') + '</tr></thead><tbody>' +
-          rows.map(r => '<tr>' + head.map((_, k) => `<td>${inline(r[k] || '')}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+        while (i < lines.length && lines[i].trim().startsWith('|')) { if (!tableSep.test(lines[i].trim())) rows.push(splitRow(lines[i])); i++; }
+        const cols = Math.max(head.length, ...rows.map(r => r.length));
+        const idx = Array.from({ length: cols }, (_, k) => k);
+        html += '<table><thead><tr>' + idx.map(k => `<th${alignAttr(aligns[k])}>${inline(head[k] || '')}</th>`).join('') + '</tr></thead><tbody>' +
+          rows.map(r => '<tr>' + idx.map(k => `<td${alignAttr(aligns[k])}>${inline(r[k] || '')}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
         continue;
       }
       let m;
@@ -180,7 +193,7 @@
         case 'code': out += '`' + n.textContent + '`'; break;
         case 'br': out += '\n'; break;
         case 'img': {
-          if (n.dataset.att) out += `![${(n.getAttribute('alt') || '').replace(/[\]\n]/g, ' ')}](att:${n.dataset.att})`;
+          if (n.dataset.att) out += `![${(n.getAttribute('alt') || '').replace(/[\]\n]/g, ' ')}](att:${n.dataset.att})` + (+n.dataset.width > 0 ? `{width=${+n.dataset.width}%}` : '');
           break;
         }
         case 'a': {
@@ -254,7 +267,9 @@
             const w = Math.max(...rows.map(r => r.length));
             const norm = r => '| ' + Array.from({ length: w }, (_, i) => r[i] || '').join(' | ') + ' |';
             out.push(norm(rows[0]));
-            out.push('|' + Array.from({ length: w }, () => ' --- ').join('|') + '|');
+            const first = n.querySelector('tr');
+            const al = k => { const c = first && first.children[k]; const a = c ? (c.style.textAlign || c.getAttribute('align') || '') : ''; return a === 'center' ? ':---:' : a === 'right' ? '---:' : a === 'left' ? ':---' : '---'; };
+            out.push('|' + Array.from({ length: w }, (_, k) => al(k)).join('|') + '|');
             rows.slice(1).forEach(r => out.push(norm(r)));
           }
           break;

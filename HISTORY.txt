@@ -1,5 +1,20 @@
 ReslexCMS Release Notes
 
+Unreleased
+
+* Reslex PIM 2.2.0: the visual note editor is now really "what you see is
+  what you get" for tables and pictures. A table is edited in the text as
+  a grid of cells (Enter or Next goes to the next cell); under the table
+  are buttons to add or delete rows and columns, align a column and
+  delete the table. "Table" inserts a new one at the cursor at once.
+  Pictures and drawings are shown in the editor as in the preview, at
+  their own size but not wider than the text; tapping a picture shows
+  its caption, width (auto, 25-100%) and "Delete" (the file stays in the
+  attachments). The Markdown is unchanged until something is edited;
+  widths are saved as ![caption](att:id){width=50%}, column alignment as
+  |:---:|. Photos are turned by their EXIF orientation. The preview,
+  printing and the web version show the widths and the alignment too.
+
 ReslexCMS 0.7.3 (2026-12-21), pre-release
 
 Upgrade: replace the files and open the admin side once: the new

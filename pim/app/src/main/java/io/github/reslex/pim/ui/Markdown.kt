@@ -31,6 +31,9 @@ import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import io.github.reslex.pim.data.Attachment
+import io.github.reslex.pim.data.MdAlign
+import io.github.reslex.pim.data.MdImageData
+import io.github.reslex.pim.data.MdTableData
 import io.github.reslex.pim.data.Repo
 
 sealed interface MdBlock { val line: Int }
@@ -42,11 +45,9 @@ data class MdCheck(val checked: Boolean, val text: String, val indent: Int, over
 data class MdQuote(val text: String, override val line: Int) : MdBlock
 data class MdCode(val text: String, override val line: Int) : MdBlock
 data class MdRule(override val line: Int) : MdBlock
-data class MdTable(val rows: List<List<String>>, override val line: Int) : MdBlock
-/** Картинка в тексте: ![подпись](att:<id вложения>) или ![подпись](https://…). */
-data class MdImage(val alt: String, val src: String, override val line: Int) : MdBlock
-
-private val imageRe = Regex("^!\\[([^\\]]*)]\\(([^)\\s]+)\\)\\s*$")
+data class MdTable(val rows: List<List<String>>, override val line: Int, val aligns: List<MdAlign> = emptyList()) : MdBlock
+/** Картинка в тексте: ![подпись](att:<id вложения>) или ![подпись](https://…), {width=50%} — ширина. */
+data class MdImage(val alt: String, val src: String, override val line: Int, val width: Int = 0) : MdBlock
 
 /** Цвета текста для [текст]{.red} — цветной текст в заметках. */
 val MdTextColors = linkedMapOf(
@@ -60,13 +61,12 @@ private val headingRe = Regex("^(#{1,6})\\s+(.*)$")
 private val numRe = Regex("^(\\d+)[.)]\\s+(.*)$")
 private val checkRe = Regex("^[-*+]\\s+\\[([ xX])]\\s?(.*)$")
 private val bulletRe = Regex("^[-*+]\\s+(.*)$")
-private val tableSepRe = Regex("^\\|?\\s*:?-{2,}:?\\s*(\\|\\s*:?-{2,}:?\\s*)*\\|?$")
 
 fun parseMarkdown(src: String): List<MdBlock> {
     val lines = src.lines()
     val out = ArrayList<MdBlock>()
     var i = 0
-    fun special(t: String) = t.isEmpty() || t.startsWith("```") || imageRe.matches(t) || headingRe.matches(t) || t.startsWith(">") || t.startsWith("|") ||
+    fun special(t: String) = t.isEmpty() || t.startsWith("```") || MdImageData.parse(t) != null || headingRe.matches(t) || t.startsWith(">") || t.startsWith("|") ||
         bulletRe.matches(t) || numRe.matches(t) || t == "---" || t == "***"
     while (i < lines.size) {
         val l = lines[i].trimEnd()
@@ -81,7 +81,7 @@ fun parseMarkdown(src: String): List<MdBlock> {
                 out += MdCode(sb.toString(), start)
             }
             t.isEmpty() -> i++
-            imageRe.matches(t) -> { val m = imageRe.find(t)!!; out += MdImage(m.groupValues[1], m.groupValues[2], i); i++ }
+            MdImageData.parse(t) != null -> { val m = MdImageData.parse(t)!!; out += MdImage(m.alt, m.src, i, m.width); i++ }
             headingRe.matches(t) -> { val m = headingRe.find(t)!!; out += MdHeading(m.groupValues[1].length, m.groupValues[2], i); i++ }
             t == "---" || t == "***" || t == "___" -> { out += MdRule(i); i++ }
             checkRe.matches(t) -> { val m = checkRe.find(t)!!; out += MdCheck(m.groupValues[1] != " ", m.groupValues[2], indent, i); i++ }
@@ -93,13 +93,10 @@ fun parseMarkdown(src: String): List<MdBlock> {
                 out += MdQuote(sb.toString(), start)
             }
             t.startsWith("|") -> {
-                val start = i; val rows = ArrayList<List<String>>()
-                while (i < lines.size && lines[i].trimStart().startsWith("|")) {
-                    val row = lines[i].trim()
-                    if (!tableSepRe.matches(row)) rows += row.trim('|').split('|').map { it.trim() }
-                    i++
-                }
-                out += MdTable(rows, start)
+                val start = i
+                while (i < lines.size && lines[i].trimStart().startsWith("|")) i++
+                val t = MdTableData.parseLoose(lines.subList(start, i))
+                out += MdTable(t.rows, start, t.aligns)
             }
             else -> {
                 val start = i; val sb = StringBuilder(t); i++
@@ -197,21 +194,7 @@ fun MdBlockView(b: MdBlock, onToggle: (Int) -> Unit, attachments: List<Attachmen
         )
         is MdRule -> HorizontalDivider(Modifier.padding(vertical = 8.dp))
         is MdImage -> MdImageView(b, attachments)
-        is MdTable -> {
-            val cols = b.rows.maxOfOrNull { it.size } ?: 0
-            Column(Modifier.padding(vertical = 4.dp).horizontalScroll(rememberScrollState()).border(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                b.rows.forEachIndexed { ri, row ->
-                    Row(Modifier.background(if (ri == 0) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)) {
-                        for (c in 0 until cols) {
-                            Text(
-                                il(row.getOrElse(c) { "" }), fontWeight = if (ri == 0) FontWeight.Bold else FontWeight.Normal,
-                                modifier = Modifier.width(120.dp).border(0.5.dp, MaterialTheme.colorScheme.outlineVariant).padding(6.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        is MdTable -> MdTableView(b.rows, b.aligns)
     }
 }
 
@@ -265,7 +248,11 @@ fun mdToHtml(src: String): String = buildString {
                 append("<table class=\"md\">")
                 b.rows.forEachIndexed { i, row ->
                     append("<tr>")
-                    row.forEach { c -> val tag = if (i == 0) "th" else "td"; append("<$tag>").append(mdInlineHtml(c)).append("</$tag>") }
+                    row.forEachIndexed { ci, c ->
+                        val tag = if (i == 0) "th" else "td"
+                        val al = when (b.aligns.getOrNull(ci)) { MdAlign.CENTER -> " style=\"text-align:center\""; MdAlign.RIGHT -> " style=\"text-align:right\""; MdAlign.LEFT -> " style=\"text-align:left\""; else -> "" }
+                        append("<$tag$al>").append(mdInlineHtml(c)).append("</$tag>")
+                    }
                     append("</tr>")
                 }
                 append("</table>")
@@ -276,7 +263,8 @@ fun mdToHtml(src: String): String = buildString {
 
 /** Картинка для печати: вложение встраивается как data: URI (уменьшенное до 1200 px). */
 fun imageHtml(b: MdImage): String {
-    val a = attachmentOfSrc(b.src) ?: return if (b.src.startsWith("http")) "<p><img src=\"${htmlEsc(b.src)}\" style=\"max-width:100%\"></p>" else "<p>[${htmlEsc(b.alt)}]</p>"
+    val size = if (b.width in 1..100) "width:${b.width}%" else "max-width:100%"
+    val a = attachmentOfSrc(b.src) ?: return if (b.src.startsWith("http")) "<p><img src=\"${htmlEsc(b.src)}\" style=\"$size\"></p>" else "<p>[${htmlEsc(b.alt)}]</p>"
     val bytes = runCatching {
         val f = Repo.attachmentFile(a)
         val bmp = decodeSampled(f.path, 1200) ?: return@runCatching null
@@ -284,7 +272,8 @@ fun imageHtml(b: MdImage): String {
         bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
         out.toByteArray()
     }.getOrNull() ?: return "<p>[${htmlEsc(b.alt.ifBlank { a.name })}]</p>"
-    return "<p><img src=\"data:image/jpeg;base64,${android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)}\" style=\"max-width:100%\"></p>"
+    val cap = mdCaption(b.alt, a)?.let { "<br><small>${htmlEsc(it)}</small>" } ?: ""
+    return "<p><img src=\"data:image/jpeg;base64,${android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)}\" style=\"$size\">$cap</p>"
 }
 
 /** Вложение по ссылке «att:<id>» среди всех элементов базы. */
@@ -295,36 +284,49 @@ fun attachmentOfSrc(src: String): Attachment? {
     return null
 }
 
+/** Поворот фотографии по EXIF (0, 90, 180, 270). */
+fun exifRotation(path: String): Int = runCatching {
+    when (android.media.ExifInterface(path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)) {
+        android.media.ExifInterface.ORIENTATION_ROTATE_90, android.media.ExifInterface.ORIENTATION_TRANSPOSE -> 90
+        android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180
+        android.media.ExifInterface.ORIENTATION_ROTATE_270, android.media.ExifInterface.ORIENTATION_TRANSVERSE -> 270
+        else -> 0
+    }
+}.getOrDefault(0)
+
+/** Размер картинки в пикселях, как её видно (с учётом поворота по EXIF). */
+fun imageSize(path: String): Pair<Int, Int> {
+    val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    android.graphics.BitmapFactory.decodeFile(path, o)
+    return if (exifRotation(path) % 180 == 90) o.outHeight to o.outWidth else o.outWidth to o.outHeight
+}
+
+/** Уменьшенная копия картинки (сторона не меньше [maxSide]), повёрнутая по EXIF. */
 fun decodeSampled(path: String, maxSide: Int): android.graphics.Bitmap? {
     val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
     android.graphics.BitmapFactory.decodeFile(path, o)
     if (o.outWidth <= 0) return null
     var s = 1
     while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= maxSide) s *= 2
-    return android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = s })
+    val bmp = android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = s }) ?: return null
+    val rot = exifRotation(path)
+    if (rot == 0) return bmp
+    val m = android.graphics.Matrix().apply { postRotate(rot.toFloat()) }
+    return runCatching { android.graphics.Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true) }.getOrDefault(bmp)
 }
 
 @Composable
 fun MdImageView(b: MdImage, attachments: List<Attachment>) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val a = remember(b.src, attachments) { attachments.firstOrNull { "att:" + it.id == b.src } ?: attachmentOfSrc(b.src) }
-    val img by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, a?.id, a?.created) {
-        value = if (a == null) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { decodeSampled(Repo.attachmentFile(a).path, 1600)?.asImageBitmap() }.getOrNull()
-        }
-    }
+    val a = remember(b.src, attachments) { findAttachment(b.src, attachments) }
+    val img by rememberMdImage(a)
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        val bmp = img
-        if (bmp != null) androidx.compose.foundation.Image(
-            bmp, b.alt, contentScale = androidx.compose.ui.layout.ContentScale.FillWidth,
-            modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp).clip(RoundedCornerShape(4.dp)).clickable {
-                if (a != null) scope.launch {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Repo.attachmentFile(a) } }.onSuccess { openAttachmentFile(ctx, it, a.mime) }
-                }
-            },
-        ) else Text("🖼 " + b.alt.ifBlank { a?.name ?: "картинка не найдена" }, color = MaterialTheme.colorScheme.outline,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(16.dp))
-        if (b.alt.isNotBlank() && bmp != null) Text(b.alt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+        MdPicture(img, b.alt.ifBlank { a?.name ?: "картинка не найдена" }, b.width, onClick = if (a == null) null else ({
+            scope.launch {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Repo.attachmentFile(a) } }.onSuccess { openAttachmentFile(ctx, it, a.mime) }
+            }
+        }))
+        mdCaption(b.alt, a)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp)) }
     }
 }

@@ -27,6 +27,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import io.github.reslex.pim.data.Attachment
 import io.github.reslex.pim.data.Fmt
+import io.github.reslex.pim.data.ImageSeg
+import io.github.reslex.pim.data.MdImageData
+import io.github.reslex.pim.data.MdTableData
+import io.github.reslex.pim.data.TableSeg
 import io.github.reslex.pim.data.Prefs
 import io.github.reslex.pim.data.Repo
 import kotlinx.coroutines.launch
@@ -35,13 +39,14 @@ import java.time.LocalDate
 /**
  * Редактор Markdown, используемый во всех модулях.
  *
- * Визуальный режим (по умолчанию): текст редактируется как обычно, но оформление видно сразу —
- * заголовки крупнее, **жирный**, *курсив*, списки с маркерами «•», чекбоксы «☐/☑», цитаты, ссылки.
- * Служебные символы Markdown скрыты и появляются (приглушённо) только в строке, где стоит курсор.
- * Нажатие на «☐» отмечает пункт. Enter продолжает список, Enter на пустом пункте завершает его.
+ * Визуальный режим (по умолчанию) — «что видишь, то и получишь»: заголовки крупнее, **жирный**,
+ * *курсив*, списки с маркерами «•», чекбоксы «☐/☑», цитаты, ссылки; служебные символы скрыты.
+ * Таблицы редактируются прямо в тексте сеткой ячеек (строки и столбцы добавляются кнопками под
+ * таблицей), картинки и рисунки видны целиком; нажатие на картинку открывает подпись, размер
+ * и удаление. Нажатие на «☐» отмечает пункт. Enter продолжает список, Enter на пустом пункте
+ * завершает его.
  *
- * Режим «Код»: исходный текст Markdown моноширинным шрифтом.
- * Выбранный режим запоминается для всех полей.
+ * Режим «Markdown»: исходный текст моноширинным шрифтом. Выбранный режим запоминается для всех полей.
  */
 @Composable
 fun MarkdownEditor(
@@ -53,6 +58,8 @@ fun MarkdownEditor(
     fullToolbar: Boolean = false,
     /** Если задано — доступны картинки и рисунки внутри текста (сохраняются как вложения элемента). */
     onAttach: ((Attachment) -> Unit)? = null,
+    /** Вложения элемента — для показа картинок, вставленных в текст. */
+    attachments: List<Attachment> = emptyList(),
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -65,29 +72,48 @@ fun MarkdownEditor(
     var focused by remember { mutableStateOf(false) }
     /** Пользователь ставил курсор в текст — вставлять картинки/таблицы туда, иначе в конец. */
     var hadCursor by remember { mutableStateOf(false) }
+    /** Вложения, добавленные в этом редакторе (элемент ещё может быть не сохранён). */
+    val added = remember { mutableStateListOf<Attachment>() }
+    val allAttachments = remember(attachments, added.toList()) { attachments + added.filter { a -> attachments.none { it.id == a.id } } }
     val cs = MaterialTheme.colorScheme
     val colors = MdColors(marker = cs.outline, accent = cs.primary, codeBg = cs.surfaceVariant, muted = cs.onSurfaceVariant)
-    val aStart = if (focused) cur.selection.min else -1
-    val aEnd = if (focused) cur.selection.max else -1
     // WYSIWYG (по умолчанию): разметка не видна нигде; по желанию — показывать её в строке с курсором
     val reveal = Prefs.mdReveal
+    val aStart = if (focused) cur.selection.min else -1
+    val aEnd = if (focused) cur.selection.max else -1
     val activeLines = remember(cur.text, aStart, aEnd, reveal) { if (aStart < 0 || !reveal) -1 to -1 else lineBounds(cur.text, aStart).first to lineBounds(cur.text, aEnd).second }
     val transformation = remember(code, activeLines, colors) {
         if (code) VisualTransformation.None else LiveMarkdownTransformation(activeLines.first, activeLines.second, colors)
     }
-    fun set(v: TextFieldValue) {
-        if (v.text.length > Repo.MAX_TEXT_CHARS && v.text.length > cur.text.length) {
+    fun tooLong(new: String, old: String): Boolean {
+        if (new.length > Repo.MAX_TEXT_CHARS && new.length > old.length) {
             toast(ctx, "Слишком длинный текст: не больше ${Repo.MAX_TEXT_CHARS / 1000} тыс. символов в одном поле")
-            return
+            return true
         }
+        return false
+    }
+    // визуальный режим: заметка из блоков — текст, таблицы, картинки
+    val doc = remember { BlockDoc(value) }
+    doc.accept = { t -> !tooLong(t, doc.text) }
+    doc.notify = onValueChange
+    if (!code && doc.text != value) doc.load(value)  // текст изменён снаружи или в режиме «Markdown»
+    val anyFocus = if (code) focused else doc.hasFocus
+
+    fun set(v: TextFieldValue) {
+        if (tooLong(v.text, cur.text)) return
         tf = v
         if (v.text != value) onValueChange(v.text)
     }
+    /** Действие над текстом у курсора: в визуальном режиме — над полем с курсором. */
+    fun edit(lines: Boolean = false, f: (TextFieldValue) -> TextFieldValue) = if (code) set(f(cur)) else doc.applyEdit(lines, f)
     fun insertImage(a: Attachment) {
+        added += a
+        val alt = a.name.substringBeforeLast('.')
+        if (!code) { doc.insert(ImageSeg(doc.newId(), MdImageData(MdImageData.cleanAlt(alt), "att:${a.id}"))); return }
         val c = if (tf.text == value) tf else TextFieldValue(value, TextRange(value.length))
         val p = if (hadCursor) c.selection.max else c.text.length  // без курсора — в конец текста
-        val before = if (p > 0 && c.text[p - 1] != '\n') "\n" else ""
-        set(MdEdit.insert(c.copy(selection = TextRange(p)), before + "![${a.name.substringBeforeLast('.')}](att:${a.id})\n"))
+        val before = if (p > 0 && c.text[p - 1] != '\n') "\n\n" else if (p > 0 && !c.text.substring(0, p).endsWith("\n\n")) "\n" else ""
+        set(MdEdit.insert(c.copy(selection = TextRange(p)), before + MdImageData(MdImageData.cleanAlt(alt), "att:${a.id}").toLine() + "\n\n"))
     }
     val imagePicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
         if (uri != null && onAttach != null) scope.launch {
@@ -96,34 +122,33 @@ fun MarkdownEditor(
         }
     }
     val fieldUi: @Composable () -> Unit = {
-        OutlinedTextField(
+        if (code) OutlinedTextField(
             value = cur,
-            onValueChange = { set(MdEdit.processInput(cur, it, visual = !code, wysiwyg = !code && !reveal)) },
+            onValueChange = { set(MdEdit.processInput(cur, it, visual = false, wysiwyg = false)) },
             label = { Text(label) },
             minLines = minLines,
             visualTransformation = transformation,
-            textStyle = if (code) MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
-            else MaterialTheme.typography.bodyLarge,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused; if (it.isFocused) hadCursor = true },
-        )
+        ) else MdBlocksEditor(doc, label, minLines, reveal, colors, allAttachments)
     }
     val toolbarUi: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             // переключатель режима виден всегда, кнопки форматирования — при редактировании
             FilterChip(
                 selected = code,
-                onClick = { code = !code; Prefs.mdCode = code },
+                onClick = { code = !code; Prefs.mdCode = code; if (!code) doc.load(value) },
                 label = { Text(if (code) "Markdown" else "Визуально", fontSize = 12.sp) },
                 leadingIcon = { Icon(if (code) Icons.Filled.Code else Icons.Filled.Visibility, null, Modifier.size(16.dp)) },
             )
             Spacer(Modifier.width(4.dp))
-            if (fullToolbar || focused) {
-                ToolBtn(Icons.Filled.Title, "Заголовок") { set(MdEdit.cycleHeading(cur)) }
-                ToolBtn(Icons.Filled.FormatBold, "Жирный") { set(MdEdit.wrap(cur, "**")) }
-                ToolBtn(Icons.Filled.FormatItalic, "Курсив") { set(MdEdit.wrap(cur, "*")) }
-                ToolBtn(Icons.Filled.FormatStrikethrough, "Зачёркнутый") { set(MdEdit.wrap(cur, "~~")) }
-                ToolBtn(Icons.Filled.FormatUnderlined, "Подчёркнутый") { set(MdEdit.wrap(cur, "++")) }
-                ToolBtn(Icons.Filled.BorderColor, "Выделение маркером") { set(MdEdit.wrap(cur, "==")) }
+            if (fullToolbar || anyFocus) {
+                ToolBtn(Icons.Filled.Title, "Заголовок") { edit(lines = true) { MdEdit.cycleHeading(it) } }
+                ToolBtn(Icons.Filled.FormatBold, "Жирный") { edit { MdEdit.wrap(it, "**") } }
+                ToolBtn(Icons.Filled.FormatItalic, "Курсив") { edit { MdEdit.wrap(it, "*") } }
+                ToolBtn(Icons.Filled.FormatStrikethrough, "Зачёркнутый") { edit { MdEdit.wrap(it, "~~") } }
+                ToolBtn(Icons.Filled.FormatUnderlined, "Подчёркнутый") { edit { MdEdit.wrap(it, "++") } }
+                ToolBtn(Icons.Filled.BorderColor, "Выделение маркером") { edit { MdEdit.wrap(it, "==") } }
                 Box {
                     ToolBtn(Icons.Filled.FormatColorText, "Цвет текста") { colorMenu = true }
                     DropdownMenu(colorMenu, { colorMenu = false }) {
@@ -131,25 +156,29 @@ fun MarkdownEditor(
                             DropdownMenuItem(
                                 text = { Text(MdColorNames[k] ?: k, color = c) },
                                 leadingIcon = { Box(Modifier.size(16.dp).background(c, androidx.compose.foundation.shape.CircleShape)) },
-                                onClick = { colorMenu = false; set(MdEdit.wrap(cur, "[", "]{.$k}")) },
+                                onClick = { colorMenu = false; edit { MdEdit.wrap(it, "[", "]{.$k}") } },
                             )
                         }
                     }
                 }
-                ToolBtn(Icons.Filled.FormatListBulleted, "Список") { set(MdEdit.toggleLinePrefix(cur, "- ")) }
-                ToolBtn(Icons.Filled.FormatListNumbered, "Нумерованный список") { set(MdEdit.toggleLinePrefix(cur, "1. ")) }
-                ToolBtn(Icons.Filled.CheckBox, "Чекбокс") { set(MdEdit.toggleLinePrefix(cur, "- [ ] ")) }
-                ToolBtn(Icons.Filled.FormatQuote, "Цитата") { set(MdEdit.toggleLinePrefix(cur, "> ")) }
-                ToolBtn(Icons.Filled.Code, "Код в строке") { set(MdEdit.wrap(cur, "`")) }
-                ToolBtn(Icons.Filled.Link, "Ссылка") { set(MdEdit.wrap(cur, "[", "](https://)")) }
+                ToolBtn(Icons.Filled.FormatListBulleted, "Список") { edit(lines = true) { MdEdit.toggleLinePrefix(it, "- ") } }
+                ToolBtn(Icons.Filled.FormatListNumbered, "Нумерованный список") { edit(lines = true) { MdEdit.toggleLinePrefix(it, "1. ") } }
+                ToolBtn(Icons.Filled.CheckBox, "Чекбокс") { edit(lines = true) { MdEdit.toggleLinePrefix(it, "- [ ] ") } }
+                ToolBtn(Icons.Filled.FormatQuote, "Цитата") { edit(lines = true) { MdEdit.toggleLinePrefix(it, "> ") } }
+                ToolBtn(Icons.Filled.Code, "Код в строке") { edit { MdEdit.wrap(it, "`") } }
+                ToolBtn(Icons.Filled.Link, "Ссылка") { edit { MdEdit.wrap(it, "[", "](https://)") } }
                 if (onAttach != null) {
                     ToolBtn(Icons.Filled.Image, "Картинка") { imagePicker.launch("image/*") }
                     ToolBtn(Icons.Filled.Draw, "Рисунок") { drawing = true }
                 }
                 if (fullToolbar) {
-                    ToolBtn(Icons.Filled.TableChart, "Таблица") { tableEdit = MdTables.at(cur.text, cur.selection.min) ?: TableEdit(-1, -1, listOf(listOf("Столбец 1", "Столбец 2"), listOf("", ""))) }
-                    ToolBtn(Icons.Filled.HorizontalRule, "Линия") { set(MdEdit.insert(cur, "\n---\n")) }
-                    ToolBtn(Icons.Filled.Today, "Дата") { set(MdEdit.insert(cur, Fmt.dateLong(LocalDate.now()))) }
+                    ToolBtn(Icons.Filled.TableChart, "Таблица") {
+                        // в визуальном режиме таблица появляется сразу и правится в тексте
+                        if (!code) doc.insert(TableSeg(doc.newId(), MdTableData.blank()))
+                        else tableEdit = MdTables.at(cur.text, cur.selection.min) ?: TableEdit(-1, -1, listOf(listOf("Столбец 1", "Столбец 2"), listOf("", "")))
+                    }
+                    ToolBtn(Icons.Filled.HorizontalRule, "Линия") { edit(lines = true) { MdEdit.insert(it, "\n---\n") } }
+                    ToolBtn(Icons.Filled.Today, "Дата") { edit { MdEdit.insert(it, Fmt.dateLong(LocalDate.now())) } }
                 }
             }
         }

@@ -287,7 +287,7 @@ fun ContactEditor(id: String) {
         }
         TextButton(shape = ButtonShape, onClick = { c = c.copy(custom = c.custom + LV("", "")) }) { Icon(Icons.Filled.Add, null); Text("Добавить поле") }
 
-        MarkdownEditor(c.notes, { c = c.copy(notes = it) }, "Заметки", minLines = 3, onAttach = { a -> c = c.copy(attachments = c.attachments + a) })
+        MarkdownEditor(c.notes, { c = c.copy(notes = it) }, "Заметки", minLines = 3, onAttach = { a -> c = c.copy(attachments = c.attachments + a) }, attachments = c.attachments)
         AttachmentsSection(c.attachments) { c = c.copy(attachments = it); save() }
         TagsField(c.tags) { c = c.copy(tags = it) }
         LinksSection(c.ref, c.links, { c = c.copy(links = it) }, beforeOpen = { save() })

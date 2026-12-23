@@ -355,7 +355,9 @@ tap("Ещё"); tap("Печать и экспорт…"); shot("42_tasks_print");
 nav("Заметки"); tap("Добро пожаловать в Reslex PIM"); tap("Редактировать", timeout=3)
 shot("43_note_toolbar"); swipe_row_left("Визуально", times=3); shot("43b_note_toolbar_end")
 if tap("Таблица", timeout=3):
-    shot("44_note_table_editor"); back()
+    # в визуальном режиме таблица вставляется в текст и правится сеткой ячеек
+    time.sleep(1); adb("shell input text Format"); time.sleep(1)
+    shot("44_note_table_inline"); hide_keyboard()
 if tap("Рисунок", timeout=3):
     adb("shell input swipe 300 1100 800 1400 500"); adb("shell input swipe 300 1400 800 1100 500")
     shot("45_note_drawing"); tap("Вставить"); time.sleep(2); shot("46_note_drawing_inserted")

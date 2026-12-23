@@ -643,7 +643,7 @@ fun EventEditor(r: Route.EditEvent) {
         val remIdx = Ui.reminderOptions.indexOfFirst { it.first == e.reminderMin }.coerceAtLeast(0)
         Dropdown("Напоминание", Ui.reminderOptions.map { it.second }, remIdx, { e = e.copy(reminderMin = Ui.reminderOptions[it].first) })
         RecurrenceEditor(e.start, e.recurSpec, { e = e.withRecur(it) }, allowExceptions = true)
-        MarkdownEditor(e.description, { e = e.copy(description = it) }, "Описание", minLines = 3, onAttach = { a -> e = e.copy(attachments = e.attachments + a) })
+        MarkdownEditor(e.description, { e = e.copy(description = it) }, "Описание", minLines = 3, onAttach = { a -> e = e.copy(attachments = e.attachments + a) }, attachments = e.attachments)
         AttachmentsSection(e.attachments) { e = e.copy(attachments = it); if (valid()) save() }
         TagsField(e.tags) { e = e.copy(tags = it) }
         LinksSection(e.ref, e.links, { e = e.copy(links = it) }, beforeOpen = { save() })

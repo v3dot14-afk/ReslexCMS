@@ -245,7 +245,7 @@ fun NoteEditor(r: Route.EditNote) {
                 textStyle = MaterialTheme.typography.titleLarge, modifier = Modifier.fillMaxWidth(),
             )
             if (existing == null) TemplateChip(n) { n = it as NoteItem }
-            MarkdownEditor(n.content, { n = n.copy(content = it) }, "Текст", minLines = 10, fullToolbar = true, onAttach = { a -> n = n.copy(attachments = n.attachments + a) })
+            MarkdownEditor(n.content, { n = n.copy(content = it) }, "Текст", minLines = 10, fullToolbar = true, onAttach = { a -> n = n.copy(attachments = n.attachments + a) }, attachments = n.attachments)
             AttachmentsSection(n.attachments) { n = n.copy(attachments = it); save() }
             TagsField(n.tags) { n = n.copy(tags = it) }
             LinksSection(n.ref, n.links, { n = n.copy(links = it) }, beforeOpen = { save() })

@@ -361,7 +361,7 @@ fun TaskEditor(r: Route.EditTask) {
         val parentOpts = listOf("— Нет (корневая) —") + parents.map { it.displayTitle() }
         val pIdx = parents.indexOfFirst { it.id == t.parentId } + 1
         Dropdown("Родительская задача", parentOpts, pIdx, { i -> t = t.copy(parentId = if (i == 0) "" else parents[i - 1].id) })
-        MarkdownEditor(t.notes, { t = t.copy(notes = it) }, "Заметки", minLines = 3, onAttach = { a -> t = t.copy(attachments = t.attachments + a) })
+        MarkdownEditor(t.notes, { t = t.copy(notes = it) }, "Заметки", minLines = 3, onAttach = { a -> t = t.copy(attachments = t.attachments + a) }, attachments = t.attachments)
         AttachmentsSection(t.attachments) { t = t.copy(attachments = it); save() }
         TagsField(t.tags) { t = t.copy(tags = it) }
 
