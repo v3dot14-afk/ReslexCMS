@@ -112,6 +112,8 @@ def check(step):
     if not alive():
         failures.append(step)
         print(f"::error::Приложение не запущено после шага {step}")
+        report_crash(step)
+        adb("logcat -c")
         adb(f"shell am start -n {PKG}/{NS}.MainActivity")
         time.sleep(5)
 
@@ -183,6 +185,7 @@ for _ in range(3):
     adb("shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")
     dump()
     time.sleep(2)
+adb("logcat -G 16M")
 adb("logcat -c")
 print(adb(f"install -r -g {APK}"))
 adb(f"shell am start -n {PKG}/{NS}.MainActivity")
