@@ -1,6 +1,10 @@
 ReslexCMS Release Notes
 
-Unreleased
+ReslexCMS 0.7.4 (2026-12-24), pre-release
+
+Upgrade: replace the files (no database or preference changes). Apps:
+- Reslex PIM 2.2.0 (reslex-pim-2.2.0.apk) installs over 2.1.1 (same key).
+- reslex-member-0.7.4 installs over 0.7.3: only the version changes.
 
 * Reslex PIM 2.2.0: the visual note editor is now really "what you see is
   what you get" for tables and pictures. A table is edited in the text as

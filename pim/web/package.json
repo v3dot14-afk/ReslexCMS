@@ -1,6 +1,6 @@
 {
   "name": "reslex-pim-web",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "Reslex PIM — веб-версия: работа с файлами баз .rpim (SQLite / SQLCipher 4) через браузер",
   "main": "server.js",

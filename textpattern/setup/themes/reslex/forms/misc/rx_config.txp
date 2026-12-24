@@ -8,7 +8,7 @@
 <txp:variable name="rx_city" value="Санкт-Петербург" />
 <txp:variable name="rx_issue" value="№ 47 (128)" />
 <txp:hide>Bump it after editing assets/js/reslex.js, so browsers reload the script.</txp:hide>
-<txp:variable name="rx_version" value="0.7.3" />
+<txp:variable name="rx_version" value="0.7.4" />
 <txp:variable name="rx_year" value='<txp:date format="%Y" />' />
 <txp:variable name="rx_home"><txp:if_variable name="rx_front" value="1"><txp:else /><txp:site_url /></txp:if_variable></txp:variable>
 <txp:variable name="rx_search_n" value="1" />
