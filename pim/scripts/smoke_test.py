@@ -163,6 +163,29 @@ def bounds_of(label):
     return None
 
 
+def check_wysiwyg_table():
+    """Визуальный редактор: таблица заметки «Добро пожаловать» — сетка полей-ячеек, без «|» в тексте."""
+    edits, cells, raw = [], [], []
+    for k in range(5):
+        root = dump()
+        if root is None:
+            return
+        edits = [n.get("text", "") for n in root.iter("node") if n.get("class", "").endswith("EditText")]
+        cells = [t for t in edits if t in ("Формат", "ICS", "VCF", "Импорт")]
+        raw = [t for t in edits if "|---" in t or "| ICS" in t]
+        if raw or len(cells) >= 3:
+            break
+        adb("shell input swipe 540 1700 540 1100 300"); time.sleep(0.8)
+    shot("15d_note_table_grid")
+    if raw:
+        print("::error::В визуальном редакторе таблица показана текстом Markdown")
+        failures.append("wysiwyg_table")
+    elif len(cells) >= 3:
+        print(f"::notice::Визуальный редактор: таблица — сетка ячеек ({len(edits)} полей, ячейки {', '.join(cells)})")
+    else:
+        print(f"::warning::Ячейки таблицы не найдены на экране (полей: {len(edits)})")
+
+
 def swipe_row_left(label, times=1):
     """Прокручивает горизонтальный ряд (например, панель форматирования), где находится элемент."""
     b = bounds_of(label)
@@ -243,6 +266,7 @@ tap("Добро пожаловать в Reslex PIM"); shot("14_note_preview")
 tap("Редактировать", timeout=3); shot("15_note_edit")
 hide_keyboard()
 find_scrolling("Визуально"); shot("15b_note_code"); tap("Markdown")
+hide_keyboard(); check_wysiwyg_table()
 swipe_up(4); shot("15c_note_attachments"); hide_keyboard(); back()
 tap("Карточки"); shot("16_notes_cards"); tap("Дерево")
 nav("Контакты"); shot("17_contacts")
