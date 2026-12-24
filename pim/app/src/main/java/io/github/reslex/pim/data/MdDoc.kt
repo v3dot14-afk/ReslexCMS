@@ -153,7 +153,8 @@ data class MdImageData(val alt: String, val src: String, val width: Int = 0, val
     }
 
     companion object {
-        private val re = Regex("^!\\[([^\\]\\n]*)]\\(([^)\\s]+)\\)(\\{([^}\\n]*)})?\\s*$")
+        // ICU (Android) не принимает «}» без экранирования — все скобки-литералы экранированы
+        private val re = Regex("^!\\[([^\\]\\n]*)\\]\\(([^)\\s]+)\\)(\\{([^\\}\\n]*)\\})?\\s*$")
         private val widthRe = Regex("(^|\\s)width\\s*=\\s*(\\d{1,3})%(?=\\s|$)")
 
         fun cleanAlt(s: String) = s.replace('\n', ' ').replace("[", "(").replace("]", ")").trim()
