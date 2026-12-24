@@ -28,7 +28,7 @@
     "@playcanvas/supersplat-viewer": "1.44.0",
     "@toast-ui/editor": "3.2.3",
     "blueimp-file-upload": "10.32.0",
-    "dompurify": "3.5.1",
+    "dompurify": "3.5.2",
     "jquery": "3.8.0",
     "jquery-ui": "1.14.2",
     "leaflet": "1.9.4",
