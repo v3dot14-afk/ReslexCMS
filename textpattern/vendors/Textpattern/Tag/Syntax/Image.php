@@ -43,6 +43,7 @@ class Image
      * Whether the map scripts and styles have been output.
      *
      * @var bool
+     * @deprecated in ReslexCMS 0.7.5: see \Textpattern\Image\GeoMap::$assetsDone
      */
 
     public static $assetsDone = false;
@@ -248,30 +249,24 @@ class Image
             || isset($atts['month'])
             || isset($atts['time']);
 
-        extract(lAtts(array(
+        $mapDefaults = array('link' => 1) + \Textpattern\Image\GeoMap::attributes('image-map');
+        $theAtts = lAtts(array(
             'name'        => '',
             'id'          => '',
             'category'    => '',
             'author'      => '',
             'realname'    => '',
             'extension'   => '',
-            'thumbnail'   => true,
             'size'        => '',
             'month'       => '',
             'time'        => null,
             'exclude'     => '',
-            'auto_detect' => $filters ? '' : 'article, category, author',
-            'break'       => 'br',
-            'wraptag'     => '',
-            'class'       => __FUNCTION__,
-            'html_id'     => '',
-            'form'        => '',
-            'pageby'      => '',
+            'auto_detect' => '',
             'limit'       => 0,
             'offset'      => 0,
-            'sort'        => 'name ASC',
-            'geo'         => '',
-        ), $atts));
+            'sort'        => '',
+        ) + $mapDefaults, $atts);
+        extract($theAtts);
 
         $safe_sort = sanitizeForSort($sort);
         $where = array();
@@ -798,39 +793,6 @@ class Image
             $markers[] = $marker;
         }
 
-        if (!$markers) {
-            return '';
-        }
-
-        $height = trim((string) $height);
-
-        if ($height !== '' && preg_match('/^\d+(\.\d+)?$/', $height)) {
-            $height .= 'px';
-        }
-
-        $out = '<div'.join_atts(array(
-            'id'               => $html_id,
-            'class'            => $class,
-            'style'            => $height !== '' && preg_match('/^\d+(\.\d+)?(px|em|rem|vh|vw|%)$/', $height) ? 'height:'.$height : '',
-            'role'             => 'region',
-            'aria-label'       => $label !== '' ? $label : gTxt('geo_map'),
-            'data-geomap'      => '1',
-            'data-tiles'       => $tiles !== '' ? $tiles : \Textpattern\Privacy\Tiles::url(),
-            'data-attribution' => $attribution !== '' ? $attribution : get_pref('map_attribution', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'),
-            'data-zoom'        => max(1, min(19, (int) $zoom)),
-            'data-markers'     => json_encode($markers, TEXTPATTERN_JSON),
-        )).'></div>';
-
-        // Leaflet and geomap.js are served from the admin directory and
-        // output once per page; assets="0" when the theme loads them itself.
-        if ($assets && !self::$assetsDone) {
-            self::$assetsDone = true;
-            $out = '<link rel="stylesheet" href="'.txpspecialchars(asset_url('vendors/leaflet/leaflet/leaflet.css', ahu)).'" />'.n.
-                '<script src="'.txpspecialchars(asset_url('vendors/leaflet/leaflet/leaflet.js', ahu)).'" defer></script>'.n.
-                '<script src="'.txpspecialchars(asset_url('geomap.js', ahu)).'" defer></script>'.n.
-                $out;
-        }
-
-        return $out;
+        return \Textpattern\Image\GeoMap::render($markers, array_intersect_key($theAtts, $mapDefaults));
     }
 }

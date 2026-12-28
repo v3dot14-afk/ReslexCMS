@@ -1252,6 +1252,68 @@ if (!defined('PANORAMA_MAX_PIXELS')) {
     define('PANORAMA_MAX_PIXELS', 120000000);
 }
 
+if (!defined('PANORAMA_THUMB_MAX_WIDTH')) {
+    /**
+     * Largest width of a thumbnail uploaded or made in the browser, in px.
+     *
+     * Larger thumbnails are scaled down. This constant can be overridden
+     * from the config.php.
+     *
+     * @since   ReslexCMS 0.7.5
+     * @package Panorama
+     */
+
+    define('PANORAMA_THUMB_MAX_WIDTH', 1280);
+}
+
+if (!defined('PANORAMA_VIEWER_WIDTH')) {
+    /**
+     * Width of the copy of a panorama made for the viewer, in px.
+     *
+     * Browsers cannot use textures larger than the GPU allows (often 8192 or
+     * 16384 px) and decoding a huge image takes a lot of memory, so a
+     * panorama wider than this gets a smaller copy for viewing; the original
+     * stays available for download. This constant can be overridden from
+     * the config.php.
+     *
+     * @since   ReslexCMS 0.7.5
+     * @package Panorama
+     */
+
+    define('PANORAMA_VIEWER_WIDTH', 8192);
+}
+
+if (!defined('PANORAMA_VIEWER_PIXELS')) {
+    /**
+     * Largest panorama (width × height) the viewer loads directly.
+     *
+     * A larger panorama without a viewer copy is not started automatically.
+     *
+     * @since   ReslexCMS 0.7.5
+     * @package Panorama
+     */
+
+    define('PANORAMA_VIEWER_PIXELS', 67108864);
+}
+
+/**
+ * Panorama thumbnail made automatically from the panorama.
+ *
+ * @since   ReslexCMS 0.7.5
+ * @package Panorama
+ */
+
+define('PANORAMA_THUMB_AUTO', 1);
+
+/**
+ * Panorama thumbnail uploaded or made in the browser (a chosen view).
+ *
+ * @since   ReslexCMS 0.7.5
+ * @package Panorama
+ */
+
+define('PANORAMA_THUMB_CUSTOM', 2);
+
 /**
   * Custom image type for SVG
   *

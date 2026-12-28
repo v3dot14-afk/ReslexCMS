@@ -148,3 +148,44 @@
     max-width: 160px;
     height: auto;
 }
+
+.txp-panorama-actions .txp-panorama-inline-form {
+    display: inline;
+    margin: 0;
+}
+
+.txp-panorama-status:empty {
+    display: none;
+}
+
+.txp-panorama-status {
+    margin: 0.5em 0;
+    font-weight: bold;
+}
+
+.txp-panorama-files {
+    margin-top: 1.5em;
+}
+
+.txp-panorama-files-group {
+    margin-bottom: 1.5em;
+}
+
+.txp-panorama-files-group > * + * {
+    margin-top: 0.75em;
+}
+
+.txp-panorama-thumb-preview img {
+    display: block;
+    max-width: min(100%, 480px);
+    height: auto;
+}
+
+.txp-panorama-meta {
+    margin: 0.25em 0;
+}
+
+.txp-panorama-local label {
+    display: block;
+    margin-bottom: 0.25em;
+}

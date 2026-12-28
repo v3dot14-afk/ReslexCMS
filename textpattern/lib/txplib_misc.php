@@ -910,11 +910,12 @@ function panorama_category_root()
 }
 
 /**
- * Gets the URL of a panorama file or its thumbnail.
+ * Gets the URL of a panorama file, its thumbnail or its viewer copy.
  *
- * @param   int    $id        Panorama ID
- * @param   string $ext       File extension with the leading dot
- * @param   bool   $thumbnail TRUE for the thumbnail
+ * @param   int         $id        Panorama ID
+ * @param   string      $ext       File extension with the leading dot
+ * @param   bool|string $thumbnail TRUE or 't' for the thumbnail, 'v' for the
+ *                                 copy made for the viewer
  * @return  string
  * @since   ReslexCMS 1.0
  * @package Panorama
@@ -924,7 +925,79 @@ function panorama_url($id, $ext, $thumbnail = false)
 {
     global $img_dir;
 
-    return ihu.$img_dir.'/'.PANORAMA_DIR.'/'.intval($id).($thumbnail ? 't' : '').$ext;
+    return ihu.$img_dir.'/'.PANORAMA_DIR.'/'.intval($id).panorama_suffix($thumbnail).$ext;
+}
+
+/**
+ * Gets the file name suffix of a panorama variant.
+ *
+ * @param   bool|string $variant TRUE or 't': thumbnail, 'v': viewer copy
+ * @return  string
+ * @since   ReslexCMS 0.7.5
+ * @package Panorama
+ */
+
+function panorama_suffix($variant)
+{
+    if ($variant === 't' || $variant === 'v') {
+        return $variant;
+    }
+
+    return $variant && !is_string($variant) ? 't' : '';
+}
+
+/**
+ * Gets the cache-busting query of a panorama file: its modification time.
+ *
+ * A thumbnail or a viewer copy made again keeps its name, so browsers would
+ * show the old one without it.
+ *
+ * @param   int         $id      Panorama ID
+ * @param   string      $ext     File extension
+ * @param   bool|string $variant See panorama_suffix()
+ * @return  string '?v=...' or an empty string when the file does not exist
+ * @since   ReslexCMS 0.7.5
+ * @package Panorama
+ */
+
+function panorama_file_version($id, $ext, $variant = false)
+{
+    $mtime = @filemtime(panorama_path(intval($id).panorama_suffix($variant).$ext));
+
+    return $mtime ? '?v='.base_convert((string) $mtime, 10, 36) : '';
+}
+
+/**
+ * Checks whether a panorama has a copy made for the viewer.
+ *
+ * @param   int    $id  Panorama ID
+ * @param   string $ext File extension
+ * @return  bool
+ * @since   ReslexCMS 0.7.5
+ * @package Panorama
+ */
+
+function panorama_has_viewer_copy($id, $ext)
+{
+    return is_file(panorama_path(intval($id).'v'.$ext));
+}
+
+/**
+ * Gets the address the viewer loads a panorama from: the viewer copy when
+ * there is one, otherwise the original file.
+ *
+ * @param   int    $id  Panorama ID
+ * @param   string $ext File extension
+ * @return  string
+ * @since   ReslexCMS 0.7.5
+ * @package Panorama
+ */
+
+function panorama_viewer_src($id, $ext)
+{
+    $variant = panorama_has_viewer_copy($id, $ext) ? 'v' : '';
+
+    return panorama_viewer_url(panorama_url($id, $ext, $variant)).panorama_file_version($id, $ext, $variant);
 }
 
 /**
@@ -1087,7 +1160,11 @@ function panorama_format_info($panorama)
 
     if (isset($panorama['id'], $panorama['ext'])) {
         $panorama['url'] = panorama_url($panorama['id'], $panorama['ext']);
-        $panorama['thumbnail_url'] = empty($panorama['thumbnail']) ? '' : panorama_url($panorama['id'], $panorama['ext'], true);
+        $panorama['thumbnail_url'] = empty($panorama['thumbnail'])
+            ? ''
+            : panorama_url($panorama['id'], $panorama['ext'], true).panorama_file_version($panorama['id'], $panorama['ext'], true);
+        $panorama['has_viewer_copy'] = panorama_has_viewer_copy($panorama['id'], $panorama['ext']);
+        $panorama['viewer_url'] = panorama_viewer_src($panorama['id'], $panorama['ext']);
     }
 
     return $panorama;
@@ -5627,9 +5704,13 @@ function imagecreatefromsvg($file, $makestandalone = true)
 
 function txpgetimagesize($file)
 {
-    $content = file_get_contents($file);
+    // Only the start of the file is read to tell SVG from bitmaps: a large
+    // panorama would not fit in memory.
+    $fp = is_file($file) ? @fopen($file, 'rb') : false;
+    $head = $fp ? (string) fread($fp, 16) : '';
+    $fp && fclose($fp);
 
-    if (substr($content, 0, 6) != "<?xml " && substr($content, 0, 5) != "<svg ") {
+    if (substr($head, 0, 6) != "<?xml " && substr($head, 0, 5) != "<svg ") {
         $info = webpinfo($file);
 
         if (isset($info['Animation']) && $info['Animation'] === true) {
@@ -5644,6 +5725,8 @@ function txpgetimagesize($file)
 
         return $out;
     }
+
+    $content = file_get_contents($file);
 
     if (strpos($content, "<svg") === false) {
         return false;
@@ -5772,6 +5855,11 @@ function webpinfo($file)
 
     fclose($fp);
     unset($fp);
+
+    // Too short for a WebP header: unpack() would warn.
+    if (!is_string($data) || strlen($data) < 90) {
+        return false;
+    }
 
     $header_format = 'A4Riff/' . // get n string
         'I1Filesize/' . // get integer (file size but not actual size)

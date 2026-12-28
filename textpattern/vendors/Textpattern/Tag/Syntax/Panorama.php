@@ -137,7 +137,7 @@ class Panorama
     protected static function stop($p)
     {
         return array(
-            'src'           => panorama_viewer_url($p['url']),
+            'src'           => isset($p['viewer_url']) ? $p['viewer_url'] : panorama_viewer_url($p['url']),
             'title'         => (string) $p['title'],
             // No little planet intro on tour transitions: only the first
             // panorama of the viewer plays it.
@@ -303,6 +303,12 @@ class Panorama
         $mode = in_array($mode, array('normal', 'cardboard', 'stereo'), true) ? $mode : 'normal';
         $control = in_array($control, array('orbit', 'gyro'), true) ? $control : 'orbit';
         $start = in_array($start, array('auto', 'visible', 'click'), true) ? $start : 'visible';
+
+        // A huge original without a viewer copy is only loaded on request:
+        // it can take hundreds of megabytes of memory in the browser.
+        if (empty($p['has_viewer_copy']) && (float) $p['w'] * (float) $p['h'] > PANORAMA_VIEWER_PIXELS) {
+            $start = 'click';
+        }
         $minFov = self::number($min_fov, 30, 10, 150);
         $rotateSpeed = self::number($autorotate_speed, 2, -100, 100);
         // A zero speed means no rotation (Panolens would use its default).
@@ -310,7 +316,7 @@ class Panorama
 
         $config = array(
             'id'            => (int) $p['id'],
-            'src'           => panorama_viewer_url($p['url']),
+            'src'           => isset($p['viewer_url']) ? $p['viewer_url'] : panorama_viewer_url($p['url']),
             'title'         => (string) $p['title'],
             'little_planet' => (bool) ($little_planet === '' ? $p['little_planet'] : $little_planet),
             'view'          => array(
@@ -604,7 +610,7 @@ class Panorama
 
         $valid = array(
             'id', 'name', 'title', 'caption', 'category', 'category_title', 'author', 'realname',
-            'date', 'w', 'h', 'ext', 'size', 'url', 'thumbnail_url', 'thumb_w', 'thumb_h',
+            'date', 'w', 'h', 'ext', 'size', 'url', 'viewer_url', 'thumbnail_url', 'thumb_w', 'thumb_h',
             'latitude', 'longitude', 'altitude', 'osm_url', 'yaw', 'pitch', 'fov',
         );
         $out = array();
@@ -734,7 +740,8 @@ class Panorama
 
         $filterKeys = array('id', 'name', 'category', 'author', 'realname', 'month', 'time', 'exclude', 'limit', 'offset', 'sort');
 
-        extract(lAtts(array(
+        $mapDefaults = \Textpattern\Image\GeoMap::attributes('panorama-map');
+        $theAtts = lAtts(array(
             'id'          => '',
             'name'        => '',
             'category'    => '',
@@ -746,16 +753,8 @@ class Panorama
             'limit'       => 0,
             'offset'      => 0,
             'sort'        => '',
-            'zoom'        => 15,
-            'height'      => '300px',
-            'link'        => '',
-            'thumbnail'   => 1,
-            'assets'      => 1,
-            'tiles'       => '',
-            'attribution' => '',
-            'class'       => 'panorama-map',
-            'html_id'     => '',
-        ), $atts));
+        ) + $mapDefaults, $atts);
+        extract($theAtts);
 
         $sep = '<!--txp-panorama-map-'.md5(uniqid('', true)).'-->';
         $popups = array();
@@ -809,34 +808,6 @@ class Panorama
             $markers[] = $marker;
         }
 
-        if (!$markers) {
-            return '';
-        }
-
-        $height = self::length($height);
-
-        $out = '<div'.join_atts(array(
-            'id'               => $html_id,
-            'class'            => $class,
-            'style'            => $height !== '' ? 'height:'.$height : '',
-            'role'             => 'region',
-            'aria-label'       => gTxt('geo_map'),
-            'data-geomap'      => '1',
-            'data-tiles'       => $tiles !== '' ? $tiles : \Textpattern\Privacy\Tiles::url(),
-            'data-attribution' => $attribution !== '' ? $attribution : get_pref('map_attribution', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'),
-            'data-zoom'        => max(1, min(19, (int) $zoom)),
-            'data-markers'     => json_encode($markers, TEXTPATTERN_JSON),
-        )).'></div>';
-
-        // Shared with <txp:image_map />: Leaflet is output once per page.
-        if ($assets && !Image::$assetsDone) {
-            Image::$assetsDone = true;
-            $out = '<link rel="stylesheet" href="'.txpspecialchars(asset_url('vendors/leaflet/leaflet/leaflet.css', ahu)).'" />'.n.
-                '<script src="'.txpspecialchars(asset_url('vendors/leaflet/leaflet/leaflet.js', ahu)).'" defer></script>'.n.
-                '<script src="'.txpspecialchars(asset_url('geomap.js', ahu)).'" defer></script>'.n.
-                $out;
-        }
-
-        return $out;
+        return \Textpattern\Image\GeoMap::render($markers, array_intersect_key($theAtts, $mapDefaults));
     }
 }

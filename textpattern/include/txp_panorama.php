@@ -25,8 +25,9 @@
  * Panoramas panel: 360° spherical (equirectangular) panoramas.
  *
  * Files are stored in {images directory}/panoramas/{id}{ext}, thumbnails in
- * {id}t{ext}. The viewer is Panolens.js (textpattern/vendors/panolens/),
- * driven by panoview.js.
+ * {id}t{ext} and the smaller copy shown by the viewer (panoramas wider than
+ * PANORAMA_VIEWER_WIDTH) in {id}v{ext}. The viewer is Panolens.js
+ * (textpattern/vendors/panolens/), driven by panoview.js.
  *
  * @since   ReslexCMS 1.0
  * @package Admin\Panorama
@@ -70,7 +71,12 @@ if ($event == 'panorama') {
         'panorama_multi_edit'    => true,
         'panorama_change_pageby' => true,
         'panorama_geo_exif'      => true,
-        'panorama_thumbnail'     => true,
+        'panorama_thumbnail'        => true,
+        'panorama_thumbnail_upload' => true,
+        'panorama_thumbnail_delete' => true,
+        'panorama_viewer_copy'        => true,
+        'panorama_viewer_copy_upload' => true,
+        'panorama_viewer_copy_delete' => true,
     );
 
     if ($step && bouncer($step, $available_steps)) {
@@ -497,7 +503,7 @@ function panorama_list($message = '')
                 $label = txpspecialchars($title !== '' ? $title : ($name !== '' ? $name : gTxt('untitled')));
 
                 if ($thumbnail) {
-                    $thumbout = '<img class="content-image panorama-thumb" loading="lazy" src="'.txpspecialchars(panorama_url($id, $ext, true)).'?'.$uDate.'" alt="'.$label.'" width="'.(int) $thumb_w.'" height="'.(int) $thumb_h.'" />';
+                    $thumbout = '<img class="content-image panorama-thumb" loading="lazy" src="'.txpspecialchars(panorama_url($id, $ext, true).panorama_file_version($id, $ext, true)).'" alt="'.$label.'" width="'.(int) $thumb_w.'" height="'.(int) $thumb_h.'" />';
                 } else {
                     $thumbout = gTxt('no');
                 }
@@ -703,11 +709,17 @@ function panorama_multi_edit()
             : array();
     }
 
+    $kept = array();
+
     if ($selected && $set === 'rethumb') {
-        $rs = safe_rows('id, ext, w, h', 'txp_panorama', "id IN (".join(',', $selected).")");
+        $rs = safe_rows('id, ext, w, h, thumbnail', 'txp_panorama', "id IN (".join(',', $selected).")");
 
         foreach ($rs as $row) {
-            if (panorama_make_thumbnail($row['id'], $row['ext'], $row['w'], $row['h'])) {
+            // A custom thumbnail (a chosen view or an uploaded picture) is
+            // replaced only from the panorama's own page.
+            if ($row['thumbnail'] == PANORAMA_THUMB_CUSTOM && is_file(panorama_path($row['id'].'t'.$row['ext']))) {
+                $kept[] = $row['id'];
+            } elseif (panorama_make_thumbnail($row['id'], $row['ext'], $row['w'], $row['h'])) {
                 $changed[] = $row['id'];
             }
         }
@@ -719,13 +731,21 @@ function panorama_multi_edit()
         }
     }
 
+    $keptNote = $kept ? ' '.gTxt('panorama_thumbnail_kept', array('{name}' => join(', ', $kept))) : '';
+
     if ($changed) {
         update_lastmod('panorama_updated', $changed);
 
-        return panorama_list(gTxt('panorama_updated', array('{name}' => join(', ', $changed))));
+        $message = gTxt('panorama_updated', array('{name}' => join(', ', $changed))).$keptNote;
+
+        return panorama_list(count($changed) + count($kept) < count($selected) ? array($message.' '.gTxt('panorama_thumbnail_failed'), E_WARNING) : $message);
     }
 
-    return panorama_list($method === 'rethumb' && $selected ? array(gTxt('panorama_thumbnail_failed'), E_WARNING) : '');
+    if ($method === 'rethumb' && $selected) {
+        return panorama_list(count($kept) == count($selected) ? array(trim($keptNote), E_WARNING) : array(gTxt('panorama_thumbnail_failed').$keptNote, E_WARNING));
+    }
+
+    return panorama_list('');
 }
 
 /**
@@ -757,6 +777,18 @@ function panorama_edit($message = '', $id = '')
     }
 
     extract($rs);
+
+    // Result of an asynchronous action, shown after the page is reloaded.
+    // Only known message keys are accepted.
+    if ($message === '' && in_array($done = gps('done'), panorama_done_messages(), true)) {
+        $message = gTxt($done);
+
+        // Warnings of a replaced file; a missing thumbnail or viewer copy is
+        // shown on the page itself.
+        if ($done === 'panorama_replaced' && abs($w / max(1, $h) - 2) > 0.02) {
+            $message = array($message.' '.gTxt('panorama_not_equirectangular'), E_WARNING);
+        }
+    }
 
     pagetop(gTxt('edit_panorama'), $message);
 
@@ -793,15 +825,11 @@ function panorama_edit($message = '', $id = '')
         )
         : '';
 
-    // Right column: replace, viewer, tag, map.
+    // Right column: viewer and tag, thumbnail and files, map.
     $viewBlock = array();
 
-    $viewBlock[] = ($can_upload
-        ? upload_form('replace_panorama', 'replace_panorama', 'panorama_replace', 'panorama', $id, $file_max_upload_size, 'panorama-upload', 'async panorama-replace', array('div', 'div'), '', implode(',', panorama_types()))
-        : ''
-    ).$delete;
-
     $viewBlock[] = panorama_viewer_region($rs, $can_edit);
+    $viewBlock[] = panorama_files_region($rs, $can_edit, $can_upload, $delete);
     $viewBlock[] = geo_edit_map('panorama', $rs, $can_edit, $state, 'panorama_geo_map_hint');
 
     $ratio = $h > 0 ? $w / $h : 0;
@@ -983,14 +1011,17 @@ function panorama_edit($message = '', $id = '')
 function panorama_viewer_region($rs, $can_edit)
 {
     $id = (int) $rs['id'];
-    $src = panorama_viewer_url(panorama_url($id, $rs['ext'])).'?'.$rs['uDate'];
+    $src = panorama_viewer_src($id, $rs['ext']);
+    $src .= strpos($src, '?') === false ? '?'.$rs['uDate'] : '';
+    $huge = !panorama_has_viewer_copy($id, $rs['ext']) && (float) $rs['w'] * (float) $rs['h'] > PANORAMA_VIEWER_PIXELS;
     $config = array(
         'id'            => $id,
         'src'           => $src,
         'title'         => (string) $rs['title'],
         'little_planet' => (bool) $rs['little_planet'],
         'admin'         => true,
-        'start'         => 'auto',
+        // A huge original is loaded only on request.
+        'start'         => $huge ? 'click' : 'auto',
         'view'          => array(
             'yaw'   => (float) $rs['view_yaw'],
             'pitch' => (float) $rs['view_pitch'],
@@ -1004,7 +1035,7 @@ function panorama_viewer_region($rs, $can_edit)
     );
 
     $poster = $rs['thumbnail']
-        ? '<img class="panorama-poster" src="'.txpspecialchars(panorama_url($id, $rs['ext'], true).'?'.$rs['uDate']).'" alt="" />'
+        ? '<img class="panorama-poster" src="'.txpspecialchars(panorama_url($id, $rs['ext'], true).panorama_file_version($id, $rs['ext'], true)).'" alt="" />'
         : '';
 
     $viewer = '<div'.join_atts(array(
@@ -1017,6 +1048,7 @@ function panorama_viewer_region($rs, $can_edit)
         'data-output'      => 'panorama-spot-output',
         'role'             => 'region',
         'aria-label'       => gTxt('panorama_preview'),
+        'data-start-label' => $huge ? gTxt('panorama_load_original', array('{size}' => html_entity_decode(format_filesize($rs['size']), ENT_QUOTES, 'UTF-8'))) : '',
     )).'>'.$poster.'</div>';
 
     $actions = array();
@@ -1026,6 +1058,7 @@ function panorama_viewer_region($rs, $can_edit)
             'type'                  => 'button',
             'class'                 => 'txp-button',
             'data-panorama-setview' => 'panorama-viewer',
+            'data-done'             => gTxt('panorama_view_copied'),
         ));
     }
 
@@ -1040,22 +1073,14 @@ function panorama_viewer_region($rs, $can_edit)
         'target' => '_blank',
     ));
 
-    $rethumb = $can_edit
-        ? form(
-            eInput('panorama').
-            sInput('panorama_thumbnail').
-            hInput('id', $id).
-            fInput('submit', '', gTxt('panorama_rethumb')),
-            '', '', 'post', 'panorama-rethumb', '', 'panorama-rethumb-form'
-        )
-        : '';
-
     $tag = '<txp:panorama id="'.$id.'" />';
 
     return n.tag(
         hed(gTxt('panorama_preview'), 3).
+        ($huge ? graf(gTxt('panorama_too_large_for_viewer', array('{mp}' => panorama_megapixels($rs['w'], $rs['h']))), array('class' => 'alert-block warning')) : '').
         n.$viewer.
-        n.tag(implode(n, $actions).$rethumb, 'div', array('class' => 'txp-panorama-actions')).
+        n.tag(implode(n, $actions), 'div', array('class' => 'txp-panorama-actions')).
+        n.tag(null, 'p', array('class' => 'txp-panorama-status', 'id' => 'panorama-view-status', 'role' => 'status', 'aria-live' => 'polite')).
         graf(gTxt('panorama_spot_hint'), array('class' => 'txp-panorama-hint')).
         n.'<code'.join_atts(array('id' => 'panorama-spot-output', 'class' => 'txp-panorama-output', 'aria-live' => 'polite')).'></code>'.
         inputLabel(
@@ -1068,6 +1093,214 @@ function panorama_viewer_region($rs, $can_edit)
             'panorama_tag', '', array('class' => 'txp-form-field edit-panorama-tag')
         ),
         'section', array('class' => 'txp-panorama-region', 'id' => 'panorama-viewer-region')
+    );
+}
+
+/**
+ * Gets the message keys an asynchronous action may pass to the editor.
+ *
+ * @return array
+ */
+
+function panorama_done_messages()
+{
+    return array(
+        'panorama_thumbnail_created',
+        'panorama_thumb_saved',
+        'panorama_viewer_copy_created',
+        'panorama_replaced',
+    );
+}
+
+/**
+ * Formats the size of a panorama in megapixels.
+ *
+ * @param  int    $w
+ * @param  int    $h
+ * @return string
+ */
+
+function panorama_megapixels($w, $h)
+{
+    $mp = (float) $w * (float) $h / 1000000;
+
+    return $mp >= 10 ? (string) round($mp) : (string) round($mp, 1);
+}
+
+/**
+ * Describes whether the server can scale this panorama down.
+ *
+ * @param  array       $rs Panorama record
+ * @return string|bool TRUE, or the reason why it cannot
+ */
+
+function panorama_server_can_scale($rs)
+{
+    $resize = '\Textpattern\Panorama\Resize';
+
+    if ($resize::hasImagick() || (float) $rs['w'] * (float) $rs['h'] <= PANORAMA_MAX_PIXELS) {
+        return true;
+    }
+
+    return gTxt('panorama_server_limit', array(
+        '{mp}'  => panorama_megapixels($rs['w'], $rs['h']),
+        '{max}' => panorama_megapixels(PANORAMA_MAX_PIXELS, 1),
+    ));
+}
+
+/**
+ * Renders the thumbnail, the viewer copy and the file of a panorama.
+ *
+ * @param  array  $rs         Panorama record
+ * @param  bool   $can_edit   Whether the user may change the panorama
+ * @param  bool   $can_upload Whether files can be uploaded
+ * @param  string $delete     Form of the Delete button
+ * @return string HTML
+ */
+
+function panorama_files_region($rs, $can_edit, $can_upload, $delete = '')
+{
+    global $file_max_upload_size;
+
+    $id = (int) $rs['id'];
+    $ext = $rs['ext'];
+    $types = implode(',', panorama_types());
+    $mimes = array('.jpg' => 'image/jpeg', '.png' => 'image/png', '.webp' => 'image/webp');
+    $server = panorama_server_can_scale($rs);
+    $out = array();
+
+    $button = function ($step, $label, $class = '') use ($id) {
+        return form(
+            eInput('panorama').
+            sInput($step).
+            hInput('id', $id).
+            fInput('submit', '', gTxt($label), $class),
+            '', '', 'post', 'txp-panorama-inline-form'
+        );
+    };
+
+    $jsButton = function ($action, $label) {
+        return tag(gTxt($label), 'button', array(
+            'type'                => 'button',
+            'class'               => 'txp-button',
+            'data-panorama-make'  => $action,
+        ));
+    };
+
+    $local = function ($variant, $label) use ($types) {
+        $inputId = 'panorama-local-'.$variant;
+
+        return n.tag(
+            tag(gTxt($label), 'label', array('for' => $inputId)).
+            n.tag_void('input', array(
+                'type'                => 'file',
+                'id'                  => $inputId,
+                'accept'              => $types,
+                'data-panorama-local' => $variant,
+            )),
+            'div', array('class' => 'txp-form-field txp-panorama-local')
+        );
+    };
+
+    // Thumbnail.
+    if ($rs['thumbnail']) {
+        $preview = '<img class="content-image" src="'.txpspecialchars(panorama_url($id, $ext, true).panorama_file_version($id, $ext, true)).'" alt="" width="'.(int) $rs['thumb_w'].'" height="'.(int) $rs['thumb_h'].'" />'.
+            graf(
+                (int) $rs['thumb_w'].' &#215; '.(int) $rs['thumb_h'].' px &#183; '.
+                gTxt($rs['thumbnail'] == PANORAMA_THUMB_CUSTOM ? 'panorama_thumb_custom' : 'panorama_thumb_auto'),
+                array('class' => 'txp-panorama-meta')
+            );
+    } else {
+        $preview = graf(gTxt('panorama_thumb_none'), array('class' => 'alert-block warning'));
+    }
+
+    $thumb = hed(gTxt('panorama_thumbnail_section'), 3).
+        n.tag($preview, 'div', array('class' => 'txp-panorama-thumb-preview', 'id' => 'panorama-thumb-preview'));
+
+    if ($can_edit) {
+        $actions = array(
+            $jsButton('view', 'panorama_thumb_view'),
+            $jsButton('pano', 'panorama_thumb_pano'),
+        );
+
+        $server === true and $actions[] = $button('panorama_thumbnail', 'panorama_make_on_server');
+        $rs['thumbnail'] and $actions[] = $button('panorama_thumbnail_delete', 'panorama_thumb_delete', 'caution');
+
+        $thumb .= graf(gTxt('panorama_thumb_hint', array('{width}' => PANORAMA_THUMB_MAX_WIDTH)), array('class' => 'txp-panorama-hint')).
+            ($server === true ? '' : graf($server, array('class' => 'txp-panorama-hint warning'))).
+            n.tag(implode(n, $actions), 'div', array('class' => 'txp-panorama-actions'));
+
+        if ($can_upload) {
+            $thumb .= upload_form('panorama_thumb_upload', '', 'panorama_thumbnail_upload', 'panorama', $id, panorama_variant_max_size('t'), 'panorama-thumb-upload', 'async panorama-variant-upload', array('div', 'div'), '', $types).
+                $local('t', 'panorama_make_local');
+        }
+    }
+
+    $out[] = n.tag($thumb, 'div', array('class' => 'txp-panorama-files-group'));
+
+    // Copy for the viewer.
+    $copyPath = panorama_path($id.'v'.$ext);
+    $hasCopy = is_file($copyPath);
+    $needed = (int) $rs['w'] > PANORAMA_VIEWER_WIDTH;
+
+    if ($hasCopy) {
+        $info = txpgetimagesize($copyPath);
+        $status = graf(gTxt('panorama_viewer_copy_present', array(
+            '{size}' => ($info ? $info[0].' × '.$info[1].' px, ' : '').html_entity_decode(format_filesize(filesize($copyPath)), ENT_QUOTES, 'UTF-8'),
+        )), array('class' => 'txp-panorama-meta'));
+    } elseif ($needed) {
+        $status = graf(gTxt('panorama_viewer_copy_missing', array('{mp}' => panorama_megapixels($rs['w'], $rs['h']))), array('class' => 'alert-block warning'));
+    } else {
+        $status = graf(gTxt('panorama_viewer_copy_not_needed', array('{width}' => PANORAMA_VIEWER_WIDTH)), array('class' => 'txp-panorama-meta'));
+    }
+
+    $copy = hed(gTxt('panorama_viewer_copy_section'), 3).$status;
+
+    if ($can_edit && ($needed || $hasCopy)) {
+        $actions = array();
+        $needed && $server === true and $actions[] = $button('panorama_viewer_copy', 'panorama_make_on_server');
+        $hasCopy and $actions[] = $button('panorama_viewer_copy_delete', 'panorama_viewer_copy_delete', 'caution');
+
+        $copy .= graf(gTxt('panorama_viewer_copy_hint', array('{width}' => PANORAMA_VIEWER_WIDTH)), array('class' => 'txp-panorama-hint')).
+            ($actions ? n.tag(implode(n, $actions), 'div', array('class' => 'txp-panorama-actions')) : '');
+
+        if ($can_upload && $needed) {
+            $copy .= upload_form('panorama_viewer_copy_upload', '', 'panorama_viewer_copy_upload', 'panorama', $id, panorama_variant_max_size('v'), 'panorama-copy-upload', 'async panorama-variant-upload', array('div', 'div'), '', $types).
+                $local('v', 'panorama_make_local');
+        }
+    }
+
+    $out[] = n.tag($copy, 'div', array('class' => 'txp-panorama-files-group'));
+
+    // The panorama file.
+    $file = hed(gTxt('panorama_file_section'), 3).
+        graf(
+            (int) $rs['w'].' &#215; '.(int) $rs['h'].' px ('.gTxt('panorama_mp', array('{mp}' => panorama_megapixels($rs['w'], $rs['h']))).') &#183; '.format_filesize($rs['size']).
+            ' &#183; '.href(gTxt('panorama_open_file'), panorama_url($id, $ext), array('rel' => 'noopener', 'target' => '_blank')),
+            array('class' => 'txp-panorama-meta')
+        );
+
+    if ($can_upload) {
+        $file .= upload_form('replace_panorama', 'replace_panorama', 'panorama_replace', 'panorama', $id, $file_max_upload_size, 'panorama-upload', 'async panorama-replace', array('div', 'div'), '', $types);
+    }
+
+    $out[] = n.tag($file.$delete, 'div', array('class' => 'txp-panorama-files-group'));
+
+    return n.tag(
+        implode(n, $out),
+        'section',
+        array(
+            'class'                => 'txp-panorama-region txp-panorama-files',
+            'id'                   => 'panorama-files-region',
+            'data-panorama-id'     => $id,
+            'data-viewer'          => 'panorama-viewer',
+            'data-mime'            => isset($mimes[$ext]) ? $mimes[$ext] : 'image/jpeg',
+            'data-thumb-width'     => PANORAMA_THUMB_MAX_WIDTH,
+            'data-viewer-width'    => PANORAMA_VIEWER_WIDTH,
+            'data-msg-working'     => gTxt('panorama_working'),
+            'data-msg-failed'      => gTxt('panorama_browser_failed'),
+            'data-msg-no-viewer'   => gTxt('panorama_viewer_not_ready'),
+        )
     );
 }
 
@@ -1138,15 +1371,16 @@ function panorama_data($file, $meta = array(), $id = 0, $uploaded = true)
         'title'    => '',
     ), (array) $meta, false);
 
-    // A replacement keeps the name (used in tags) and the date.
+    // A replacement keeps the name (used in tags), the date and a custom
+    // thumbnail (a chosen view or an uploaded picture).
+    $old = empty($id) ? array() : safe_row('ext, thumbnail', 'txp_panorama', "id = ".intval($id));
+    $keepThumb = !empty($old) && $old['thumbnail'] == PANORAMA_THUMB_CUSTOM;
+
     $q = "
         ext = '$ext',
         w = ".intval($w).",
         h = ".intval($h).",
-        size = ".intval($size).",
-        thumbnail = 0,
-        thumb_w = 0,
-        thumb_h = 0
+        size = ".intval($size)."
     ";
 
     if ($geo) {
@@ -1173,6 +1407,9 @@ function panorama_data($file, $meta = array(), $id = 0, $uploaded = true)
         $title = $meta['title'] !== '' ? $meta['title'] : substr($name, 0, strrpos($name, '.'));
 
         $rs = safe_insert('txp_panorama', $q.",
+            thumbnail = 0,
+            thumb_w = 0,
+            thumb_h = 0,
             name = '".doSlash($name)."',
             date = NOW(),
             title = '".doSlash($title)."',
@@ -1192,7 +1429,6 @@ function panorama_data($file, $meta = array(), $id = 0, $uploaded = true)
         $new = true;
     } else {
         $id = assert_int($id);
-        $old = safe_row('ext', 'txp_panorama', "id = $id");
         $new = false;
     }
 
@@ -1210,27 +1446,54 @@ function panorama_data($file, $meta = array(), $id = 0, $uploaded = true)
     @chmod($newpath, 0644);
 
     if (!$new) {
+        $oldExt = empty($old['ext']) ? $ext : $old['ext'];
+
+        // The copy for the viewer belongs to the old file.
+        foreach (array_unique(array($id.'v'.$oldExt, $id.'v'.$ext)) as $stale) {
+            is_file(panorama_path($stale)) && unlink(panorama_path($stale));
+        }
+
+        // A custom thumbnail is kept; with another file type it is
+        // converted, since the thumbnail is named after the panorama.
+        if ($keepThumb && $oldExt !== $ext && is_file(panorama_path($id.'t'.$oldExt))) {
+            $info = txpgetimagesize(panorama_path($id.'t'.$oldExt));
+            $keepThumb = $info && \Textpattern\Panorama\Resize::file(panorama_path($id.'t'.$oldExt), $oldExt, $info[0], $info[1], panorama_path($id.'t'.$ext), $ext, PANORAMA_THUMB_MAX_WIDTH);
+        }
+
         // A replacement can bring another file type.
-        if (!empty($old['ext']) && $old['ext'] !== $ext) {
-            foreach (array($id.$old['ext'], $id.'t'.$old['ext']) as $stale) {
+        if ($oldExt !== $ext) {
+            foreach (array($id.$oldExt, $id.'t'.$oldExt) as $stale) {
                 is_file(panorama_path($stale)) && unlink(panorama_path($stale));
             }
         }
 
-        if (!safe_update('txp_panorama', $q, "id = $id")) {
+        $keepThumb = $keepThumb && is_file(panorama_path($id.'t'.$ext));
+
+        if (!safe_update('txp_panorama', $q.($keepThumb ? '' : ', thumbnail = 0, thumb_w = 0, thumb_h = 0'), "id = $id")) {
             return gTxt('panorama_save_error');
         }
     }
 
-    is_file(panorama_path($id.'t'.$ext)) && unlink(panorama_path($id.'t'.$ext));
-    $thumb = panorama_make_thumbnail($id, $ext, $w, $h);
+    // A wide panorama gets a smaller copy for the viewer; the thumbnail is
+    // then made from that copy, which is much faster to decode.
+    $copy = panorama_make_viewer_copy($id, $ext, $w, $h);
+
+    if ($keepThumb) {
+        $thumb = true;
+    } else {
+        is_file(panorama_path($id.'t'.$ext)) && unlink(panorama_path($id.'t'.$ext));
+        $thumb = panorama_make_thumbnail($id, $ext, $w, $h);
+    }
 
     $message = gTxt('panorama_uploaded', array('{name}' => $name));
+    $notes = array();
 
-    if (abs($w / max(1, $h) - 2) > 0.02) {
-        $message = array($message.' '.gTxt('panorama_not_equirectangular'), E_WARNING);
-    } elseif (!$thumb) {
-        $message = array($message.' '.gTxt('panorama_thumbnail_failed'), E_WARNING);
+    abs($w / max(1, $h) - 2) > 0.02 and $notes[] = gTxt('panorama_not_equirectangular');
+    $thumb or $notes[] = gTxt('panorama_thumbnail_missing');
+    $copy === false and $notes[] = gTxt('panorama_viewer_copy_missing', array('{mp}' => panorama_megapixels($w, $h)));
+
+    if ($notes) {
+        $message = array($message.' '.implode(' ', $notes), E_WARNING);
     }
 
     update_lastmod('panorama_uploaded', compact('id', 'name', 'ext', 'w', 'h', 'txp_user'));
@@ -1240,7 +1503,10 @@ function panorama_data($file, $meta = array(), $id = 0, $uploaded = true)
 }
 
 /**
- * Creates the thumbnail of a panorama with GD.
+ * Creates the thumbnail of a panorama.
+ *
+ * Uses the viewer copy when there is one (much faster to decode), otherwise
+ * the panorama itself, with GD or Imagick (see \Textpattern\Panorama\Resize).
  *
  * @param  int    $id  Panorama ID
  * @param  string $ext File extension
@@ -1252,66 +1518,130 @@ function panorama_data($file, $meta = array(), $id = 0, $uploaded = true)
 function panorama_make_thumbnail($id, $ext, $w, $h)
 {
     $id = (int) $id;
-    $w = (int) $w;
-    $h = (int) $h;
-    $codecs = array(
-        '.jpg'  => array('imagecreatefromjpeg', 'imagejpeg', 82),
-        '.png'  => array('imagecreatefrompng', 'imagepng', 6),
-        '.webp' => array('imagecreatefromwebp', 'imagewebp', 82),
-    );
-
-    if (!isset($codecs[$ext]) || $w < 1 || $h < 1 || $w * $h > PANORAMA_MAX_PIXELS) {
-        return false;
-    }
-
-    list($read, $write, $quality) = $codecs[$ext];
-
-    if (!function_exists($read) || !function_exists($write) || !function_exists('imagecopyresampled')) {
-        return false;
-    }
-
-    // About 5 bytes per pixel to decode, plus some headroom.
-    $need = memory_get_usage() + (int) ($w * $h * 5.2) + 16777216;
-    $limit = panorama_bytes(ini_get('memory_limit'));
-
-    if ($limit > 0 && $limit < $need) {
-        @ini_set('memory_limit', (string) $need);
-        $limit = panorama_bytes(ini_get('memory_limit'));
-
-        if ($limit > 0 && $limit < $need) {
-            return false;
-        }
-    }
-
     $src = panorama_path($id.$ext);
-    $dst = panorama_path($id.'t'.$ext);
-    $image = @$read($src);
+    $copy = panorama_path($id.'v'.$ext);
 
-    if (!$image) {
+    if (is_file($copy) && ($info = txpgetimagesize($copy))) {
+        list($src, $w, $h) = array($copy, $info[0], $info[1]);
+    }
+
+    $size = \Textpattern\Panorama\Resize::file($src, $ext, (int) $w, (int) $h, panorama_path($id.'t'.$ext), $ext, PANORAMA_THUMB_WIDTH);
+
+    if (!$size) {
         return false;
     }
 
-    $tw = min(PANORAMA_THUMB_WIDTH, $w);
-    $th = max(1, (int) round($tw * $h / $w));
-    $thumb = imagecreatetruecolor($tw, $th);
+    list($tw, $th) = $size;
 
-    if ($ext !== '.jpg') {
-        imagealphablending($thumb, false);
-        imagesavealpha($thumb, true);
+    return (bool) safe_update('txp_panorama', "thumbnail = ".PANORAMA_THUMB_AUTO.", thumb_w = $tw, thumb_h = $th", "id = $id");
+}
+
+/**
+ * Creates the copy of a wide panorama shown by the viewer.
+ *
+ * @param  int       $id  Panorama ID
+ * @param  string    $ext File extension
+ * @param  int       $w   Width of the panorama
+ * @param  int       $h   Height of the panorama
+ * @return bool|null TRUE on success, NULL when no copy is needed, FALSE on error
+ */
+
+function panorama_make_viewer_copy($id, $ext, $w, $h)
+{
+    if ((int) $w <= PANORAMA_VIEWER_WIDTH) {
+        return null;
     }
 
-    $ok = imagecopyresampled($thumb, $image, 0, 0, 0, 0, $tw, $th, $w, $h)
-        && $write($thumb, $dst, $quality);
+    $id = (int) $id;
 
-    unset($image, $thumb);
+    return (bool) \Textpattern\Panorama\Resize::file(panorama_path($id.$ext), $ext, (int) $w, (int) $h, panorama_path($id.'v'.$ext), $ext, PANORAMA_VIEWER_WIDTH);
+}
 
-    if (!$ok || !is_file($dst)) {
-        return false;
+/**
+ * Gets the largest file accepted as a thumbnail or a viewer copy.
+ *
+ * @param  string $variant 't' (thumbnail) or 'v' (viewer copy)
+ * @return int    Bytes
+ */
+
+function panorama_variant_max_size($variant)
+{
+    return $variant === 't' ? min(panorama_max_upload_size(), 33554432) : panorama_max_upload_size();
+}
+
+/**
+ * Stores an uploaded thumbnail or viewer copy.
+ *
+ * The image is scaled down and written in the format of the panorama. A
+ * viewer copy the server cannot decode is kept as uploaded when it already
+ * has the right format and size.
+ *
+ * @param  array       $rs      Panorama record (id, ext, w, h)
+ * @param  string      $file    Uploaded file (a temporary file)
+ * @param  string      $variant 't' (thumbnail) or 'v' (viewer copy)
+ * @return string|bool TRUE on success, an error message otherwise
+ */
+
+function panorama_store_variant($rs, $file, $variant)
+{
+    $id = (int) $rs['id'];
+    $ext = $rs['ext'];
+    $types = panorama_types();
+
+    if (!is_file($file)) {
+        return upload_get_errormsg(UPLOAD_ERR_NO_FILE);
     }
 
-    @chmod($dst, 0644);
+    if (filesize($file) > panorama_variant_max_size($variant)) {
+        return upload_get_errormsg(UPLOAD_ERR_FORM_SIZE);
+    }
 
-    return (bool) safe_update('txp_panorama', "thumbnail = 1, thumb_w = $tw, thumb_h = $th", "id = $id");
+    $data = txpgetimagesize($file);
+
+    if (!$data || empty($types[$data[2]]) || $data[0] < 16 || $data[1] < 8) {
+        return gTxt('only_graphic_files_allowed', array('{formats}' => join(', ', $types)));
+    }
+
+    list($w, $h) = $data;
+    $srcExt = $types[$data[2]];
+
+    if ($variant === 'v') {
+        // The copy must show the same panorama: same proportions, smaller.
+        $ratio = $rs['h'] > 0 ? $rs['w'] / $rs['h'] : 2;
+
+        if (abs($w / $h - $ratio) > 0.02) {
+            return gTxt('panorama_variant_ratio');
+        }
+
+        if ($w >= (int) $rs['w']) {
+            return gTxt('panorama_viewer_copy_not_smaller');
+        }
+
+        $maxW = PANORAMA_VIEWER_WIDTH;
+    } else {
+        $maxW = PANORAMA_THUMB_MAX_WIDTH;
+    }
+
+    $dst = panorama_path($id.$variant.$ext);
+    $size = \Textpattern\Panorama\Resize::file($file, $srcExt, $w, $h, $dst, $ext, $maxW);
+
+    if (!$size && $variant === 'v' && $srcExt === $ext && $w <= PANORAMA_VIEWER_WIDTH) {
+        $size = shift_uploaded_file($file, $dst) ? array($w, $h) : false;
+        $size && @chmod($dst, 0644);
+    }
+
+    if (!$size) {
+        return gTxt('panorama_variant_failed');
+    }
+
+    if ($variant === 't') {
+        list($tw, $th) = $size;
+        safe_update('txp_panorama', "thumbnail = ".PANORAMA_THUMB_CUSTOM.", thumb_w = $tw, thumb_h = $th", "id = $id");
+    }
+
+    update_lastmod('panorama_saved', array('id' => $id));
+
+    return true;
 }
 
 /**
@@ -1319,30 +1649,12 @@ function panorama_make_thumbnail($id, $ext, $w, $h)
  *
  * @param  string $value
  * @return int
+ * @deprecated in ReslexCMS 0.7.5: use \Textpattern\Panorama\Resize::bytes()
  */
 
 function panorama_bytes($value)
 {
-    $value = trim((string) $value);
-
-    if ($value === '' || $value === '-1') {
-        return -1;
-    }
-
-    $number = (float) $value;
-
-    switch (strtolower(substr($value, -1))) {
-        case 'g':
-            $number *= 1024;
-            // Fall through.
-        case 'm':
-            $number *= 1024;
-            // Fall through.
-        case 'k':
-            $number *= 1024;
-    }
-
-    return (int) $number;
+    return \Textpattern\Panorama\Resize::bytes($value);
 }
 
 /**
@@ -1448,7 +1760,9 @@ function panorama_replace()
 
     if ($app_mode == 'async') {
         send_script_response(
-            (is_array($result) ? 'textpattern.Relay.data.fileid = ["'.$id.'"];'.n : '').
+            (is_array($result) ? 'textpattern.Relay.data.fileid = ["'.$id.'"];'.n.
+                // Warnings (no thumbnail...) are shown again by the editor.
+                'textpattern.Relay.data.panoramaDone = \'panorama_replaced\';'.n : '').
             'textpattern.Console.addMessage('.json_encode((array) $message, TEXTPATTERN_JSON).', "uploadEnd");'
         );
 
@@ -1602,29 +1916,230 @@ function panorama_geo_exif()
 }
 
 /**
- * Creates the thumbnail again.
+ * Gets the panorama of a request and checks the privileges.
+ *
+ * @param  string     $columns Columns to fetch
+ * @return array|null The record, NULL when the request was answered already
  */
 
-function panorama_thumbnail()
+function panorama_request_row($columns = 'id, author, ext, w, h, thumbnail')
 {
     $id = assert_int(gps('id'));
-    $rs = safe_row('id, author, ext, w, h', 'txp_panorama', "id = $id");
+    $rs = safe_row($columns, 'txp_panorama', "id = $id");
 
     if (!$rs) {
-        return panorama_list(array(gTxt('unknown_panorama'), E_ERROR));
+        panorama_respond(array(gTxt('unknown_panorama'), E_ERROR));
+
+        return null;
     }
 
     if (!panorama_can_edit($rs['author'])) {
         require_privs('panorama.edit');
 
+        return null;
+    }
+
+    return $rs;
+}
+
+/**
+ * Answers a panorama action: a script for asynchronous requests (the page
+ * is then reloaded with the $done message), the editor otherwise.
+ *
+ * @param string|array $message Message
+ * @param int          $id      Panorama ID (0: the list)
+ * @param string       $done    Message key shown after a reload on success
+ */
+
+function panorama_respond($message, $id = 0, $done = '')
+{
+    global $app_mode;
+
+    if ($app_mode == 'async') {
+        $ok = !is_array($message) || empty($message[1]) || $message[1] == E_WARNING;
+
+        send_script_response(
+            ($ok && $id ? 'textpattern.Relay.data.fileid = ['.json_encode((string) $id).'];'.n.
+                'textpattern.Relay.data.panoramaDone = '.json_encode($done).';'.n : '').
+            'textpattern.Console.addMessage('.json_encode((array) $message, TEXTPATTERN_JSON).', "uploadEnd");'
+        );
+
         return;
     }
 
-    if (panorama_make_thumbnail($id, $rs['ext'], $rs['w'], $rs['h'])) {
-        return panorama_edit(gTxt('panorama_thumbnail_created'), $id);
+    return $id ? panorama_edit($message, $id) : panorama_list($message);
+}
+
+/**
+ * Creates the thumbnail again on the server.
+ */
+
+function panorama_thumbnail()
+{
+    if (!($rs = panorama_request_row())) {
+        return;
     }
 
-    return panorama_edit(array(gTxt('panorama_thumbnail_failed'), E_WARNING), $id);
+    $id = (int) $rs['id'];
+
+    if (panorama_make_thumbnail($id, $rs['ext'], $rs['w'], $rs['h'])) {
+        return panorama_respond(gTxt('panorama_thumbnail_created'), $id, 'panorama_thumbnail_created');
+    }
+
+    $reason = panorama_server_can_scale($rs);
+
+    return panorama_respond(array($reason === true ? gTxt('panorama_thumbnail_failed') : $reason, E_WARNING), $id);
+}
+
+/**
+ * Receives an uploaded thumbnail or viewer copy.
+ *
+ * Files come from an upload form (possibly in chunks) or are made in the
+ * browser (a view of the viewer, a scaled local file).
+ *
+ * @param string $variant 't' (thumbnail) or 'v' (viewer copy)
+ */
+
+function panorama_variant_upload($variant)
+{
+    if (!($rs = panorama_request_row())) {
+        return;
+    }
+
+    $id = (int) $rs['id'];
+
+    if (!panorama_dir_ready()) {
+        return panorama_respond(array(gTxt('panorama_dir_not_writeable', array('{dir}' => panorama_path())), E_ERROR), $id);
+    }
+
+    if (empty($_FILES['thefile'])) {
+        return panorama_respond(array(upload_get_errormsg(UPLOAD_ERR_NO_FILE), E_ERROR), $id);
+    }
+
+    $fileshandler = Txp::get('\Textpattern\Server\Files');
+    $files = $fileshandler->refactor($_FILES['thefile']);
+    $result = upload_get_errormsg(UPLOAD_ERR_NO_FILE);
+
+    // One file is expected; with several, the last one counts.
+    foreach ($files as $file) {
+        $chunked = $fileshandler->dechunk($file);
+
+        if (!$chunked && $file['error'] !== UPLOAD_ERR_OK) {
+            $result = upload_get_errormsg($file['error']);
+        } else {
+            $tmp = $chunked ? $file['tmp_name'] : get_uploaded_file($file['tmp_name']);
+            $result = $tmp ? panorama_store_variant($rs, $tmp, $variant) : upload_get_errormsg(UPLOAD_ERR_NO_FILE);
+            $tmp && is_file($tmp) && @unlink($tmp);
+        }
+
+        if (is_file($file['tmp_name'])) {
+            @unlink(realpath($file['tmp_name']));
+        }
+    }
+
+    if ($result !== true) {
+        return panorama_respond(array($result, E_ERROR), $id);
+    }
+
+    $done = $variant === 't' ? 'panorama_thumb_saved' : 'panorama_viewer_copy_created';
+
+    return panorama_respond(gTxt($done), $id, $done);
+}
+
+/**
+ * Receives a thumbnail.
+ */
+
+function panorama_thumbnail_upload()
+{
+    return panorama_variant_upload('t');
+}
+
+/**
+ * Receives a viewer copy.
+ */
+
+function panorama_viewer_copy_upload()
+{
+    return panorama_variant_upload('v');
+}
+
+/**
+ * Deletes the thumbnail.
+ */
+
+function panorama_thumbnail_delete()
+{
+    if (!($rs = panorama_request_row())) {
+        return;
+    }
+
+    $id = (int) $rs['id'];
+    $file = panorama_path($id.'t'.$rs['ext']);
+
+    if (is_file($file) && !@unlink($file)) {
+        return panorama_respond(array(gTxt('panorama_save_failed'), E_ERROR), $id);
+    }
+
+    safe_update('txp_panorama', 'thumbnail = 0, thumb_w = 0, thumb_h = 0', "id = $id");
+    update_lastmod('panorama_saved', array('id' => $id));
+
+    return panorama_respond(gTxt('panorama_thumb_deleted'), $id);
+}
+
+/**
+ * Creates the viewer copy on the server.
+ */
+
+function panorama_viewer_copy()
+{
+    if (!($rs = panorama_request_row())) {
+        return;
+    }
+
+    $id = (int) $rs['id'];
+    $result = panorama_make_viewer_copy($id, $rs['ext'], $rs['w'], $rs['h']);
+
+    if ($result === null) {
+        return panorama_respond(gTxt('panorama_viewer_copy_not_needed', array('{width}' => PANORAMA_VIEWER_WIDTH)), $id);
+    }
+
+    if (!$result) {
+        $reason = panorama_server_can_scale($rs);
+
+        return panorama_respond(array($reason === true ? gTxt('panorama_variant_failed') : $reason, E_WARNING), $id);
+    }
+
+    update_lastmod('panorama_saved', array('id' => $id));
+
+    // A thumbnail that could not be made from the original can be made now.
+    if (!$rs['thumbnail']) {
+        panorama_make_thumbnail($id, $rs['ext'], $rs['w'], $rs['h']);
+    }
+
+    return panorama_respond(gTxt('panorama_viewer_copy_created'), $id, 'panorama_viewer_copy_created');
+}
+
+/**
+ * Deletes the viewer copy.
+ */
+
+function panorama_viewer_copy_delete()
+{
+    if (!($rs = panorama_request_row())) {
+        return;
+    }
+
+    $id = (int) $rs['id'];
+    $file = panorama_path($id.'v'.$rs['ext']);
+
+    if (is_file($file) && !@unlink($file)) {
+        return panorama_respond(array(gTxt('panorama_save_failed'), E_ERROR), $id);
+    }
+
+    update_lastmod('panorama_saved', array('id' => $id));
+
+    return panorama_respond(gTxt('panorama_viewer_copy_deleted'), $id);
 }
 
 /**
@@ -1658,7 +2173,7 @@ function panorama_delete($ids = array())
             $ok = safe_delete('txp_panorama', "id = $id");
             \Textpattern\Meta\FieldSet::of('panorama')->delete($id);
 
-            foreach (array($id.$a['ext'], $id.'t'.$a['ext']) as $f) {
+            foreach (array($id.$a['ext'], $id.'t'.$a['ext'], $id.'v'.$a['ext']) as $f) {
                 if (is_file(panorama_path($f)) && !unlink(panorama_path($f))) {
                     $ok = false;
                 }

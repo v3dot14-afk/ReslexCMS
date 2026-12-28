@@ -679,7 +679,7 @@ function api_op_panorama_save()
 }
 
 /**
- * Deletes a panorama with its thumbnail. POST id.
+ * Deletes a panorama with its thumbnail and viewer copy. POST id.
  */
 
 function api_op_panorama_delete()
@@ -699,7 +699,7 @@ function api_op_panorama_delete()
     $ok = safe_delete('txp_panorama', "id = $id");
     \Textpattern\Meta\FieldSet::of('panorama')->delete($id);
 
-    foreach (array($id.$row['ext'], $id.'t'.$row['ext']) as $f) {
+    foreach (array($id.$row['ext'], $id.'t'.$row['ext'], $id.'v'.$row['ext']) as $f) {
         if (is_file(panorama_path($f)) && !unlink(panorama_path($f))) {
             $ok = false;
         }

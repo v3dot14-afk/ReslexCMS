@@ -187,7 +187,7 @@ POST op=login   user=<логин>  pass=<пароль>  device=<название
 | `file_upload`     | POST  | `file`, `title`, `description`, `category` | `message`, `file` (если имя занято — 409) |
 | `file_save`       | POST  | `id`, `title`, `description`, `category`, `status`, `splat_scene_url`, `splat_poster`, `splat_fit`, `splat_settings` | `message`, `file` |
 | `file_delete`     | POST  | `id` | `message` |
-| `panoramas`       | GET   | `q`, `page`, `limit`, `geo=1` | `items[]`: `id`, `name`, `title`, `caption`, `category`, `w`, `h`, `size`, `status`, `label`, `author`, `date`, `url`, `thumb`, `tag`, `geo`, `editable`, `deletable` |
+| `panoramas`       | GET   | `q`, `page`, `limit`, `geo=1` | `items[]`: `id`, `name`, `title`, `caption`, `category`, `w`, `h`, `size`, `status`, `label`, `author`, `date`, `url`, `thumb`, `viewer` (копия для просмотра или оригинал, с 0.7.5), `tag`, `geo`, `editable`, `deletable` |
 | `panorama`        | GET   | `id` | `panorama` |
 | `panorama_upload` | POST  | `file`, `title`, `caption`, `category`, `publish=1`, `latitude`, `longitude`, `altitude` | `message`, `panorama` |
 | `panorama_save`   | POST  | `id`, `title`, `caption`, `category`, `status`, `latitude`, `longitude`, `altitude` | `message`, `panorama` |

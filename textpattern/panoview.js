@@ -711,6 +711,13 @@
                 setInput(el.getAttribute('data-yaw-input'), view.yaw);
                 setInput(el.getAttribute('data-pitch-input'), view.pitch);
                 setInput(el.getAttribute('data-fov-input'), view.fov);
+
+                // The view is stored with the panorama: remind to save.
+                var status = document.getElementById('panorama-view-status');
+
+                if (status && button.getAttribute('data-done')) {
+                    status.textContent = button.getAttribute('data-done');
+                }
             }
         } else {
             state.config.view = {
@@ -888,7 +895,7 @@
             viewer.enableControl(P.CONTROLS.DEVICEORIENTATION);
         }
 
-        el._reslexPano = {viewer: viewer, panoramas: panos, main: main, planet: planet, intro: false, container: container, config: cfg};
+        el._reslexPano = {viewer: viewer, panoramas: panos, main: main, planet: planet, intro: false, container: container, config: cfg, loader: loader};
         active.push(el);
 
         // Browsers limit the number of WebGL contexts: release the oldest.
@@ -1035,6 +1042,51 @@
         Array.prototype.forEach.call((root || document).querySelectorAll('[data-panorama]'), init);
     }
 
+    /**
+     * Renders the current view of a running viewer into an image (Blob).
+     * Used by the admin side to make a thumbnail of the chosen view.
+     */
+
+    function capture(el, type, quality)
+    {
+        return new window.Promise(function (resolve, reject) {
+            var state = el && el._reslexPano,
+                viewer = state && state.viewer,
+                renderer = viewer && viewer.renderer;
+
+            if (!renderer || !renderer.domElement || !renderer.domElement.toBlob || !state.main || !state.main.material || !state.main.material.map) {
+                reject(new Error('viewer not ready'));
+
+                return;
+            }
+
+            finishIntro(el);
+
+            try {
+                // The drawing buffer is read right after rendering, before the
+                // browser clears it.
+                renderer.render(viewer.scene, viewer.camera);
+                renderer.domElement.toBlob(function (blob) {
+                    blob ? resolve(blob) : reject(new Error('empty image'));
+                }, type || 'image/jpeg', quality || 0.9);
+            } catch (e) {
+                reject(e);
+            }
+        });
+    }
+
+    /**
+     * Gets the image element of a running viewer once it is loaded.
+     */
+
+    function image(el)
+    {
+        var state = el && el._reslexPano,
+            img = state && state.loader && state.loader.img;
+
+        return img && img.complete && img.naturalWidth ? img : null;
+    }
+
     window.reslexPanorama = {
         init: init,
         initAll: initAll,
@@ -1044,7 +1096,9 @@
         fromLocal: fromLocal,
         parseConfig: parseConfig,
         viewerOptions: viewerOptions,
-        safeUrl: safeUrl
+        safeUrl: safeUrl,
+        capture: capture,
+        image: image
     };
 
     document.addEventListener('click', onButton);

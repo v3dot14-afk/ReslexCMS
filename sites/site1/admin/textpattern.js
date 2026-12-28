@@ -2443,7 +2443,13 @@ textpattern.Route.add('panorama', function () {
 
             if (!isList) {
                 if (ids.length) {
-                    window.location.reload();
+                    // Reload the editor; a known message key is shown again.
+                    window.location.href = 'index.php?' + $.param({
+                        event: 'panorama',
+                        step: 'panorama_edit',
+                        id: ids[0],
+                        done: textpattern.Relay.data.panoramaDone || ''
+                    });
                 } else {
                     textpattern.Console.clear().announce(event.type);
                 }
@@ -2481,6 +2487,202 @@ textpattern.Route.add('panorama', function () {
             name: 'app_mode',
             value: 'async'
         }]
+    });
+
+    // Thumbnail and viewer copy made in the browser: a view of the viewer,
+    // the whole panorama or a local file scaled down before the upload
+    // (a 400 MP original is too large for the server to decode with GD).
+    const $files = $('#panorama-files-region');
+
+    if (!$files.length) {
+        return;
+    }
+
+    const region = $files.get(0),
+        mime = region.getAttribute('data-mime') || 'image/jpeg',
+        status = function (text, error) {
+            textpattern.Console.clear().addMessage([text, error ? 2 : 0]).announce();
+        },
+        upload = function (step, blob) {
+            const data = new FormData(),
+                ext = {'image/png': '.png', 'image/webp': '.webp'}[blob.type] || '.jpg';
+
+            data.append('event', 'panorama');
+            data.append('step', step);
+            data.append('id', region.getAttribute('data-panorama-id'));
+            data.append('app_mode', 'async');
+            data.append('_txp_token', textpattern._txp_token);
+            data.append('thefile', blob, 'panorama' + ext);
+
+            textpattern.Relay.data.fileid = [];
+            textpattern.Relay.data.panoramaDone = '';
+
+            return $.ajax({
+                url: 'index.php',
+                type: 'POST',
+                data: data,
+                processData: false,
+                contentType: false,
+                dataType: 'script'
+            }).always(function () {
+                textpattern.Relay.callback('uploadEnd', {target: region});
+            });
+        },
+        canvasBlob = function (canvas) {
+            return new Promise(function (resolve, reject) {
+                canvas.toBlob(function (blob) {
+                    blob ? resolve(blob) : reject(new Error('canvas'));
+                }, mime, 0.88);
+            });
+        },
+        // Scales an image source down to maxW px, halving in steps for a
+        // smooth result.
+        scale = function (source, sw, sh, maxW) {
+            const w = Math.max(1, Math.min(maxW, sw)),
+                h = Math.max(1, Math.round(w * sh / sw));
+            let cw = Math.min(sw, w * 4),
+                ch = Math.round(cw * sh / sw),
+                canvas = document.createElement('canvas');
+
+            canvas.width = cw;
+            canvas.height = ch;
+            canvas.getContext('2d').imageSmoothingQuality = 'high';
+            canvas.getContext('2d').drawImage(source, 0, 0, cw, ch);
+
+            while (cw / 2 >= w) {
+                const next = document.createElement('canvas');
+
+                cw = Math.round(cw / 2);
+                ch = Math.round(ch / 2);
+                next.width = cw;
+                next.height = ch;
+                next.getContext('2d').imageSmoothingQuality = 'high';
+                next.getContext('2d').drawImage(canvas, 0, 0, cw, ch);
+                canvas = next;
+            }
+
+            if (cw !== w) {
+                const last = document.createElement('canvas');
+
+                last.width = w;
+                last.height = h;
+                last.getContext('2d').imageSmoothingQuality = 'high';
+                last.getContext('2d').drawImage(canvas, 0, 0, w, h);
+                canvas = last;
+            }
+
+            return canvasBlob(canvas);
+        },
+        loadImage = function (src) {
+            return new Promise(function (resolve, reject) {
+                const img = new Image();
+
+                img.decoding = 'async';
+                img.onload = function () {
+                    img.naturalWidth ? resolve(img) : reject(new Error('decode'));
+                };
+                img.onerror = reject;
+                img.src = src;
+            });
+        },
+        // A local file: the browser may decode a huge JPEG directly at a
+        // reduced size (createImageBitmap with resizeWidth).
+        scaleFile = function (file, maxW) {
+            const url = URL.createObjectURL(file);
+
+            return loadImage(url).then(function (img) {
+                const sw = img.naturalWidth,
+                    sh = img.naturalHeight,
+                    w = Math.min(maxW, sw),
+                    h = Math.round(w * sh / sw);
+
+                if (window.createImageBitmap) {
+                    return createImageBitmap(file, {resizeWidth: w, resizeHeight: h, resizeQuality: 'high'}).then(function (bitmap) {
+                        const canvas = document.createElement('canvas');
+
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext('2d').drawImage(bitmap, 0, 0);
+                        bitmap.close && bitmap.close();
+
+                        return canvasBlob(canvas);
+                    }, function () {
+                        return scale(img, sw, sh, maxW);
+                    });
+                }
+
+                return scale(img, sw, sh, maxW);
+            }).finally(function () {
+                URL.revokeObjectURL(url);
+            });
+        },
+        fail = function (e) {
+            window.console && console.warn && console.warn('ReslexCMS panorama:', e);
+            status(region.getAttribute('data-msg-failed'), true);
+        };
+
+    $files.on('click', '[data-panorama-make]', function (e) {
+        e.preventDefault();
+
+        const action = this.getAttribute('data-panorama-make'),
+            viewer = document.getElementById(region.getAttribute('data-viewer')),
+            api = window.reslexPanorama,
+            thumbW = parseInt(region.getAttribute('data-thumb-width'), 10) || 1280;
+
+        if (!viewer || !api) {
+            return;
+        }
+
+        if (action === 'view') {
+            if (!viewer._reslexPano || !api.image(viewer)) {
+                api.start(viewer);
+                status(region.getAttribute('data-msg-no-viewer'), true);
+
+                return;
+            }
+
+            status(region.getAttribute('data-msg-working'));
+            api.capture(viewer, mime, 0.9).then(function (blob) {
+                return upload('panorama_thumbnail_upload', blob);
+            }).catch(fail);
+        } else {
+            // The whole panorama: the image already loaded by the viewer
+            // (the viewer copy for a large panorama) or loaded now.
+            const img = api.image(viewer),
+                cfg = api.parseConfig(viewer);
+
+            status(region.getAttribute('data-msg-working'));
+            (img ? Promise.resolve(img) : loadImage(cfg.src)).then(function (img) {
+                return scale(img, img.naturalWidth, img.naturalHeight, Math.min(thumbW, 640));
+            }).then(function (blob) {
+                return upload('panorama_thumbnail_upload', blob);
+            }).catch(fail);
+        }
+    });
+
+    $files.on('change', '[data-panorama-local]', function () {
+        const file = this.files && this.files[0],
+            variant = this.getAttribute('data-panorama-local'),
+            maxW = parseInt(region.getAttribute(variant === 'v' ? 'data-viewer-width' : 'data-thumb-width'), 10) || 1280,
+            input = this;
+
+        if (!file) {
+            return;
+        }
+
+        status(region.getAttribute('data-msg-working'));
+        scaleFile(file, maxW).catch(function (e) {
+            // Safari and phones limit the canvas size: try a smaller copy.
+            if (variant === 'v' && maxW > 4096) {
+                return scaleFile(file, 4096);
+            }
+
+            throw e;
+        }).then(function (blob) {
+            return upload(variant === 'v' ? 'panorama_viewer_copy_upload' : 'panorama_thumbnail_upload', blob);
+        }).catch(fail).finally(function () {
+            input.value = '';
+        });
     });
 });
 

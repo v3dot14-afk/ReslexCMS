@@ -6,3 +6,14 @@ html{scrollbar-gutter:stable}
 @media (min-width:47.0625em){#page-category .txp-layout{grid-template-columns:repeat(auto-fit,minmax(15em,1fr))}#page-category .txp-layout>.txp-layout-1col{grid-column:1/-1}#page-category .txp-layout>.txp-layout-4col{grid-column:auto}}
 .txp-list .txp-list-col-thumbnail img{max-width:100%}
 @media (max-width:47em){#page-article,#page-css,#page-form,#page-page{padding-bottom:10rem}:is(#page-article,#page-css,#page-form,#page-page) #messagepane{bottom:9rem}.txp-save-zone .txp-actions{gap:.25em .75em}}
+/* ReslexCMS: upload forms - the file row, the progress bar and the preview are stacked with an even gap */
+.txp-upload-form{display:flex;flex-direction:column;align-items:stretch;row-gap:.75em}
+.txp-control-panel form.txp-upload-form{display:inline-flex;max-width:100%;vertical-align:top}
+.txp-upload-form>.inline-file-uploader,.txp-upload-form>.txp-form-field.file-uploader{margin-bottom:0}
+.txp-upload-form>.inline-file-uploader{display:flex;flex-wrap:wrap;align-items:center;gap:.5em .75em}
+.txp-upload-form>.inline-file-uploader>*{margin:0}
+.txp-upload-form>.file-uploader .txp-form-field-value>*{margin-bottom:.5em}
+.txp-upload-form>.file-uploader .txp-form-field-value>:last-child{margin-bottom:0}
+.txp-upload-form>.txp-upload-progress{width:100%;max-width:30em;height:8px;margin:0}
+.txp-upload-preview:empty{display:none}
+.txp-panorama-upload-hint{margin-top:.5em}
