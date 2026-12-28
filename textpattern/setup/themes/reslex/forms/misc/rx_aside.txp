@@ -18,6 +18,12 @@
   <txp:category_list type="article" exclude="root" wraptag="ul" break="li" class="fix-list" />
 </div>
 </txp:evaluate>
+<txp:evaluate test="keyword_list">
+<div class="side-box rv" style="--d:.18s">
+  <div class="side-title">Ключевые слова</div>
+  <txp:keyword_list section="articles" limit="30" sort="name" wraptag="div" class="rx-cloud" />
+</div>
+</txp:evaluate>
 <div class="side-box rv" style="--d:.2s">
   <div class="side-title">Свежие заметки</div>
   <txp:article_custom section="articles" limit="5" wraptag="ul" break="li" class="fix-list"><a href="<txp:permlink />"><txp:title escape="tidy,textile" /></a></txp:article_custom>

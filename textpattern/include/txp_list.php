@@ -578,6 +578,14 @@ function list_multiedit_form($page, $sort, $dir, $crit, $search_method)
             'label' => gTxt('changeauthor'),
             'html' => $authors,
         ),
+        'addkeywords'     => array(
+            'label' => gTxt('add_keywords'),
+            'html'  => fInput('text', 'add_keywords', '', '', '', '', INPUT_REGULAR, '', 'multi_add_keywords', false, false, gTxt('keywords_comma_separated')),
+        ),
+        'removekeywords'  => array(
+            'label' => gTxt('remove_keywords'),
+            'html'  => fInput('text', 'remove_keywords', '', '', '', '', INPUT_REGULAR, '', 'multi_remove_keywords', false, false, gTxt('keywords_comma_separated')),
+        ),
         'duplicate'       => gTxt('duplicate'),
         'delete'          => gTxt('delete'),
     );
@@ -774,6 +782,44 @@ function list_multi_edit()
             }
 
             $message = gTxt('articles_duplicated', array('{list}' => join(', ', $selected)));
+        } elseif ($edit_method === 'addkeywords' || $edit_method === 'removekeywords') {
+            // Adds or removes keywords in each article, in any letter case.
+            $change = keywords_list(ps($edit_method === 'addkeywords' ? 'add_keywords' : 'remove_keywords'));
+
+            if (!$change) {
+                return list_list(array(gTxt('keywords_none_given'), E_WARNING));
+            }
+
+            $drop = array_map('keywords_key', $change);
+            $changed = array();
+            $rs = safe_rows('ID, Keywords', 'textpattern', "ID IN (" . join(',', $selected) . ")");
+
+            foreach ($rs as $row) {
+                $old = keywords_list($row['Keywords']);
+
+                if ($edit_method === 'addkeywords') {
+                    $new = keywords_list(array_merge($old, $change));
+                } else {
+                    $new = array_values(array_filter($old, function ($keyword) use ($drop) {
+                        return !in_array(keywords_key($keyword), $drop, true);
+                    }));
+                }
+
+                $new = keywords_normalize($new);
+
+                if ($new !== $row['Keywords']
+                    && safe_update('textpattern', "Keywords = '" . doSlash($new) . "', LastMod = NOW(), LastModID = '" . doSlash($txp_user) . "'", "ID = " . intval($row['ID']))
+                ) {
+                    $changed[] = $row['ID'];
+                }
+            }
+
+            if (!$changed) {
+                return list_list(gTxt('keywords_unchanged'));
+            }
+
+            $selected = $changed;
+            $message = gTxt('articles_modified', array('{list}' => join(', ', $selected)));
         } elseif (!$field || safe_update('textpattern', "$field = '" . doSlash($value) . "'", "ID IN (" . join(',', $selected) . ")") === false) {
             return list_list();
         }

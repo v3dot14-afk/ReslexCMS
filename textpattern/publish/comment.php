@@ -261,9 +261,18 @@ function saveComment()
                 mail_comment($message, $name, $email, $web, $parentid, $commentid);
 
                 $updated = update_comments_count($parentid);
-                $backpage = substr($backpage, 0, $prefs['max_url_len']);
-                $backpage = preg_replace("/[\x0a\x0d#].*$/s", '', $backpage);
-                $backpage = preg_replace("#(https?://[^/]+)/.*$#", "$1", hu) . $backpage;
+                $backpage = substr((string) $backpage, 0, $prefs['max_url_len']);
+                $backpage = preg_replace("/[\x00-\x1f#].*$/s", '', $backpage);
+
+                // Only a path on this site: "@evil.com/" or "//evil.com"
+                // appended to the host would lead to another site.
+                if (strpos($backpage, hu) === 0 && strpos($backpage, '\\') === false) {
+                    // A full address of this site (the form of a page with ?id=).
+                } elseif (!preg_match('#^/(?![/\\\\])#', $backpage) || strpos($backpage, '\\') !== false) {
+                    $backpage = permlinkurl_id($parentid);
+                } else {
+                    $backpage = preg_replace("#(https?://[^/]+)/.*$#", "$1", hu) . $backpage;
+                }
 
                 if (defined('PARTLY_MESSY') and (PARTLY_MESSY)) {
                     $backpage = permlinkurl_id($parentid);

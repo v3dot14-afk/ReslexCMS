@@ -624,6 +624,17 @@ footer{background:var(--paper);color:var(--ink2);border-top:3px solid var(--ink)
 .rx-body .cols{max-width:none}
 .rx-tags{margin-top:22px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--ink2)}
 .rx-tags span{font-weight:700;color:var(--red2)}
+.rx-tags a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--line2)}
+.rx-tags a:hover,.rx-tags a.active{color:var(--red2);border-bottom-color:var(--red2)}
+.rx-cloud{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;line-height:1.3}
+.rx-cloud a{color:var(--ink);text-decoration:none;font-size:12px}
+.rx-cloud a[data-weight="2"]{font-size:13px}
+.rx-cloud a[data-weight="3"]{font-size:15px}
+.rx-cloud a[data-weight="4"]{font-size:17px;font-weight:700}
+.rx-cloud a[data-weight="5"]{font-size:19px;font-weight:700;font-family:var(--serif)}
+.rx-cloud a:hover,.rx-cloud a.active{color:var(--red2)}
+.rx-keyword-back{margin-top:6px;font-size:12px}
+.rx-keyword-back a{color:var(--red2);text-decoration:none}
 .rx-prevnext{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:30px 0 10px;border-top:3px double var(--ink);padding-top:14px}
 .rx-prevnext a{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line2);padding:12px 14px}
 .rx-prevnext a:hover{border-color:var(--red2)}

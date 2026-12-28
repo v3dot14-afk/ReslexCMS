@@ -1,12 +1,12 @@
 # Теги ReslexCMS / ReslexCMS tags
 
-Справочник по всем тегам шаблонов `<txp:…>` ReslexCMS 0.7.4 (форк Textpattern 4.9.3) — всего 213,
-включая собственные теги форка (панорамы, Gaussian Splat, погода, геолокация изображений, участники, обращения, чат).
+Справочник по всем тегам шаблонов `<txp:…>` ReslexCMS 0.7.5 (форк Textpattern 4.9.3) — всего 216,
+включая собственные теги форка (страницы и облако ключевых слов, панорамы, Gaussian Splat, погода, геолокация изображений, участники, обращения, чат).
 Описание каждого тега дано на русском и английском языках; атрибуты и значения по умолчанию взяты из
 кода (`textpattern/publish/taghandlers.php`, `textpattern/vendors/Textpattern/Tag/Syntax/*.php`).
 
-Reference of all `<txp:…>` template tags in ReslexCMS 0.7.4 (a Textpattern 4.9.3 fork): 213 tags,
-including the fork's own tags (panoramas, Gaussian splats, weather, image geolocation, members, tickets, chat). Every tag is
+Reference of all `<txp:…>` template tags in ReslexCMS 0.7.5 (a Textpattern 4.9.3 fork): 216 tags,
+including the fork's own tags (keyword pages and clouds, panoramas, Gaussian splats, weather, image geolocation, members, tickets, chat). Every tag is
 described in Russian and English; attributes and defaults are taken from the source code.
 
 **Обозначения / Legend**
@@ -25,7 +25,7 @@ described in Russian and English; attributes and defaults are taken from the sou
 - [Синтаксис / Syntax](#syntax)
 - [Глобальные атрибуты / Global attributes](#global-attributes)
 - [Страница и сайт / Page and site](#group-page) — [`page_title`](#txp-page-title), [`page_url`](#txp-page-url), [`css`](#txp-css), [`date`](#txp-date), [`output_form`](#txp-output-form), [`yield`](#txp-yield), [`if_yield`](#txp-if-yield), [`feed_link`](#txp-feed-link), [`link_feed_link`](#txp-link-feed-link), [`site_name`](#txp-site-name), [`site_slogan`](#txp-site-slogan), [`site_url`](#txp-site-url), [`link_to_home`](#txp-link-to-home), [`lang`](#txp-lang), [`breadcrumb`](#txp-breadcrumb), [`meta_keywords`](#txp-meta-keywords), [`meta_description`](#txp-meta-description), [`meta_author`](#txp-meta-author), [`rsd`](#txp-rsd), [`header`](#txp-header), [`email`](#txp-email), [`popup`](#txp-popup), [`category_list`](#txp-category-list), [`section_list`](#txp-section-list)
-- [Статьи / Articles](#group-articles) — [`article`](#txp-article), [`article_custom`](#txp-article-custom), [`recent_articles`](#txp-recent-articles), [`related_articles`](#txp-related-articles), [`text`](#txp-text), [`article_id`](#txp-article-id), [`article_url_title`](#txp-article-url-title), [`if_article_id`](#txp-if-article-id), [`if_article_status`](#txp-if-article-status), [`posted`](#txp-posted), [`modified`](#txp-modified), [`expires`](#txp-expires), [`if_expires`](#txp-if-expires), [`if_expired`](#txp-if-expired), [`author`](#txp-author), [`author_email`](#txp-author-email), [`authors`](#txp-authors), [`if_author`](#txp-if-author), [`if_article_author`](#txp-if-article-author), [`body`](#txp-body), [`title`](#txp-title), [`excerpt`](#txp-excerpt), [`category1`](#txp-category1), [`category2`](#txp-category2), [`category`](#txp-category), [`section`](#txp-section), [`keywords`](#txp-keywords), [`if_keywords`](#txp-if-keywords), [`if_description`](#txp-if-description), [`if_article_image`](#txp-if-article-image), [`article_image`](#txp-article-image), [`permlink`](#txp-permlink), [`custom_field`](#txp-custom-field), [`if_custom_field`](#txp-if-custom-field), [`link_to_next`](#txp-link-to-next), [`link_to_prev`](#txp-link-to-prev), [`next_title`](#txp-next-title), [`prev_title`](#txp-prev-title), [`newer`](#txp-newer), [`older`](#txp-older), [`pages`](#txp-pages), [`items_count`](#txp-items-count), [`if_items_count`](#txp-if-items-count)
+- [Статьи / Articles](#group-articles) — [`article`](#txp-article), [`article_custom`](#txp-article-custom), [`recent_articles`](#txp-recent-articles), [`related_articles`](#txp-related-articles), [`text`](#txp-text), [`article_id`](#txp-article-id), [`article_url_title`](#txp-article-url-title), [`if_article_id`](#txp-if-article-id), [`if_article_status`](#txp-if-article-status), [`posted`](#txp-posted), [`modified`](#txp-modified), [`expires`](#txp-expires), [`if_expires`](#txp-if-expires), [`if_expired`](#txp-if-expired), [`author`](#txp-author), [`author_email`](#txp-author-email), [`authors`](#txp-authors), [`if_author`](#txp-if-author), [`if_article_author`](#txp-if-article-author), [`body`](#txp-body), [`title`](#txp-title), [`excerpt`](#txp-excerpt), [`category1`](#txp-category1), [`category2`](#txp-category2), [`category`](#txp-category), [`section`](#txp-section), [`keywords`](#txp-keywords), [`if_keywords`](#txp-if-keywords), [`keyword`](#txp-keyword), [`if_keyword`](#txp-if-keyword), [`keyword_list`](#txp-keyword-list), [`if_description`](#txp-if-description), [`if_article_image`](#txp-if-article-image), [`article_image`](#txp-article-image), [`permlink`](#txp-permlink), [`custom_field`](#txp-custom-field), [`if_custom_field`](#txp-if-custom-field), [`link_to_next`](#txp-link-to-next), [`link_to_prev`](#txp-link-to-prev), [`next_title`](#txp-next-title), [`prev_title`](#txp-prev-title), [`newer`](#txp-newer), [`older`](#txp-older), [`pages`](#txp-pages), [`items_count`](#txp-items-count), [`if_items_count`](#txp-if-items-count)
 - [Ссылки / Links](#group-links) — [`linklist`](#txp-linklist), [`link`](#txp-link), [`linkdesctitle`](#txp-linkdesctitle), [`link_name`](#txp-link-name), [`link_url`](#txp-link-url), [`link_author`](#txp-link-author), [`link_description`](#txp-link-description), [`link_category`](#txp-link-category), [`link_id`](#txp-link-id), [`link_date`](#txp-link-date), [`if_first_link`](#txp-if-first-link), [`if_last_link`](#txp-if-last-link)
 - [Комментарии / Comments](#group-comments) — [`comments_invite`](#txp-comments-invite), [`comments_count`](#txp-comments-count), [`comments_help`](#txp-comments-help), [`comment_name_input`](#txp-comment-name-input), [`comment_email_input`](#txp-comment-email-input), [`comment_web_input`](#txp-comment-web-input), [`comment_message_input`](#txp-comment-message-input), [`comment_remember`](#txp-comment-remember), [`comment_preview`](#txp-comment-preview), [`comment_submit`](#txp-comment-submit), [`comments_form`](#txp-comments-form), [`comments_error`](#txp-comments-error), [`comments`](#txp-comments), [`comments_preview`](#txp-comments-preview), [`comment_permlink`](#txp-comment-permlink), [`comment_id`](#txp-comment-id), [`comment_name`](#txp-comment-name), [`comment_email`](#txp-comment-email), [`comment_web`](#txp-comment-web), [`comment_message`](#txp-comment-message), [`comment_anchor`](#txp-comment-anchor), [`comment_time`](#txp-comment-time), [`recent_comments`](#txp-recent-comments), [`if_comments`](#txp-if-comments), [`if_comments_preview`](#txp-if-comments-preview), [`if_comments_error`](#txp-if-comments-error), [`if_comments_allowed`](#txp-if-comments-allowed), [`if_comments_disallowed`](#txp-if-comments-disallowed)
 - [Изображения / Images](#group-images) — [`image`](#txp-image), [`thumbnail`](#txp-thumbnail), [`image_index`](#txp-image-index), [`image_display`](#txp-image-display), [`images`](#txp-images), [`image_info`](#txp-image-info), [`image_url`](#txp-image-url), [`image_author`](#txp-image-author), [`image_date`](#txp-image-date), [`if_thumbnail`](#txp-if-thumbnail), [`if_image_geo`](#txp-if-image-geo), [`image_map`](#txp-image-map), [`if_first_image`](#txp-if-first-image), [`if_last_image`](#txp-if-last-image)
@@ -687,12 +687,12 @@ Page <txp:page_url type="pg" />
 | `month` | из URL / from URL | Месяц: `ГГГГ-ММ` (или `ГГГГ`, `ГГГГ-ММ-ДД`). | Month: `YYYY-MM` (or `YYYY`, `YYYY-MM-DD`). |
 | `id` |  | Конкретные статьи по ID. | Specific articles by ID. |
 | `exclude` |  | Исключить по ID или исключить фильтр по атрибуту (`exclude="category"`). | Exclude by ID or ignore a filter (`exclude="category"`). |
-| `keywords` |  | Только статьи с этими ключевыми словами. | Only articles with these keywords. |
+| `keywords` |  | Только статьи с одним из этих ключевых слов (через запятую, без учёта регистра). | Only articles with one of these keywords (comma-separated, case-insensitive). |
 | `time` | `past` | Время: `past`, `future`, `any` или дата/выражение `strtotime`. | Time: `past`, `future`, `any` or a date/`strtotime` expression. |
 | `status` | `live` | Статус: `live`, `sticky`, `pending`, `draft`, `hidden` или их номера. | Status: `live`, `sticky`, `pending`, `draft`, `hidden` or numbers. |
 | `expired` | настройка / preference | Показывать статьи с истёкшим сроком. | Include expired articles. |
 | `frontpage` | `1` на главной / on home | Только разделы, отмеченные «На главной». | Only sections flagged «On front page». |
-| `match` | `Category` | С какими полями сравнивается фильтр `category` (`Category`, `Category1`, `Category2`) и какие поля статьи берутся из параметров URL. | Which fields the `category` filter matches (`Category`, `Category1`, `Category2`) and which article fields are taken from URL parameters. |
+| `match` | `Category, keywords` | С какими полями сравнивается фильтр `category` (`Category`, `Category1`, `Category2`) и какие поля статьи берутся из параметров URL. С 0.7.5 по умолчанию учитывается `?keywords=…` — так список статей служит страницей ключевого слова. | Which fields the `category` filter matches (`Category`, `Category1`, `Category2`) and which article fields are taken from URL parameters. Since 0.7.5 `?keywords=…` is used by default, so an article list works as a keyword page. |
 | `depth` | `0` | Глубина вложенных категорий для фильтра (0 — только указанная). | Depth of child categories in the filter (0 — exact only). |
 | `excerpted` |  | Только статьи с отрывком (`y`). | Only articles with an excerpt (`y`). |
 | `image` |  | ID изображения или `1` — только статьи с изображением. | Image ID or `1` for articles with an image. |
@@ -737,12 +737,12 @@ Page <txp:page_url type="pg" />
 | `month` |  | Месяц: `ГГГГ-ММ` (или `ГГГГ`, `ГГГГ-ММ-ДД`). | Month: `YYYY-MM` (or `YYYY`, `YYYY-MM-DD`). |
 | `id` |  | Конкретные статьи по ID. | Specific articles by ID. |
 | `exclude` |  | Исключить по ID или исключить фильтр по атрибуту (`exclude="category"`). | Exclude by ID or ignore a filter (`exclude="category"`). |
-| `keywords` |  | Только статьи с этими ключевыми словами. | Only articles with these keywords. |
+| `keywords` |  | Только статьи с одним из этих ключевых слов (через запятую, без учёта регистра). | Only articles with one of these keywords (comma-separated, case-insensitive). |
 | `time` | `past` | Время: `past`, `future`, `any` или дата/выражение `strtotime`. | Time: `past`, `future`, `any` or a date/`strtotime` expression. |
 | `status` | `live` | Статус: `live`, `sticky`, `pending`, `draft`, `hidden` или их номера. | Status: `live`, `sticky`, `pending`, `draft`, `hidden` or numbers. |
 | `expired` | настройка / preference | Показывать статьи с истёкшим сроком. | Include expired articles. |
 | `frontpage` |  | Только разделы, отмеченные «На главной». | Only sections flagged «On front page». |
-| `match` | `Category` | С какими полями сравнивается фильтр `category` (`Category`, `Category1`, `Category2`) и какие поля статьи берутся из параметров URL. | Which fields the `category` filter matches (`Category`, `Category1`, `Category2`) and which article fields are taken from URL parameters. |
+| `match` | `Category` | С какими полями сравнивается фильтр `category` (`Category`, `Category1`, `Category2`) и какие поля статьи берутся из параметров URL; `match="keywords"` — ключевые слова из `?keywords=…`. | Which fields the `category` filter matches (`Category`, `Category1`, `Category2`) and which article fields are taken from URL parameters; `match="keywords"` takes keywords from `?keywords=…`. |
 | `depth` | `0` | Глубина вложенных категорий для фильтра (0 — только указанная). | Depth of child categories in the filter (0 — exact only). |
 | `excerpted` |  | Только статьи с отрывком (`y`). | Only articles with an excerpt (`y`). |
 | `image` |  | ID изображения или `1` — только статьи с изображением. | Image ID or `1` for articles with an image. |
@@ -1273,16 +1273,27 @@ Updated: <txp:modified format="%d.%m.%Y" />
 
 ### `<txp:keywords />`
 
-*одиночный / single*
+*одиночный или парный / single or container*
 
-**RU.** Ключевые слова статьи.
+**RU.** Ключевые слова (теги) статьи. Без атрибутов списка выводятся текстом через запятую. С `link`, `break`, `wraptag`, `form` или содержимым каждое слово — отдельный элемент; `link="1"` делает ссылки на страницу ключевого слова (`?keywords=…` в разделе статьи или в `section`). Внутри парного тега и формы текущее слово выводит `<txp:keyword />`. С 0.7.5 ключевые слова при сохранении нормализуются: лишние пробелы убираются, повторы (без учёта регистра) отбрасываются.
 
-**EN.** Article keywords.
+**EN.** Article keywords (tags). Without list attributes they are printed as comma-separated text. With `link`, `break`, `wraptag`, `form` or contents each keyword is an item; `link="1"` links to the keyword page (`?keywords=…` in the article's section or in `section`). Inside the container or the form `<txp:keyword />` prints the current keyword. Since 0.7.5 keywords are normalised on save: extra spaces are removed, repeats (case-insensitive) are dropped.
 
-Атрибутов нет (кроме глобальных). / No attributes (except global ones).
+| Атрибут / Attribute | По умолчанию / Default | Описание | Description |
+|---|---|---|---|
+| `link` | `0` | Ссылки на страницу ключевого слова (`rel="tag"`). | Links to the keyword page (`rel="tag"`). |
+| `section` |  | Раздел страницы ключевого слова; пусто — раздел статьи, `default` — главная. | Section of the keyword page; empty — the article's section, `default` — the front page. |
+| `count` | `0` | Добавить число опубликованных статей (`<span class="count">`). | Append the number of published articles (`<span class="count">`). |
+| `form` |  | Форма для каждого слова (внутри — `<txp:keyword />`). | Form for each keyword (with `<txp:keyword />` inside). |
+| `active_class` | `active` | Класс ссылки на ключевое слово текущей страницы. | Class of the link to the keyword of the current page. |
+| `break` | `, ` | Разделитель элементов (в режиме списка). | Item separator (in list mode). |
+| `wraptag` |  | HTML-тег-обёртка всего вывода (без `<>`). | HTML tag wrapped around the whole output (no `<>`). |
+| `class` |  | CSS-класс обёртки. | CSS class of the wrapper. |
 
 ```html
 Tags: <txp:keywords />
+<txp:keywords link="1" break="li" wraptag="ul" class="tags" />
+<txp:keywords break=" "><a class="chip" href="<txp:keyword type="url" />">#<txp:keyword /></a></txp:keywords>
 ```
 
 <a id="txp-if-keywords"></a>
@@ -1291,9 +1302,9 @@ Tags: <txp:keywords />
 
 *парный / container*
 
-**RU.** Условие: у статьи есть ключевые слова (или одно из `keywords`).
+**RU.** Условие: у статьи есть ключевые слова (или одно из `keywords`, без учёта регистра).
 
-**EN.** Conditional: the article has keywords (or one of `keywords`).
+**EN.** Conditional: the article has keywords (or one of `keywords`, case-insensitive).
 
 | Атрибут / Attribute | По умолчанию / Default | Описание | Description |
 |---|---|---|---|
@@ -1301,6 +1312,83 @@ Tags: <txp:keywords />
 
 ```html
 <txp:if_keywords keywords="sale">On sale</txp:if_keywords>
+```
+
+<a id="txp-keyword"></a>
+
+### `<txp:keyword />` — ReslexCMS
+
+*одиночный / single*
+
+**RU.** Текущее ключевое слово внутри `<txp:keywords>` или `<txp:keyword_list>`; вне их — слово(а) страницы ключевого слова (`?keywords=…`) в написании, принятом в статьях.
+
+**EN.** The current keyword inside `<txp:keywords>` or `<txp:keyword_list>`; elsewhere — the keyword(s) of the keyword page (`?keywords=…`) spelt as in the articles.
+
+| Атрибут / Attribute | По умолчанию / Default | Описание | Description |
+|---|---|---|---|
+| `type` | `name` | Что вывести: `name`, `url` (адрес страницы слова), `count` (число опубликованных статей), `weight` (уровень в облаке). | What to print: `name`, `url` (keyword page address), `count` (published articles), `weight` (cloud level). |
+| `link` | `0` | Для `type="name"` — ссылкой на страницу слова. | For `type="name"` — as a link to the keyword page. |
+| `section` |  | Раздел страницы ключевого слова (переопределяет раздел списка). | Section of the keyword page (overrides the list's one). |
+| `active_class` | `active` | Класс ссылки на слово текущей страницы. | Class of the link to the current page's keyword. |
+
+```html
+<txp:if_keyword><h1>Тег «<txp:keyword />»</h1></txp:if_keyword>
+```
+
+<a id="txp-if-keyword"></a>
+
+### `<txp:if_keyword />` — ReslexCMS
+
+*парный / container*
+
+**RU.** Внутри списка ключевых слов — текущее слово открыто на странице (или входит в `name`); вне списка — страница является страницей ключевого слова (одного из `name`).
+
+**EN.** Inside a keyword list — the current keyword is the one of the page (or is in `name`); elsewhere — the page is a keyword page (for one of `name`).
+
+| Атрибут / Attribute | По умолчанию / Default | Описание | Description |
+|---|---|---|---|
+| `name` |  | Ключевые слова через запятую (без учёта регистра). | Keywords, comma-separated (case-insensitive). |
+
+```html
+<txp:if_keyword><meta name="robots" content="noindex, follow"></txp:if_keyword>
+```
+
+<a id="txp-keyword-list"></a>
+
+### `<txp:keyword_list />` — ReslexCMS
+
+*одиночный или парный / single or container*
+
+**RU.** Ключевые слова опубликованных статей с числом статей — список или облако. `limit` берёт самые частые слова, `sort` затем задаёт порядок вывода. В режиме облака ссылки получают `data-weight="1…levels"` (логарифмическая шкала) для оформления в CSS. Без `link_section` ссылки ведут в раздел из `section` (если он один) или в текущий раздел.
+
+**EN.** Keywords of published articles with article counts — a list or a cloud. `limit` takes the most used keywords, `sort` then orders the output. In cloud mode the links get `data-weight="1…levels"` (logarithmic scale) for CSS styling. Without `link_section` links go to the `section` (if only one) or to the current section.
+
+| Атрибут / Attribute | По умолчанию / Default | Описание | Description |
+|---|---|---|---|
+| `section` |  | Только статьи этих разделов (через запятую). | Only articles from these sections (comma-separated). |
+| `category` |  | Только статьи этих категорий (`Category1` или `Category2`). | Only articles in these categories (`Category1` or `Category2`). |
+| `author` |  | Только статьи этих авторов (логины). | Only articles by these authors (logins). |
+| `exclude` |  | Не выводить эти ключевые слова. | Keywords to leave out. |
+| `min` | `1` | Минимальное число статей со словом. | Minimum number of articles with the keyword. |
+| `limit` | `0` | Сколько самых частых слов вывести (0 — все). | How many of the most used keywords (0 — all). |
+| `sort` | `count` | Порядок: `count` (частые первыми), `count asc`, `name`, `name desc`, `rand`. | Order: `count` (most used first), `count asc`, `name`, `name desc`, `rand`. |
+| `levels` | `5` | Число уровней веса для облака; 0 — без `data-weight`. | Number of cloud weight levels; 0 — no `data-weight`. |
+| `link` | `1` | Ссылки на страницу ключевого слова. | Links to the keyword page. |
+| `link_section` |  | Раздел страницы ключевого слова. | Section of the keyword page. |
+| `count` | `0` | Добавить число статей (`<span class="count">`). | Append the article count (`<span class="count">`). |
+| `form` |  | Форма для каждого слова (внутри — `<txp:keyword />`). | Form for each keyword (with `<txp:keyword />` inside). |
+| `active_class` | `active` | Класс ссылки на слово текущей страницы. | Class of the link to the current page's keyword. |
+| `break` | пробел / space | Разделитель элементов. | Item separator. |
+| `wraptag` |  | HTML-тег-обёртка всего вывода (без `<>`). | HTML tag wrapped around the whole output (no `<>`). |
+| `class` |  | CSS-класс обёртки. | CSS class of the wrapper. |
+
+```html
+<txp:keyword_list section="articles" limit="30" sort="name" wraptag="div" class="cloud" />
+<txp:keyword_list min="2" count="1" link_section="articles" break="li" wraptag="ul" />
+```
+
+```css
+.cloud a[data-weight="5"] { font-size: 1.6em; } .cloud a.active { font-weight: bold; }
 ```
 
 <a id="txp-if-description"></a>
@@ -2741,8 +2829,21 @@ Page <txp:pages /> of <txp:pages total />
 | `limit` | `0` | Максимальное число элементов (0 — без ограничения). | Maximum number of items (0 — no limit). |
 | `offset` | `0` | Пропустить N первых элементов. | Skip the first N items. |
 | `sort` |  | Сортировка: `поле asc\|desc` через запятую, `rand()`. | Sort order: `field asc\|desc`, comma-separated, or `rand()`. |
-| `zoom` | `15` | Масштаб карты (1–19). | Map zoom (1–19). |
-| `height` | `300px` | Высота карты (CSS). | Map height (CSS). |
+| `width` |  | Ширина (CSS: `px`, `em`, `rem`, `%`, `vw`; число — пиксели); пусто — по ширине контейнера. | Width (CSS: `px`, `em`, `rem`, `%`, `vw`; a bare number means pixels); empty — the container width. |
+| `height` | `300px` | Высота (CSS: `px`, `em`, `rem`, `vh`, `%`; число — пиксели). | Height (CSS: `px`, `em`, `rem`, `vh`, `%`; a bare number means pixels). |
+| `ratio` |  | Соотношение сторон вместо высоты: `16:9`, `4/3`, `1.5`. | Aspect ratio instead of the height: `16:9`, `4/3`, `1.5`. |
+| `zoom` | `15` | Масштаб (1–19) для одного маркера или центра. | Zoom (1–19) for a single marker or the centre. |
+| `min_zoom` |  | Минимальный масштаб (0–19). | Minimum zoom (0–19). |
+| `max_zoom` |  | Максимальный масштаб (1–19); если меньше `min_zoom`, значения меняются местами. | Maximum zoom (1–19); swapped with `min_zoom` when smaller. |
+| `center` |  | Центр карты `широта,долгота`; с ним карта выводится и без маркеров. | Map centre `latitude,longitude`; the map is shown even without markers. |
+| `fit` | `1` | Вписать все маркеры в карту (1); 0 — использовать `zoom` и `center` (или первый маркер). | Fit all markers into the map (1); 0 — use `zoom` and `center` (or the first marker). |
+| `padding` | `30` | Отступ при вписывании маркеров, пиксели (0–200). | Padding when fitting the markers, px (0–200). |
+| `scroll` | `0` | Масштаб колёсиком мыши: `0`, `1`, `center` (относительно центра). | Mouse wheel zoom: `0`, `1`, `center` (around the centre). |
+| `interactive` | `1` | Карту можно двигать и масштабировать; 0 — статичная карта. | The map can be dragged and zoomed; 0 — a static map. |
+| `controls` | `1` | Кнопки масштаба. | Zoom buttons. |
+| `fullscreen` | `0` | Кнопка полноэкранного режима. | Fullscreen button. |
+| `scale` | `0` | Масштабная линейка. | Scale bar. |
+| `open` | `0` | Открыть подсказку первого маркера. | Open the popup of the first marker. |
 | `link` | `1` | Ссылка на файл в подсказке (1). | Link to the file in the popup (1). |
 | `thumbnail` | `1` | Миниатюра в подсказке (1). | Thumbnail in the popup (1). |
 | `assets` | `1` | Один раз подключить нужные CSS/JS (1); 0 — тема подключает их сама. | Output the required CSS/JS once (1); 0 if the theme loads them itself. |
@@ -2756,6 +2857,11 @@ Page <txp:pages /> of <txp:pages total />
 <txp:image_map category="travel" limit="100" zoom="12" height="400px">
     <txp:image thumbnail="1" /><br><txp:image_info type="caption" />
 </txp:image_map>
+```
+
+```html
+<txp:image_map category="travel" ratio="16:9" max_zoom="16" scroll="center" fullscreen="1" scale="1" />
+<txp:image_map center="59.9386,30.3141" zoom="11" interactive="0" height="200" />
 ```
 
 <a id="txp-if-first-image"></a>
@@ -2800,9 +2906,9 @@ Page <txp:pages /> of <txp:pages total />
 
 *одиночный или парный / single or container*
 
-**RU.** Просмотрщик сферической панорамы 360° (форк). Панорама — по `id`/`name` или текущая в `<txp:panoramas>`. Внутри — хотспоты `<txp:panorama_spot />`; переходы между панорамами образуют виртуальный тур. Одновременно активно не больше 4 просмотрщиков (лимит WebGL).
+**RU.** Просмотрщик сферической панорамы 360° (форк). Панорама — по `id`/`name` или текущая в `<txp:panoramas>`. Внутри — хотспоты `<txp:panorama_spot />`; переходы между панорамами образуют виртуальный тур. Одновременно активно не больше 4 просмотрщиков (лимит WebGL). Панорамы шире 8192 px показываются из копии для просмотра (создаётся при загрузке или на странице панорамы); постер — миниатюра панорамы, которую можно сделать снимком вида или загрузить.
 
-**EN.** 360° spherical panorama viewer (fork). Panorama by `id`/`name` or the current one in `<txp:panoramas>`. Hotspots go inside as `<txp:panorama_spot />`; links between panoramas form a virtual tour. At most 4 viewers are active at once (WebGL limit).
+**EN.** 360° spherical panorama viewer (fork). Panorama by `id`/`name` or the current one in `<txp:panoramas>`. Hotspots go inside as `<txp:panorama_spot />`; links between panoramas form a virtual tour. At most 4 viewers are active at once (WebGL limit). Panoramas wider than 8192 px are shown from the viewer copy (made on upload or on the panorama page); the poster is the panorama thumbnail, which can be a snapshot of the view or an uploaded picture.
 
 | Атрибут / Attribute | По умолчанию / Default | Описание | Description |
 |---|---|---|---|
@@ -2833,7 +2939,7 @@ Page <txp:pages /> of <txp:pages total />
 | `horizontal` | `0` | Только горизонтальное вращение. | Horizontal rotation only. |
 | `reverse_drag` | `0` | Инвертировать перетаскивание. | Reverse dragging. |
 | `click_tolerance` | `10` | Допуск щелчка (пиксели), чтобы отличить щелчок от перетаскивания. | Click tolerance in pixels (click vs drag). |
-| `start` | `visible` | Запуск: `visible` (при появлении), `auto`, `click`. | Start: `visible` (when in view), `auto`, `click`. |
+| `start` | `visible` | Запуск: `visible` (при появлении), `auto`, `click`. Панорама больше 64 Мп без копии для просмотра всегда запускается по щелчку. | Start: `visible` (when in view), `auto`, `click`. A panorama over 64 MP without a viewer copy always starts on click. |
 | `start_label` |  | Текст кнопки запуска. | Start button text. |
 | `poster` | `1` | Показывать миниатюру до запуска. | Show the thumbnail before start. |
 | `assets` | `1` | Один раз подключить нужные CSS/JS (1); 0 — тема подключает их сама. | Output the required CSS/JS once (1); 0 if the theme loads them itself. |
@@ -2917,9 +3023,9 @@ Page <txp:pages /> of <txp:pages total />
 
 *одиночный / single*
 
-**RU.** Свойства панорамы (форк). `type`: `id`, `name`, `title`, `caption`, `category`, `category_title`, `author`, `realname`, `date`, `w`, `h`, `ext`, `size`, `url`, `thumbnail_url`, `thumb_w`, `thumb_h`, `latitude`, `longitude`, `altitude`, `osm_url`, `yaw`, `pitch`, `fov`.
+**RU.** Свойства панорамы (форк). `type`: `id`, `name`, `title`, `caption`, `category`, `category_title`, `author`, `realname`, `date`, `w`, `h`, `ext`, `size`, `url`, `viewer_url`, `thumbnail_url`, `thumb_w`, `thumb_h`, `latitude`, `longitude`, `altitude`, `osm_url`, `yaw`, `pitch`, `fov`.
 
-**EN.** Panorama properties (fork). `type`: `id`, `name`, `title`, `caption`, `category`, `category_title`, `author`, `realname`, `date`, `w`, `h`, `ext`, `size`, `url`, `thumbnail_url`, `thumb_w`, `thumb_h`, `latitude`, `longitude`, `altitude`, `osm_url`, `yaw`, `pitch`, `fov`.
+**EN.** Panorama properties (fork). `type`: `id`, `name`, `title`, `caption`, `category`, `category_title`, `author`, `realname`, `date`, `w`, `h`, `ext`, `size`, `url`, `viewer_url`, `thumbnail_url`, `thumb_w`, `thumb_h`, `latitude`, `longitude`, `altitude`, `osm_url`, `yaw`, `pitch`, `fov`.
 
 | Атрибут / Attribute | По умолчанию / Default | Описание | Description |
 |---|---|---|---|
@@ -2935,6 +3041,8 @@ Page <txp:pages /> of <txp:pages total />
 ```html
 <h2><txp:panorama_info type="title" /></h2><p><txp:panorama_info type="caption" escape="" /></p>
 ```
+
+`viewer_url` — адрес, с которого просмотрщик загружает панораму: копия для просмотра (до 8192 px), если она есть, иначе оригинал (`url`). / `viewer_url` is the address the viewer loads the panorama from: the viewer copy (up to 8192 px) when there is one, otherwise the original (`url`).
 
 <a id="txp-panorama-thumbnail"></a>
 
@@ -3001,8 +3109,21 @@ Page <txp:pages /> of <txp:pages total />
 | `limit` | `0` | Максимальное число элементов (0 — без ограничения). | Maximum number of items (0 — no limit). |
 | `offset` | `0` | Пропустить N первых элементов. | Skip the first N items. |
 | `sort` |  | Сортировка: `поле asc\|desc` через запятую, `rand()`. | Sort order: `field asc\|desc`, comma-separated, or `rand()`. |
-| `zoom` | `15` | Масштаб карты (1–19). | Map zoom (1–19). |
-| `height` | `300px` | Высота. | Height. |
+| `width` |  | Ширина (CSS: `px`, `em`, `rem`, `%`, `vw`; число — пиксели); пусто — по ширине контейнера. | Width (CSS: `px`, `em`, `rem`, `%`, `vw`; a bare number means pixels); empty — the container width. |
+| `height` | `300px` | Высота (CSS: `px`, `em`, `rem`, `vh`, `%`; число — пиксели). | Height (CSS: `px`, `em`, `rem`, `vh`, `%`; a bare number means pixels). |
+| `ratio` |  | Соотношение сторон вместо высоты: `16:9`, `4/3`, `1.5`. | Aspect ratio instead of the height: `16:9`, `4/3`, `1.5`. |
+| `zoom` | `15` | Масштаб (1–19) для одного маркера или центра. | Zoom (1–19) for a single marker or the centre. |
+| `min_zoom` |  | Минимальный масштаб (0–19). | Minimum zoom (0–19). |
+| `max_zoom` |  | Максимальный масштаб (1–19); если меньше `min_zoom`, значения меняются местами. | Maximum zoom (1–19); swapped with `min_zoom` when smaller. |
+| `center` |  | Центр карты `широта,долгота`; с ним карта выводится и без маркеров. | Map centre `latitude,longitude`; the map is shown even without markers. |
+| `fit` | `1` | Вписать все маркеры в карту (1); 0 — использовать `zoom` и `center` (или первый маркер). | Fit all markers into the map (1); 0 — use `zoom` and `center` (or the first marker). |
+| `padding` | `30` | Отступ при вписывании маркеров, пиксели (0–200). | Padding when fitting the markers, px (0–200). |
+| `scroll` | `0` | Масштаб колёсиком мыши: `0`, `1`, `center` (относительно центра). | Mouse wheel zoom: `0`, `1`, `center` (around the centre). |
+| `interactive` | `1` | Карту можно двигать и масштабировать; 0 — статичная карта. | The map can be dragged and zoomed; 0 — a static map. |
+| `controls` | `1` | Кнопки масштаба. | Zoom buttons. |
+| `fullscreen` | `0` | Кнопка полноэкранного режима. | Fullscreen button. |
+| `scale` | `0` | Масштабная линейка. | Scale bar. |
+| `open` | `0` | Открыть подсказку первого маркера. | Open the popup of the first marker. |
 | `link` |  | Ссылка в подсказке: `file` или шаблон `/pano/{id}`. | Popup link: `file` or a template `/pano/{id}`. |
 | `thumbnail` | `1` | Использовать миниатюру (1). | Use the thumbnail (1). |
 | `assets` | `1` | Один раз подключить нужные CSS/JS (1); 0 — тема подключает их сама. | Output the required CSS/JS once (1); 0 if the theme loads them itself. |
@@ -3015,6 +3136,10 @@ Page <txp:pages /> of <txp:pages total />
 <txp:panorama_map category="tours" link="/pano/{id}">
     <txp:panorama_thumbnail /><br><txp:panorama_info type="title" />
 </txp:panorama_map>
+```
+
+```html
+<txp:panorama_map width="600" ratio="4:3" min_zoom="5" fullscreen="1" link="/pano/{id}" />
 ```
 
 <a id="txp-if-first-panorama"></a>

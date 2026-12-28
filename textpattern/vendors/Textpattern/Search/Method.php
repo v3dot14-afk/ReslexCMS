@@ -284,7 +284,9 @@ class Method
                 $operator = ' = ';
                 $value = doQuote($search_term);
             } elseif ($this->type === 'find_in_set') {
-                $clause[] = "find_in_set('".$search_term."', ".$column." )";
+                // Lists saved with spaces after commas (keywords before
+                // ReslexCMS 0.7.5) are matched too.
+                $clause[] = "find_in_set('".trim($search_term)."', replace(".$column.", ', ', ','))";
                 continue;
             } elseif ($this->type === 'numeric') {
                 preg_match($numRE, $search_term, $matches);

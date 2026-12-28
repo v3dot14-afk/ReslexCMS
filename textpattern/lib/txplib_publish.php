@@ -895,7 +895,8 @@ function filterAtts($atts = null, $iscustom = null)
         'time'      => null,
         'status'    => empty($atts['id']) ? STATUS_LIVE : true,
         'frontpage' => !$iscustom && (empty($pretext['s']) || $pretext['s'] == 'default'),
-        'match'     => 'Category',
+        // An article list also shows a keyword page: ?keywords=…
+        'match'     => $iscustom ? 'Category' : 'Category, keywords',
         'depth'     => 0,
         'id'        => isset($excluded['id']) ? true : '',
         'excerpted' => '',
@@ -1105,8 +1106,12 @@ function filterAtts($atts = null, $iscustom = null)
             }
 
             if ($val) {
-                foreach (doSlash(do_list_unique($val)) as $key) {
-                    $keyparts[] = "FIND_IN_SET('".$key."', $col)";
+                // Keywords saved before 0.7.5 may have spaces after commas.
+                $set = $col === 'Keywords' ? "REPLACE($col, ', ', ',')" : $col;
+
+                // A keyword page address can hold any number of keywords.
+                foreach (doSlash($col === 'Keywords' ? array_slice(keywords_list($val), 0, 20) : do_list_unique($val)) as $key) {
+                    $keyparts[] = "FIND_IN_SET('".$key."', $set)";
                 }
             }
         }

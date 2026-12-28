@@ -112,8 +112,11 @@ Txp::get('\Textpattern\Tag\Registry')
     ->register('article_category', array('category2', array('number' => 2)))
     ->register('category')
     ->register('section')
-    ->register('keywords')
-    ->register('if_keywords')
+    ->register(array('\Textpattern\Tag\Syntax\Keywords', 'keywords'))
+    ->register(array('\Textpattern\Tag\Syntax\Keywords', 'if_keywords'))
+    ->register(array('\Textpattern\Tag\Syntax\Keywords', 'keyword'))
+    ->register(array('\Textpattern\Tag\Syntax\Keywords', 'if_keyword'))
+    ->register(array('\Textpattern\Tag\Syntax\Keywords', 'keyword_list'))
     ->register('if_description')
     ->register('if_article_image')
     ->register('article_image')
@@ -2019,31 +2022,16 @@ function section($atts, $thing = null)
 
 // -------------------------------------------------------------
 
-function keywords($atts)
+function keywords($atts, $thing = null)
 {
-    global $thisarticle;
-
-    assert_article();
-
-    return txpspecialchars($thisarticle['keywords']);
+    return \Textpattern\Tag\Syntax\Keywords::keywords($atts, $thing);
 }
 
 // -------------------------------------------------------------
 
 function if_keywords($atts, $thing = null)
 {
-    global $thisarticle;
-
-    extract(lAtts(array('keywords' => ''), $atts));
-
-    assert_article();
-
-    $condition = empty($keywords)
-        ? $thisarticle['keywords']
-        : array_intersect(do_list($keywords), do_list($thisarticle['keywords']));
-
-    $x = !empty($condition);
-    return isset($thing) ? parse($thing, $x) : $x;
+    return \Textpattern\Tag\Syntax\Keywords::if_keywords($atts, $thing);
 }
 
 // -------------------------------------------------------------

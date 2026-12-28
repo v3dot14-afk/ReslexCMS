@@ -157,6 +157,11 @@ class TxpXML
                 if (isset($a->$field) && trim((string) $a->$field) !== '') {
                     $article[$field] = trim((string) $a->$field);
                 }
+
+                // Stored without spaces around commas, as FIND_IN_SET() expects.
+                if ($field === 'keywords' && isset($article[$field]) && function_exists('keywords_normalize')) {
+                    $article[$field] = keywords_normalize($article[$field]);
+                }
             }
 
             $article['Title'] = trim($a->title);

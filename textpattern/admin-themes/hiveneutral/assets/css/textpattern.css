@@ -17,3 +17,8 @@ html{scrollbar-gutter:stable}
 .txp-upload-form>.txp-upload-progress{width:100%;max-width:30em;height:8px;margin:0}
 .txp-upload-preview:empty{display:none}
 .txp-panorama-upload-hint{margin-top:.5em}
+/* ReslexCMS: suggestions for article keywords */
+.keywords .txp-form-field-value{position:relative}
+.txp-keyword-suggest{position:absolute;z-index:50;left:0;right:0;max-height:16em;margin:2px 0 0;padding:.25em 0;overflow:auto;list-style:none;border:1px solid var(--clr-brdr,#ccc);border-radius:.33rem;background:var(--clr-bkgd-form,#fff);color:var(--clr-text-form,#000);box-shadow:var(--standard-shadow,0 0 .5em #0003)}
+.txp-keyword-suggest li{padding:.3em .75em;cursor:pointer}
+.txp-keyword-suggest li.active,.txp-keyword-suggest li:hover{background:var(--clr-selected,#e6f0ff)}

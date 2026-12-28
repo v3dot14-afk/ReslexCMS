@@ -505,7 +505,7 @@ function api_op_article_save()
     }
 
     $url_title = stripSpace($url_title, 1);
-    $in['Keywords'] = trim(preg_replace('/( ?[\r\n\t,])+ ?/s', ',', preg_replace('/ +/', ' ', $in['Keywords'])), ', ');
+    $in['Keywords'] = keywords_normalize($in['Keywords']);
 
     $msg = '';
 

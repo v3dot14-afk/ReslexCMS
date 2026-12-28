@@ -6,7 +6,7 @@
   <div class="rx-body" itemprop="articleBody">
     <txp:body />
   </div>
-  <txp:if_keywords><p class="rx-tags"><span>Ключевые слова:</span> <txp:keywords /></p></txp:if_keywords>
+  <txp:if_keywords><p class="rx-tags"><span>Ключевые слова:</span> <txp:keywords link="1" /></p></txp:if_keywords>
 </article>
 
 <nav class="rx-prevnext" aria-label="Соседние заметки">

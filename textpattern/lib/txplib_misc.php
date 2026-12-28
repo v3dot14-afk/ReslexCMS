@@ -6994,3 +6994,129 @@ function txp_hash($thing)
 {
     return strlen($thing) < TEXTPATTERN_HASH_LENGTH ? $thing : hash(TEXTPATTERN_HASH_ALGO, $thing);
 }
+
+/**
+ * Splits article keywords into a list.
+ *
+ * Commas, line breaks and tabs separate keywords; spaces inside a keyword
+ * are collapsed; repeated keywords (in any letter case) are dropped and the
+ * first spelling is kept.
+ *
+ * @param   string|array $value Keywords
+ * @return  array
+ * @since   ReslexCMS 0.7.5
+ * @package Keywords
+ */
+
+function keywords_list($value)
+{
+    $out = array();
+    $parts = is_array($value) ? $value : preg_split('/[,\r\n\t]+/u', (string) $value);
+
+    foreach ($parts as $keyword) {
+        if (!is_scalar($keyword)) {
+            continue;
+        }
+
+        // Control characters and runs of spaces (including no-break ones).
+        $keyword = preg_replace('/[\x00-\x1F\x7F]+/u', '', (string) $keyword);
+        $keyword = trim(preg_replace('/[\s\x{00A0}\x{2007}\x{202F}]+/u', ' ', $keyword));
+
+        if ($keyword === '') {
+            continue;
+        }
+
+        $key = keywords_key($keyword);
+        isset($out[$key]) or $out[$key] = $keyword;
+    }
+
+    return array_values($out);
+}
+
+/**
+ * Normalises article keywords for storage: a comma-separated list without
+ * spaces around commas, as FIND_IN_SET() expects.
+ *
+ * @param   string|array $value Keywords
+ * @param   int          $max   Maximum length, in characters
+ * @return  string
+ * @since   ReslexCMS 0.7.5
+ * @package Keywords
+ */
+
+function keywords_normalize($value, $max = 255)
+{
+    $out = '';
+
+    // The column holds 255 characters: keywords that do not fit are dropped
+    // whole instead of being cut in the middle.
+    foreach (keywords_list($value) as $keyword) {
+        $next = $out === '' ? $keyword : $out.','.$keyword;
+
+        if ((function_exists('mb_strlen') ? mb_strlen($next, 'UTF-8') : strlen($next)) > $max) {
+            continue;
+        }
+
+        $out = $next;
+    }
+
+    return $out;
+}
+
+/**
+ * Gets the comparison key of a keyword: lower case.
+ *
+ * @param   string $keyword Keyword
+ * @return  string
+ * @since   ReslexCMS 0.7.5
+ * @package Keywords
+ */
+
+function keywords_key($keyword)
+{
+    $keyword = trim((string) $keyword);
+
+    return function_exists('mb_strtolower') ? mb_strtolower($keyword, 'UTF-8') : strtolower($keyword);
+}
+
+/**
+ * Counts the use of keywords in articles.
+ *
+ * @param   string $where SQL condition on the textpattern table
+ * @return  array  Keyword => number of articles, the most used first
+ * @since   ReslexCMS 0.7.5
+ * @package Keywords
+ */
+
+function keywords_counts($where = '1 = 1')
+{
+    static $cache = array();
+
+    if (isset($cache[$where])) {
+        return $cache[$where];
+    }
+
+    $names = $counts = array();
+    $rs = safe_rows_start('Keywords', 'textpattern', "Keywords != '' AND ($where)");
+
+    while ($rs && $row = nextRow($rs)) {
+        foreach (keywords_list($row['Keywords']) as $keyword) {
+            $key = keywords_key($keyword);
+            isset($names[$key]) or $names[$key] = $keyword;
+            $counts[$key] = isset($counts[$key]) ? $counts[$key] + 1 : 1;
+        }
+    }
+
+    // The most used first, then alphabetically.
+    uksort($counts, function ($a, $b) use ($counts) {
+        return $counts[$b] - $counts[$a] ?: strnatcasecmp($a, $b);
+    });
+
+    $out = array();
+
+    foreach ($counts as $key => $count) {
+        $out[$names[$key]] = $count;
+    }
+
+    return $cache[$where] = $out;
+}

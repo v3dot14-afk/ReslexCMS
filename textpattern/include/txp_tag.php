@@ -164,6 +164,7 @@ class BuilderTags
                 'category1',
                 'category2',
                 'article_image',
+                'keywords',
                 'comments_invite',
                 'author',
             ),
@@ -241,6 +242,7 @@ class BuilderTags
                 'recent_articles',
                 'recent_comments',
                 'related_articles',
+                'keyword_list',
                 'search_input',
             ),
             'page_xml_tags' => array(
@@ -3735,24 +3737,56 @@ class BuilderTags
             'id',
             'category',
             'limit',
-            'zoom',
+            'width',
             'height',
+            'ratio',
+            'zoom',
+            'min_zoom',
+            'max_zoom',
+            'center',
+            'fit',
+            'scroll',
+            'interactive',
+            'controls',
+            'fullscreen',
+            'scale',
+            'open',
             'link',
+            'thumbnail',
             'class',
         ));
 
         extract($atts);
 
+        $scrolls = array(
+            '0'      => gTxt('no'),
+            '1'      => gTxt('yes'),
+            'center' => gTxt('map_scroll_center'),
+        );
+
         $out = $this->tagbuildForm(
             $this->startblock .
             $this->widgets(array(
-                'id'       => $table === 'txp_panorama' ? $this->tbPanoramaPop('id', $id) : $this->tbInput('id', $id),
-                'category' => $this->tbCategoryPop($category, $table === 'txp_panorama' ? 'panorama' : 'image'),
-                'limit'    => $this->tbInput('limit', $limit, INPUT_TINY),
-                'map_zoom' => $this->tbInput('zoom', $zoom, INPUT_TINY, 'map_zoom'),
-                'height'   => $this->tbInput('height', $height, INPUT_TINY),
-                'link'     => $this->tbInput('link', $link, INPUT_REGULAR),
-                'class'    => $this->tbInput('class', $class, INPUT_REGULAR),
+                'id'              => $table === 'txp_panorama' ? $this->tbPanoramaPop('id', $id) : $this->tbInput('id', $id),
+                'category'        => $this->tbCategoryPop($category, $table === 'txp_panorama' ? 'panorama' : 'image'),
+                'limit'           => $this->tbInput('limit', $limit, INPUT_TINY),
+                'map_width'       => $this->tbInput('width', $width, INPUT_TINY, 'map_width'),
+                'map_height'      => $this->tbInput('height', $height, INPUT_TINY, 'map_height'),
+                'map_ratio'       => $this->tbInput('ratio', $ratio, INPUT_TINY, 'map_ratio'),
+                'map_zoom'        => $this->tbInput('zoom', $zoom, INPUT_TINY, 'map_zoom'),
+                'map_min_zoom'    => $this->tbInput('min_zoom', $min_zoom, INPUT_TINY, 'map_min_zoom'),
+                'map_max_zoom'    => $this->tbInput('max_zoom', $max_zoom, INPUT_TINY, 'map_max_zoom'),
+                'map_center'      => $this->tbInput('center', $center, INPUT_REGULAR, 'map_center'),
+                'map_fit'         => $this->tbYesNoPop('fit', $fit),
+                'map_scroll'      => ' '.selectInput('scroll', $scrolls, $scroll, true, '', 'map_scroll'),
+                'map_interactive' => $this->tbYesNoPop('interactive', $interactive),
+                'map_controls'    => $this->tbYesNoPop('controls', $controls),
+                'map_fullscreen'  => $this->tbYesNoPop('fullscreen', $fullscreen),
+                'map_scale'       => $this->tbYesNoPop('scale', $scale),
+                'map_open'        => $this->tbYesNoPop('open', $open),
+                'link'            => $this->tbInput('link', $link, INPUT_REGULAR),
+                'thumbnail'       => $this->tbYesNoPop('thumbnail', $thumbnail),
+                'class'           => $this->tbInput('class', $class, INPUT_REGULAR),
             )) .
             $this->endform
         ) .
@@ -3781,6 +3815,107 @@ class BuilderTags
     function tag_image_map()
     {
         return $this->tbMap('txp_image');
+    }
+
+    /**
+     * Tag builder &lt;txp:keywords&gt; tag.
+     *
+     * @since ReslexCMS 0.7.5
+     */
+
+    function tag_keywords()
+    {
+        $atts = gpsa(array(
+            'link',
+            'section',
+            'count',
+            'form',
+            'break',
+            'wraptag',
+            'class',
+            'active_class',
+        ));
+
+        extract($atts);
+
+        $out = $this->tagbuildForm(
+            $this->startblock .
+            $this->widgets(array(
+                'keywords_link'         => $this->tbYesNoPop('link', $link),
+                'keywords_link_section' => $this->tbSectionPop('section', $section),
+                'keywords_count'        => $this->tbYesNoPop('count', $count),
+                'form'                  => $this->tbFormPop('form', '', $form),
+                'break'                 => $this->tbInput('break', $break),
+                'wraptag'               => $this->tbInput('wraptag', $wraptag),
+                'class'                 => $this->tbInput('class', $class, INPUT_REGULAR),
+                'active_class'          => $this->tbInput('active_class', $active_class, INPUT_REGULAR),
+            )) .
+            $this->endform
+        ) .
+        $this->build($atts);
+
+        return $out;
+    }
+
+    /**
+     * Tag builder &lt;txp:keyword_list&gt; tag.
+     *
+     * @since ReslexCMS 0.7.5
+     */
+
+    function tag_keyword_list()
+    {
+        $atts = gpsa(array(
+            'section',
+            'category',
+            'exclude',
+            'min',
+            'limit',
+            'sort',
+            'levels',
+            'link',
+            'link_section',
+            'count',
+            'form',
+            'break',
+            'wraptag',
+            'class',
+            'active_class',
+        ));
+
+        extract($atts);
+
+        $sorts = array(
+            'count'     => gTxt('keyword_sort_count'),
+            'name'      => gTxt('keyword_sort_name'),
+            'name desc' => gTxt('keyword_sort_name_desc'),
+            'rand'      => gTxt('random'),
+        );
+
+        $out = $this->tagbuildForm(
+            $this->startblock .
+            $this->widgets(array(
+                'section'               => $this->tbSectionPop('section', $section),
+                'category'              => $this->tbCategoryPop($category),
+                'exclude'               => $this->tbInput('exclude', $exclude, INPUT_REGULAR),
+                'keyword_min'           => $this->tbInput('min', $min, INPUT_TINY, 'keyword_min'),
+                'limit'                 => $this->tbInput('limit', $limit, INPUT_TINY),
+                'sort'                  => ' '.selectInput('sort', $sorts, $sort, true, '', 'sort'),
+                'keyword_levels'        => $this->tbInput('levels', $levels, INPUT_TINY, 'keyword_levels'),
+                'keywords_link'         => $this->tbYesNoPop('link', $link),
+                'keywords_link_section' => $this->tbSectionPop('link_section', $link_section),
+                'keywords_count'        => $this->tbYesNoPop('count', $count),
+                'form'                  => $this->tbFormPop('form', '', $form),
+                'break'                 => $this->tbInput('break', $break),
+                'wraptag'               => $this->tbInput('wraptag', $wraptag),
+                'class'                 => $this->tbInput('class', $class, INPUT_REGULAR),
+                'active_class'          => $this->tbInput('active_class', $active_class, INPUT_REGULAR),
+            )) .
+            $this->endform
+        ) .
+        $this->build($atts);
+
+        return $out;
     }
 
     /**

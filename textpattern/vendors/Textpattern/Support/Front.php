@@ -663,6 +663,17 @@ class Front
 
         $message = Guard::text(ps('message'), Ticket::MAX_BODY);
         $own = Member::id() && (int) $ticket['member_id'] === Member::id();
+
+        // Per member or, for a guest, per ticket (a mobile network shares one
+        // IP between many people) and per IP, as in the API; checked before
+        // the uploads are looked at, counted only for an accepted reply.
+        $who = Member::id() ? array('ticket_reply_m', 'm'.Member::id()) : array('ticket_reply_t', 't'.(int) $ticket['id']);
+
+        if (!Guard::throttle($who[0], $who[1], 30, 3600, false)
+            || !Guard::throttle('ticket_reply', Guard::ip(), 120, 3600, false)) {
+            return self::fail('ticket_reply', array('form' => 'support_too_many'), array('message' => $message));
+        }
+
         list($files, $fileError) = Attachment::collect(!$own);
 
         if ($fileError) {
@@ -673,9 +684,8 @@ class Front
             return self::fail('ticket_reply', array('message' => 'ticket_message_required'));
         }
 
-        if (!Guard::throttle('ticket_reply', Guard::ip(), 30, 3600)) {
-            return self::fail('ticket_reply', array('form' => 'support_too_many'), array('message' => $message));
-        }
+        Guard::throttle($who[0], $who[1], 30, 3600);
+        Guard::throttle('ticket_reply', Guard::ip(), 120, 3600);
 
         Ticket::customerReply($ticket, $message, $files);
         $own = Member::id() && (int) $ticket['member_id'] === Member::id();

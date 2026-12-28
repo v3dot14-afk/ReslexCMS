@@ -1,5 +1,62 @@
 ReslexCMS Release Notes
 
+ReslexCMS 0.7.5 (2026-12-28), pre-release
+
+Upgrade: replace the files and open the admin side once: the new strings
+are added then (no table or preference changes). Keywords saved before
+are understood as they are and are normalised when an article is saved.
+The keyword cloud and keyword pages of the "Reslex" theme come with the
+theme files: on an installed site import the theme again (Presentation >
+Themes) or copy pages/archive.txp, forms/misc/rx_aside.txp,
+forms/article/default.txp and styles/default.css. Apps:
+- reslex-member-0.7.5 installs over 0.7.4 (same key): only the version
+  changes.
+- Reslex PIM is unchanged (2.2.0).
+
+* Keywords (article tags, not template tags) are now a real tagging
+  system. They are stored comma-separated without spaces, repeats in any
+  letter case are dropped, keywords that do not fit in 255 characters are
+  dropped whole (also on import and through the API). The article editor
+  suggests keywords already in use while typing; the article list has a
+  Keywords column and the bulk actions "Add keywords" and "Remove
+  keywords". A keyword page is /section/?keywords=word: <txp:article />
+  filters by it by default and the pager keeps it. New tags:
+  <txp:keyword />, <txp:if_keyword>, <txp:keyword_list /> (a list or a
+  cloud with data-weight 1-5, counts, min, exclude, sort, limit, section,
+  category, author); <txp:keywords /> gains link, section, count, form,
+  break, wraptag and container use. Matching is case-insensitive. The
+  Reslex theme shows keywords under an article, a cloud in the sidebar and
+  a heading on the keyword page (noindex).
+* Maps: <txp:image_map /> and <txp:panorama_map /> get width, ratio,
+  min_zoom, max_zoom, center (a map without markers is possible), fit,
+  padding, scroll (0, 1, center), interactive, controls, fullscreen,
+  scale and open; the tag builder has the same fields.
+* Panoramas: a very large file (such as 400 megapixels) that the server
+  cannot shrink is no longer a dead end. In the "Files" block of the
+  panorama editor you can upload your own thumbnail or take it from the
+  current view of the viewer, and upload or build in the browser a copy
+  for the viewer (8192 px; browsers cannot show wider textures). A custom
+  thumbnail survives "Recreate thumbnails" and file replacement. The site
+  gives the viewer the copy and keeps the original for download; a
+  panorama over 64 megapixels without a copy starts on click. Files get
+  ?v= from their modification time, so a replaced file is not shown from
+  the cache. <txp:panorama_info type="viewer_url" />, API field "viewer".
+  The server uses Imagick when GD is not enough.
+* Admin side: the spacing between the file field, the upload button and
+  the upload progress bar on the Images, Files and Panoramas panels.
+* Security (see AUDIT.md):
+  - an open redirect after posting a comment (inherited from Textpattern):
+    "backpage" is now accepted only as an address of this site;
+  - replies to a support ticket on the site are limited per member (or
+    per ticket for a guest) and per IP, as in the API, not only per IP;
+  - image type detection reads 16 bytes instead of the whole file;
+  - keywords from the address are limited to 20, arrays are dropped;
+  - keyword suggestions do not show other people's drafts to authors who
+    edit only their own articles;
+  - the map tile proxy stops reading a tile over 1 MB.
+* Documentation: TAGS.md lists 216 tags (RU/EN) with the new keyword and
+  map attributes; README and AUDIT.md are updated.
+
 ReslexCMS 0.7.4 (2026-12-24), pre-release
 
 Upgrade: replace the files (no database or preference changes). Apps:

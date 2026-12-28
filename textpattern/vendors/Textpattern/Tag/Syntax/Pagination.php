@@ -160,6 +160,12 @@ class Pagination
         $limit = $limit ? (int)$limit : -1;
         $old_context = $txp_context;
         $txp_context += get_context($txp_context ? null : true);
+
+        // A keyword page (?keywords=) keeps its filter on the next pages.
+        if (!isset($txp_context['keywords']) && is_string($keywords = gps('keywords')) && trim($keywords) !== '') {
+            $txp_context['keywords'] = keywords_normalize($keywords);
+        }
+
         $class_att = $wraptag === '' && $class !== '' ? ' class="'.txpspecialchars($class).'"' : '';
         $id_att = $wraptag === '' && $html_id !== '' ? ' id="'.txpspecialchars($html_id).'"' : '';
     

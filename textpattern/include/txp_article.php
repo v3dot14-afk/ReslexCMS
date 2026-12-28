@@ -273,7 +273,7 @@ function article_save($write = true)
         $url_title = stripSpace($Title_plain, 1);
     }
 
-    $Keywords = trim(preg_replace('/( ?[\r\n\t,])+ ?/s', ',', preg_replace('/ +/', ' ', ps('Keywords'))), ', ');
+    $Keywords = keywords_normalize(ps('Keywords'));
 
     // Meta Store fields.
     $fieldset = \Textpattern\Meta\FieldSet::of('article');
@@ -1596,6 +1596,13 @@ function article_partial_description_value($rs)
 
 function article_partial_keywords($rs)
 {
+    global $txp_user;
+
+    // Authors who edit only their own articles are not shown the keywords of
+    // other people's drafts.
+    $where = has_privs('article.edit') ? '1 = 1' :
+        "Status IN (".STATUS_LIVE.", ".STATUS_STICKY.") OR AuthorID = '".doSlash($txp_user)."'";
+
     $fieldSizes = Txp::get('\Textpattern\DB\Core')->columnSizes('textpattern', 'Keywords');
 
     $out = inputLabel(
@@ -1606,6 +1613,11 @@ function article_partial_keywords($rs)
                 'rows'      => TEXTAREA_HEIGHT_SMALL,
                 'cols'      => INPUT_MEDIUM,
                 'maxlength' => $fieldSizes['Keywords'],
+                // Keywords already in use, the most used first, for the
+                // suggestions shown while typing.
+                'data-suggest' => json_encode(array_map('strval', array_slice(array_keys(keywords_counts($where)), 0, 500)), TEXTPATTERN_JSON),
+                'aria-autocomplete' => 'list',
+                'autocomplete' => 'off',
             )),
         'keywords',
         array('keywords', 'instructions_keywords'),
@@ -1624,8 +1636,8 @@ function article_partial_keywords($rs)
 
 function article_partial_keywords_value($rs)
 {
-    // Separate keywords by a comma plus at least one space.
-    return preg_replace('/,(\S)/', ', $1', $rs['Keywords']);
+    // Separate keywords by a comma plus a space.
+    return implode(', ', keywords_list($rs['Keywords']));
 }
 
 /**

@@ -388,6 +388,12 @@ class Tiles
                 CURLOPT_REFERER        => hu,
                 CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_PROTOCOLS      => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+                // A tile larger than MAX_SIZE is not read into memory.
+                CURLOPT_MAXFILESIZE    => self::MAX_SIZE,
+                CURLOPT_NOPROGRESS     => false,
+                CURLOPT_PROGRESSFUNCTION => function ($ch, $total, $done) {
+                    return $done > Tiles::MAX_SIZE ? 1 : 0;
+                },
             ));
             $body = curl_exec($ch);
             $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);

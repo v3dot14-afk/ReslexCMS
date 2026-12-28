@@ -27,7 +27,7 @@
  * Collection of client-side tools.
  */
 
-textpattern.version = '0.7.4';
+textpattern.version = '0.7.5';
 
 /**
  * Ascertain the page direction (LTR or RTL) as a variable.
@@ -2372,6 +2372,143 @@ textpattern.Route.add('article', function () {
 
 textpattern.Route.add('article.init', function () {
     $('.txp-textfilter-options .jquery-ui-selectmenu').trigger('selectmenuchange');
+});
+
+// Article keywords: suggestions from the keywords already in use, shown for
+// the keyword being typed (after the last comma before the caret).
+textpattern.Route.add('article', function () {
+    let $menu = null, items = [], active = -1;
+
+    const key = function (text) {
+            return String(text).trim().toLocaleLowerCase();
+        },
+        token = function (field) {
+            const caret = field.selectionStart || 0,
+                before = field.value.slice(0, caret),
+                start = Math.max(before.lastIndexOf(','), before.lastIndexOf('\n')) + 1,
+                after = field.value.slice(caret),
+                end = caret + (after.search(/[,\n]/) < 0 ? after.length : after.search(/[,\n]/));
+
+            return {start: start, end: end, text: field.value.slice(start, caret).trim()};
+        },
+        close = function () {
+            $menu && $menu.remove();
+            $menu = null;
+            items = [];
+            active = -1;
+            $('#keywords').attr('aria-expanded', 'false').removeAttr('aria-activedescendant');
+        },
+        highlight = function (index) {
+            if (!$menu) {
+                return;
+            }
+
+            active = (index + items.length) % items.length;
+            $menu.children().removeClass('active').attr('aria-selected', 'false')
+                .eq(active).addClass('active').attr('aria-selected', 'true');
+            $('#keywords').attr('aria-activedescendant', 'keywords-suggest-' + active);
+        },
+        accept = function (field, value) {
+            const t = token(field),
+                head = field.value.slice(0, t.start).replace(/\s+$/, ''),
+                tail = field.value.slice(t.end).replace(/^[,\s]+/, ''),
+                insert = (head ? ' ' : '') + value + ', ';
+
+            field.value = head + insert + tail;
+
+            const caret = (head + insert).length;
+
+            field.setSelectionRange(caret, caret);
+            $(field).trigger('input').trigger('change');
+            close();
+        },
+        open = function (field) {
+            let suggest;
+
+            try {
+                suggest = JSON.parse(field.getAttribute('data-suggest') || '[]');
+            } catch (e) {
+                suggest = [];
+            }
+
+            const t = token(field),
+                typed = key(t.text),
+                used = field.value.split(/[,\n]/).map(key);
+
+            close();
+
+            if (!typed || !suggest.length) {
+                return;
+            }
+
+            // Words starting with the typed text first, then containing it.
+            const starts = [], contains = [];
+
+            suggest.forEach(function (name) {
+                const k = key(name);
+
+                if (k === typed || used.indexOf(k) >= 0) {
+                    return;
+                }
+
+                k.indexOf(typed) === 0 ? starts.push(name) : (k.indexOf(typed) > 0 && contains.push(name));
+            });
+
+            items = starts.concat(contains).slice(0, 8);
+
+            if (!items.length) {
+                return;
+            }
+
+            $menu = $('<ul class="txp-keyword-suggest" role="listbox" id="keywords-suggest" />');
+
+            items.forEach(function (name, i) {
+                $('<li role="option" aria-selected="false" />')
+                    .attr('id', 'keywords-suggest-' + i)
+                    .text(name)
+                    .on('mousedown', function (e) {
+                        // Before the field loses focus.
+                        e.preventDefault();
+                        accept(field, name);
+                    })
+                    .appendTo($menu);
+            });
+
+            $(field).attr({'aria-expanded': 'true', 'aria-controls': 'keywords-suggest'}).after($menu);
+        };
+
+    $(document).on('input', '#keywords', function (e) {
+        // A value inserted by accept() does not reopen the list.
+        e.isTrigger || open(this);
+    }).on('keydown', '#keywords', function (e) {
+        if (!$menu) {
+            return;
+        }
+
+        switch (e.key) {
+            case 'ArrowDown':
+                e.preventDefault();
+                highlight(active + 1);
+                break;
+            case 'ArrowUp':
+                e.preventDefault();
+                highlight(active - 1);
+                break;
+            case 'Enter':
+            case 'Tab':
+                if (active >= 0) {
+                    e.preventDefault();
+                    accept(this, items[active]);
+                } else {
+                    close();
+                }
+                break;
+            case 'Escape':
+                e.preventDefault();
+                close();
+                break;
+        }
+    }).on('blur', '#keywords', close);
 });
 
 // Uncheck reset on timestamp change.
